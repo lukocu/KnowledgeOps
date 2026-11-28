@@ -1,10 +1,10 @@
 ---
 change_id: retrieval-comparison
 title: Retrieval comparison
-status: impl_reviewed
+status: archived
 created: 2026-11-27
 updated: 2026-11-28
-archived_at: null
+archived_at: 2026-11-28T20:05:13Z
 ---
 
 ## Notes
