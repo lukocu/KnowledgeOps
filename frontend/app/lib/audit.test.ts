@@ -24,6 +24,7 @@ import {
   isDecisionUnchanged,
   isEditableTarget,
   MAX_JUSTIFICATION_LENGTH,
+  retrievalFallbackClaims,
 } from "./audit";
 
 function makeTranslator(dict: typeof pl | typeof en): Translate {
@@ -480,5 +481,17 @@ describe("lista analiz (/analizy)", () => {
     expect(formatSummaryLine(summary, tEn, "en")).toBe(
       "4 examples · 2 yours (this session) · 2 awaiting · 1 in progress · 3 saved",
     );
+  });
+});
+
+describe("spadek wyszukiwania do BM25", () => {
+  it("czyta liczbę tez ze spadkiem z config audytu", () => {
+    expect(
+      retrievalFallbackClaims({ config: { retrieval_fallback_claims: 2 } }),
+    ).toBe(2);
+    expect(
+      retrievalFallbackClaims({ config: { retrieval_fallback_claims: 0 } }),
+    ).toBe(0);
+    expect(retrievalFallbackClaims({ config: {} })).toBe(0);
   });
 });

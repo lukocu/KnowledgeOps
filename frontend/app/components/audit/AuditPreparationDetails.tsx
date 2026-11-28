@@ -28,10 +28,13 @@ export function AuditPreparationDetails({
   const variant = primaryChunkSet
     ? chunkSetVariant(primaryChunkSet)
     : t("details.unknown");
+  const method = audit.retrieval
+    ? t(`retrieval.method.${audit.retrieval.method_used}`)
+    : t("details.unknown");
   const scope =
     typeof k === "number"
-      ? t("details.scopeValue", { variant, k })
-      : t("details.scopeValueNoK", { variant });
+      ? t("details.scopeValue", { method, variant, k })
+      : t("details.scopeValueNoK", { method, variant });
   const synthetic = hasSyntheticScope(audit);
   const uniqueDocs = countUniqueCheckedDocs(audit.claims);
 

@@ -81,8 +81,8 @@ export const pl = {
   "details.hint": "szczegóły procesu",
   "details.snapshot": "Migawka",
   "details.scope": "Zakres wyszukiwania",
-  "details.scopeValue": "BM25, zestaw {variant}, top {k}",
-  "details.scopeValueNoK": "BM25, zestaw {variant}",
+  "details.scopeValue": "{method}, zestaw {variant}, top {k}",
+  "details.scopeValueNoK": "{method}, zestaw {variant}",
   "details.checkedChunks": "Sprawdzone fragmenty",
   "details.omitted": "Pominięte tezy",
   "details.conflictType": "Klasyfikacja",
@@ -97,6 +97,14 @@ export const pl = {
   "details.model": "Model",
   "details.duration": "Czas",
   "details.unknown": "brak danych",
+
+  "retrieval.method.bm25": "BM25",
+  "retrieval.method.vector": "wektory",
+  "retrieval.method.hybrid": "hybryda (BM25 + wektory)",
+  "retrieval.method.mixed": "mieszana",
+  "retrieval.fallback": "Wyszukiwanie semantyczne niedostępne — użyto BM25.",
+  "retrieval.fallbackAudit":
+    "Wyszukiwanie semantyczne niedostępne — użyto BM25 (tezy: {n} z {total}).",
 
   "evidence.panel": "Panel dowodu",
   "evidence.source": "Źródło {n} z {total}",

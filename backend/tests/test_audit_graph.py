@@ -1,4 +1,4 @@
-"""Testy jednostkowe 4-etapowego grafu audytu z fałszywym modelem i stubem BM25."""
+"""Testy jednostkowe 4-etapowego grafu audytu z fałszywym modelem i retrieverem."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -23,7 +23,7 @@ from app.auditing.schemas import (
     ExtractedClaim,
     ExtractOutput,
 )
-from app.retrieval import RetrievedChunk
+from app.retrieval import RetrievalOutcome, RetrievedChunk
 from app.settings import Settings
 
 pytestmark = pytest.mark.anyio
@@ -100,6 +100,10 @@ def _settings(**overrides: Any) -> Settings:
     }
     defaults.update(overrides)
     return Settings(**defaults)
+
+
+def _outcome(*hits: RetrievedChunk) -> RetrievalOutcome:
+    return RetrievalOutcome(list(hits), "bm25", "bm25")
 
 
 def _context() -> CaseContext:
@@ -184,9 +188,9 @@ async def test_audit_graph_full_happy_path_and_progress_callbacks() -> None:
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
+    ) -> tuple[list[str], RetrievalOutcome]:
         retrieve_calls.append((query, chunk_set_id, include_synthetic, k))
-        return [chunk_set_id, "synthetic@v1"], [hit]
+        return [chunk_set_id, "synthetic@v1"], _outcome(hit)
 
     settings = _settings()
     graph = build_audit_graph(
@@ -242,10 +246,10 @@ async def test_audit_graph_handles_zero_extracted_claims() -> None:
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
+    ) -> tuple[list[str], RetrievalOutcome]:
         nonlocal retrieve_called
         retrieve_called = True
-        return [chunk_set_id], []
+        return [chunk_set_id], _outcome()
 
     settings = _settings()
     graph = build_audit_graph(
@@ -311,8 +315,8 @@ async def test_audit_graph_isolates_single_claim_llm_error_and_timeout() -> None
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
-        return [chunk_set_id], [hit]
+    ) -> tuple[list[str], RetrievalOutcome]:
+        return [chunk_set_id], _outcome(hit)
 
     # Konkurencyjność=1 zapewnia deterministyczną kolejność zdejmowania z kolejki.
     settings = _settings(audit_claim_concurrency=1)
@@ -373,8 +377,8 @@ async def test_audit_graph_degrades_different_scope_contradiction() -> None:
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
-        return [chunk_set_id], [hit]
+    ) -> tuple[list[str], RetrievalOutcome]:
+        return [chunk_set_id], _outcome(hit)
 
     settings = _settings()
     graph = build_audit_graph(
@@ -441,9 +445,9 @@ async def test_audit_graph_truncates_max_claims_and_inherits_synthetic() -> None
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
+    ) -> tuple[list[str], RetrievalOutcome]:
         observed_include_synthetic.append(include_synthetic)
-        return [chunk_set_id], [synth_hit]
+        return [chunk_set_id], _outcome(synth_hit)
 
     settings = _settings(
         audit_max_claims=2,
@@ -489,8 +493,8 @@ async def test_audit_graph_skips_verify_llm_when_no_retrieval_hits() -> None:
 
     async def stub_retrieve(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
-    ) -> tuple[list[str], list[RetrievedChunk]]:
-        return [chunk_set_id], []
+    ) -> tuple[list[str], RetrievalOutcome]:
+        return [chunk_set_id], _outcome()
 
     settings = _settings()
     graph = build_audit_graph(

@@ -5,6 +5,7 @@ import { pluralForm } from "../../lib/plural";
 import { CitationMarker } from "./CitationMarker";
 import { CheckIcon, CopyIcon, Icon } from "./Icon";
 import { PreparationDetails } from "./PreparationDetails";
+import { RetrievalFallbackNotice } from "./RetrievalFallbackNotice";
 import { SourcesRow } from "./SourcesRow";
 import { useCopy, type CopyState } from "./useCopy";
 
@@ -99,6 +100,10 @@ export function AnswerView({
 
   return (
     <div>
+      <RetrievalFallbackNotice
+        fallbackReason={record.retrieval?.fallback_reason}
+        className="mt-[22px]"
+      />
       <div className="mt-[22px] flex flex-wrap items-baseline gap-2.5">
         <h2 className="m-0 text-xs leading-[18px] font-semibold tracking-[.05em] text-muted uppercase">
           {t("answer.heading")}

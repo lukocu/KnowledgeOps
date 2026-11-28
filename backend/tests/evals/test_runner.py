@@ -59,7 +59,7 @@ from tests.techqa.helpers import CHUNK_SET_ID, REVISION, SNAPSHOT_ID
 
 
 class _UnusedPool:
-    """Atrapa puli dla testów jednostkowych, gdy `search_bm25` jest zamockowany."""
+    """Atrapa puli dla testów jednostkowych, gdy `retrieve` jest zamockowane."""
 
     def connection(self, **kwargs: Any) -> Any:
         del kwargs
@@ -75,7 +75,7 @@ class _AsyncContextStub:
 
 
 class _DummyPool:
-    """Pula atrapa zwracająca puste połączenie (używana z monkeypatch `search_bm25`)."""
+    """Pula atrapa zwracająca puste połączenie (używana z monkeypatch `retrieve`)."""
 
     def connection(self, **kwargs: Any) -> _AsyncContextStub:
         del kwargs
@@ -270,6 +270,7 @@ def _make_settings(
         chat_model="gpt-5-mini",
         chat_timeout_s=5.0,
         answer_deadline_s=deadline_s,
+        retrieval_method="bm25",
     )
 
 
@@ -365,7 +366,12 @@ async def test_timeout_marks_item_failed_and_excludes_from_denominators(
     settings = _make_settings(monkeypatch, deadline_s=0.05)
 
     async def _fake_search(
-        conn: Any, query: str, *, chunk_set_id: str, k: int
+        conn: Any,
+        query: str,
+        *,
+        chunk_set_id: str,
+        k: int,
+        **_: Any,
     ) -> list[RetrievedChunk]:
         del conn, query, chunk_set_id, k
         return [
@@ -380,7 +386,7 @@ async def test_timeout_marks_item_failed_and_excludes_from_denominators(
             )
         ]
 
-    monkeypatch.setattr("app.answering.nodes.search_bm25", _fake_search)
+    monkeypatch.setattr("app.retrieval.retrieve", _fake_search)
 
     slow_model = _SlowDraftChatModel(delay_s=0.25)
     judge_model = FakeJudgeChatModel()
@@ -417,7 +423,12 @@ async def test_local_and_langfuse_modes_produce_identical_metrics_and_filter_spl
     chunk_text = "Run systemctl restart to recover the service."
 
     async def _fake_search(
-        conn: Any, query: str, *, chunk_set_id: str, k: int
+        conn: Any,
+        query: str,
+        *,
+        chunk_set_id: str,
+        k: int,
+        **_: Any,
     ) -> list[RetrievedChunk]:
         del conn, chunk_set_id, k
         if "restart" in query.lower():
@@ -434,7 +445,7 @@ async def test_local_and_langfuse_modes_produce_identical_metrics_and_filter_spl
             ]
         return []
 
-    monkeypatch.setattr("app.answering.nodes.search_bm25", _fake_search)
+    monkeypatch.setattr("app.retrieval.retrieve", _fake_search)
     flushed_calls: list[bool] = []
     monkeypatch.setattr(
         "app.evals.langfuse_eval.flush_traces", lambda: flushed_calls.append(True)
@@ -860,7 +871,12 @@ async def test_runner_forces_include_synthetic_false_and_handles_conflicting_res
         return [base_chunk_set_id]
 
     async def _fake_search(
-        conn: Any, query: str, *, chunk_set_id: str, k: int
+        conn: Any,
+        query: str,
+        *,
+        chunk_set_id: str,
+        k: int,
+        **_: Any,
     ) -> list[RetrievedChunk]:
         del conn, query, chunk_set_id, k
         return [
@@ -889,7 +905,7 @@ async def test_runner_forces_include_synthetic_false_and_handles_conflicting_res
     monkeypatch.setattr(
         "app.answering.nodes.resolve_active_chunk_set_ids", _spy_resolve
     )
-    monkeypatch.setattr("app.answering.nodes.search_bm25", _fake_search)
+    monkeypatch.setattr("app.retrieval.retrieve", _fake_search)
 
     script = Script(
         drafts=[

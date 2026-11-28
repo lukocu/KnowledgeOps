@@ -26,7 +26,7 @@ from app.answering.graph import build_answer_graph, initial_state
 from app.answering.model import ModelNotConfiguredError, make_chat_model
 from app.answering.nodes import AnswerState
 from app.answering.prompts import prompt_versions
-from app.answering.schemas import AnswerResult
+from app.answering.schemas import AnswerResult, RetrievalInfo
 from app.db import CONNECTION_TIMEOUT_S, PoolDep, http_connection
 from app.observability import flush_traces, make_trace_handler, run_config
 from app.retrieval import get_corpus_info
@@ -117,6 +117,8 @@ class AnswerRecord(BaseModel):
     snapshot_id: str
     chunk_set_id: str
     config: dict[str, Any]
+    # `None`, gdy przebieg `failed` przerwano przed końcem wyszukiwania.
+    retrieval: RetrievalInfo | None
     created_at: datetime
     duration_ms: int | None
 
@@ -215,6 +217,7 @@ async def create_answer(
             "chat_model": settings.chat_model,
             "chat_reasoning_effort": settings.chat_reasoning_effort,
             "k": settings.answer_k,
+            "retrieval_method": settings.retrieval_method,
             "chunk_set_id": chunk_set_id,
             "prompt_versions": prompt_versions(),
         }
@@ -274,6 +277,8 @@ async def create_answer(
 
         trace_id = getattr(handler, "last_trace_id", None) if handler else None
         config["chunk_set_ids"] = final.get("chunk_set_ids", [chunk_set_id])
+        if "retrieval" in final:
+            config["retrieval_method_used"] = final["retrieval"].method_used
 
         if failure is not None or "answer" not in final:
             code: ErrorCode = failure or "internal"
@@ -355,4 +360,6 @@ async def get_answer(
             row = await cur.fetchone()
     if row is None:
         raise not_found
-    return AnswerRecord.model_validate(row)
+    return AnswerRecord.model_validate(
+        {**row, "retrieval": RetrievalInfo.from_config(row["config"])}
+    )

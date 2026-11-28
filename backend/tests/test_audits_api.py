@@ -131,6 +131,7 @@ class SlowAuditChatModel(BaseChatModel):
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CHUNK_SET_ID", CHUNK_SET_ID)
+    monkeypatch.setenv("RETRIEVAL_METHOD", "bm25")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
@@ -222,6 +223,37 @@ def _count_audits(conn: psycopg.Connection) -> int:
 
 
 @pytest.mark.db
+def test_audit_with_unavailable_embeddings_saves_fallback_claims(
+    api_client: TestClient,
+    imported_conn: psycopg.Connection,
+    use_model: Callable[[BaseChatModel], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RETRIEVAL_METHOD", "hybrid")
+    monkeypatch.delenv("EMBEDDING_BASE_URL", raising=False)
+    model, note = _scripted_audit_model(imported_conn)
+    use_model(model)
+
+    created = api_client.post(
+        "/api/audits",
+        json={"case_description": "Customer reports error.", "resolution_note": note},
+    )
+    assert created.status_code == 202
+    final = _poll_until_terminal(api_client, created.json()["audit_id"])
+
+    assert final["status"] == "completed"
+    assert final["config"]["retrieval_method"] == "hybrid"
+    assert final["config"]["retrieval_method_used"] == "bm25"
+    assert final["config"]["retrieval_fallback_claims"] == 1
+    assert set(final["config"]["prompt_versions"]) == {"extract", "verify_claim"}
+    assert final["retrieval"] == {
+        "method_configured": "hybrid",
+        "method_used": "bm25",
+        "fallback_reason": "embeddings_unavailable",
+    }
+
+
+@pytest.mark.db
 def test_post_and_poll_audit_lifecycle_with_progress_and_result(
     api_client: TestClient,
     imported_conn: psycopg.Connection,
@@ -289,6 +321,15 @@ def test_post_and_poll_audit_lifecycle_with_progress_and_result(
     assert final["chunk_set_ids"] == [CHUNK_SET_ID]
     assert final["include_synthetic"] is True
     assert set(final["config"]["prompt_versions"]) == {"extract", "verify_claim"}
+    assert final["config"]["retrieval_method"] == "bm25"
+    assert final["config"]["retrieval_method_used"] == "bm25"
+    assert final["config"]["retrieval_fallback_claims"] == 0
+    assert final["retrieval"] == {
+        "method_configured": "bm25",
+        "method_used": "bm25",
+        "fallback_reason": None,
+    }
+    assert in_progress["retrieval"] is None
     assert final["error"] is None
     assert final["duration_ms"] is not None
     assert final["completed_at"] is not None
@@ -750,6 +791,12 @@ def test_demo_get_and_put_decision_stub_without_cookie(
         assert resp_get.status_code == 200
         assert "set-cookie" not in resp_get.headers
         assert resp_get.json()["is_demo"] is True
+        # Rekord sprzed S-04 (`config` bez kluczy wyszukiwania) to zawsze BM25.
+        assert resp_get.json()["retrieval"] == {
+            "method_configured": "bm25",
+            "method_used": "bm25",
+            "fallback_reason": None,
+        }
         assert get_sessions == [None]
 
         resp_put = client.put(

@@ -1,14 +1,22 @@
 """Asynchroniczny dostęp do fragmentów i dowodu (API, graf): wyszukiwanie, okna
 i dokumenty."""
 
+import asyncio
+import logging
 import math
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from psycopg import AsyncConnection
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.answering.schemas import (
+    ConfiguredRetrievalMethod,
+    RetrievalFallbackReason,
+    RetrievalInfo,
+)
 from app.embeddings import EmbeddingUnavailableError
 from app.embeddings_index import VECTOR_DIMENSIONS, vector_literal
 from app.settings import Settings
@@ -27,12 +35,14 @@ __all__ = [
     "DEFAULT_RETRIEVAL_PARAMS",
     "ChunkSetReproInfo",
     "ChunkSpan",
+    "ConnectFn",
     "CorpusInfo",
     "DocumentText",
     "EmbedQueryFn",
     "EmbeddingUnavailableError",
     "EvidenceWindow",
     "RetrievalMethod",
+    "RetrievalOutcome",
     "RetrievalParams",
     "RetrievedChunk",
     "get_chunk_set_repro_info",
@@ -41,12 +51,17 @@ __all__ = [
     "get_evidence_window",
     "resolve_active_chunk_set_ids",
     "retrieve",
+    "retrieve_with_fallback",
     "rrf_fuse",
     "search_bm25",
 ]
 
+logger = logging.getLogger(__name__)
+
 RetrievalMethod = Literal["bm25", "vector", "hybrid", "fts_and", "fts_or"]
 EmbedQueryFn = Callable[[str], Awaitable[list[float]]]
+# Otwiera połączenie na czas samych zapytań SQL (np. `pool.connection(...)`).
+ConnectFn = Callable[[], AbstractAsyncContextManager[AsyncConnection]]
 
 # Konfiguracja wektorów dla domyślnego modelu z ustawień (`<model>@<wymiary>`).
 DEFAULT_EMBEDDING_CONFIG_ID = (
@@ -456,6 +471,94 @@ async def retrieve(
         k=params.candidate_depth,
     )
     return rrf_fuse([bm25_hits, vector_hits], rrf_k=params.rrf_k, k=k)
+
+
+@dataclass(frozen=True)
+class RetrievalOutcome:
+    """Wynik wyszukiwania aplikacji wraz z informacją o spadku do BM25."""
+
+    chunks: list[RetrievedChunk]
+    method_configured: ConfiguredRetrievalMethod
+    method_used: ConfiguredRetrievalMethod
+    fallback_reason: RetrievalFallbackReason | None = None
+
+    @property
+    def info(self) -> RetrievalInfo:
+        return RetrievalInfo(
+            method_configured=self.method_configured,
+            method_used=self.method_used,
+            fallback_reason=self.fallback_reason,
+        )
+
+
+async def _embed_within(
+    embed_query_fn: EmbedQueryFn | None, query: str, timeout_s: float
+) -> list[float]:
+    """Wektor zapytania z limitem całego wywołania (limit klienta HTTP dotyczy
+    pojedynczych operacji)."""
+    if embed_query_fn is None:
+        raise EmbeddingUnavailableError("brak funkcji embeddingu zapytania")
+    try:
+        async with asyncio.timeout(timeout_s):
+            return await embed_query_fn(query)
+    except TimeoutError as error:
+        raise EmbeddingUnavailableError(
+            f"embedding zapytania przekroczył {timeout_s} s"
+        ) from error
+
+
+async def retrieve_with_fallback(
+    connect: ConnectFn,
+    query: str,
+    *,
+    method: ConfiguredRetrievalMethod,
+    chunk_set_id: str,
+    extra_chunk_set_ids: Sequence[str] = (),
+    k: int,
+    embed_query_fn: EmbedQueryFn | None,
+    embedding_config_id: str,
+    embedding_timeout_s: float,
+    params: RetrievalParams = DEFAULT_RETRIEVAL_PARAMS,
+) -> RetrievalOutcome:
+    """`retrieve` metodą z ustawień; bez embeddingów jawnie spada do BM25.
+
+    Łapie wyłącznie `EmbeddingUnavailableError`. Embedding powstaje przed
+    otwarciem połączenia, więc wolny serwer embeddingów nie blokuje puli.
+    """
+    try:
+        precomputed: EmbedQueryFn | None = None
+        if method != "bm25":
+            vector = await _embed_within(embed_query_fn, query, embedding_timeout_s)
+
+            async def precomputed(_: str) -> list[float]:
+                return vector
+
+        async with connect() as conn:
+            chunks = await retrieve(
+                conn,
+                query,
+                method=method,
+                chunk_set_id=chunk_set_id,
+                extra_chunk_set_ids=extra_chunk_set_ids,
+                k=k,
+                embed_query_fn=precomputed,
+                params=params,
+                embedding_config_id=embedding_config_id,
+            )
+        return RetrievalOutcome(chunks, method, method)
+    except EmbeddingUnavailableError as error:
+        # Bez treści zapytania w logu.
+        logger.warning("Wyszukiwanie spada z %s do BM25: %s", method, error)
+    async with connect() as conn:
+        chunks = await retrieve(
+            conn,
+            query,
+            method="bm25",
+            chunk_set_id=chunk_set_id,
+            extra_chunk_set_ids=extra_chunk_set_ids,
+            k=k,
+        )
+    return RetrievalOutcome(chunks, method, "bm25", "embeddings_unavailable")
 
 
 async def get_evidence_window(

@@ -13,6 +13,7 @@ import {
   claimTag,
   hasSyntheticScope,
   isEditableTarget,
+  retrievalFallbackClaims,
 } from "../../lib/audit";
 import { pluralForm } from "../../lib/plural";
 import { snapshotShort } from "../../lib/snapshot";
@@ -27,6 +28,7 @@ import {
   SystemIcon,
 } from "../assistant/Icon";
 import { PanelFrame } from "../assistant/PanelFrame";
+import { RetrievalFallbackNotice } from "../assistant/RetrievalFallbackNotice";
 import {
   ClaimVerdictPill,
   DecisionStatusPill,
@@ -374,6 +376,14 @@ export function AuditResultView({
             />
           </div>
         </div>
+
+        <RetrievalFallbackNotice
+          claims={{
+            fallback: retrievalFallbackClaims(audit),
+            total: audit.claims.length,
+          }}
+          className="mx-4 mt-3 flex-none md:mx-6 lg:mx-8"
+        />
 
         {/* Treść: lewa kolumna (notatka + lista tez + kontekst) i środkowa (ocena systemu) */}
         <div

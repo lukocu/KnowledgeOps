@@ -4,12 +4,14 @@ Każdy węzeł zgłasza zdarzenia etapu (`started`, `done`) przez `get_stream_wr
 """
 
 import asyncio
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.config import get_stream_writer
+from psycopg import AsyncConnection
 from pydantic import BaseModel
 
 from app.answering.prompts import load_prompt
@@ -31,11 +33,18 @@ from app.answering.schemas import (
     DraftClaim,
     DraftOutput,
     RejectionReason,
+    RetrievalInfo,
     ScopeRelation,
     VerifyOutput,
 )
 from app.db import CONNECTION_TIMEOUT_S, AsyncPool
-from app.retrieval import RetrievedChunk, resolve_active_chunk_set_ids, search_bm25
+from app.embeddings import EmbeddingConfig, make_query_embedder
+from app.observability import trace_retrieval
+from app.retrieval import (
+    RetrievedChunk,
+    resolve_active_chunk_set_ids,
+    retrieve_with_fallback,
+)
 from app.settings import Settings
 
 Stage = Literal[
@@ -74,6 +83,7 @@ class AnswerState(TypedDict, total=False):
     k: int
     retrieved: list[RetrievedChunk]
     retrieved_chunk_ids: list[str]
+    retrieval: RetrievalInfo
     draft_claims: list[DraftClaim]
     rejected: list[RejectedClaim]
     quoted: list[QuotedClaim]
@@ -539,6 +549,7 @@ class AnswerNodes:
         self._chat_model = chat_model
         self._pool = pool
         self._settings = settings
+        self._embed_query = make_query_embedder(settings)
 
     async def _call_model[T: BaseModel](
         self, schema: type[T], system: str, human: str
@@ -556,34 +567,36 @@ class AnswerNodes:
         include_synthetic = state.get(
             "include_synthetic", self._settings.include_synthetic
         )
-        async with self._pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
+
+        def connect() -> AbstractAsyncContextManager[AsyncConnection]:
+            return self._pool.connection(timeout=CONNECTION_TIMEOUT_S)
+
+        async with connect() as conn:
             chunk_set_ids = await resolve_active_chunk_set_ids(
                 conn,
                 state["chunk_set_id"],
                 include_synthetic=include_synthetic,
                 synthetic_chunk_set_id=self._settings.effective_synthetic_chunk_set_id(),
             )
-            extra = chunk_set_ids[1:]
-            if extra:
-                retrieved = await search_bm25(
-                    conn,
-                    state["question"],
-                    chunk_set_id=state["chunk_set_id"],
-                    extra_chunk_set_ids=extra,
-                    k=state["k"],
-                )
-            else:
-                retrieved = await search_bm25(
-                    conn,
-                    state["question"],
-                    chunk_set_id=state["chunk_set_id"],
-                    k=state["k"],
-                )
+        outcome = await retrieve_with_fallback(
+            connect,
+            state["question"],
+            method=self._settings.retrieval_method,
+            chunk_set_id=state["chunk_set_id"],
+            extra_chunk_set_ids=chunk_set_ids[1:],
+            k=state["k"],
+            embed_query_fn=self._embed_query,
+            embedding_config_id=EmbeddingConfig.from_settings(self._settings).config_id,
+            embedding_timeout_s=self._settings.embedding_timeout_s,
+        )
+        await trace_retrieval(outcome.info.model_dump())
+        retrieved = outcome.chunks
         emit("retrieve", "done", checked=len(retrieved))
         return {
             "retrieved": retrieved,
             "retrieved_chunk_ids": [chunk.chunk_id for chunk in retrieved],
             "chunk_set_ids": chunk_set_ids,
+            "retrieval": outcome.info,
         }
 
     async def draft(self, state: AnswerState) -> AnswerState:

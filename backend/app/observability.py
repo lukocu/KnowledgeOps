@@ -3,7 +3,7 @@
 import logging
 import os
 
-from langchain_core.runnables import RunnableConfig
+from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langfuse import Langfuse, get_client
 from langfuse.langchain import CallbackHandler
 
@@ -64,6 +64,19 @@ def flush_traces() -> None:
         (_client or get_client()).flush()
     except Exception:
         logger.warning("Nie udało się wysłać śladów do Langfuse", exc_info=True)
+
+
+async def trace_retrieval(metadata: dict[str, object]) -> None:
+    """Zapisuje wynik wyboru metody wyszukiwania jako metadane kroku śladu.
+
+    Metadanych węzła grafu nie da się uzupełnić po jego starcie, więc w węźle
+    powstaje krótki krok potomny `retrieval_method`. Bez handlera śladu nic nie
+    jest wysyłane.
+    """
+    step: RunnableLambda[dict[str, object], dict[str, object]] = RunnableLambda(
+        lambda value: value, name="retrieval_method"
+    )
+    await step.ainvoke(metadata, config={"metadata": metadata})
 
 
 def run_config(

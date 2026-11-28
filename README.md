@@ -47,6 +47,8 @@ docker compose --profile embeddings up -d ollama ollama-init
 
 Ustawienia `EMBEDDING_*` są niezależne od modelu czatu. `EMBEDDING_BASE_URL` z `.env` służy uruchomieniom z hosta (`uv run`). Backend w Compose łączy się z `http://ollama:11434/v1`; inny adres ustawia `EMBEDDING_DOCKER_BASE_URL`.
 
+Odpowiedzi i audyt używają domyślnie wyszukiwania hybrydowego (`RETRIEVAL_METHOD=hybrid`). Wymaga ono działającej Ollamy i wektorów zbudowanych poleceniem `build-embeddings`. Bez nich wyszukiwanie spada do BM25, a interfejs o tym informuje.
+
 ## Kontrole jakości
 
 ```powershell

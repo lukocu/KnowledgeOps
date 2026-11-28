@@ -220,6 +220,7 @@ export interface components {
             question: string;
             /** Result */
             result: (components["schemas"]["AnsweredResult"] | components["schemas"]["AbstainedResult"] | components["schemas"]["ConflictingResult"]) | null;
+            retrieval: components["schemas"]["RetrievalInfo"] | null;
             /** Snapshot Id */
             snapshot_id: string;
         };
@@ -332,6 +333,7 @@ export interface components {
             note_verdict: ("full" | "partial" | "contradiction" | "insufficient") | null;
             /** Resolution Note */
             resolution_note: string;
+            retrieval: components["schemas"]["RetrievalInfo"] | null;
             /** Snapshot Id */
             snapshot_id: string;
             /**
@@ -888,6 +890,24 @@ export interface components {
              * @enum {string}
              */
             outcome: "answered" | "abstained" | "conflicting";
+        };
+        /**
+         * RetrievalInfo
+         * @description Metoda wyszukiwania przebiegu: skonfigurowana i faktycznie użyta.
+         */
+        RetrievalInfo: {
+            /** Fallback Reason */
+            fallback_reason: "embeddings_unavailable" | null;
+            /**
+             * Method Configured
+             * @enum {string}
+             */
+            method_configured: "bm25" | "vector" | "hybrid";
+            /**
+             * Method Used
+             * @enum {string}
+             */
+            method_used: "bm25" | "vector" | "hybrid" | "mixed";
         };
         /**
          * SaveClaimDecisionRequest

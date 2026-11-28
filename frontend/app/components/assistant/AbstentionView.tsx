@@ -5,6 +5,7 @@ import type { AbstainedResult, AnswerRecord } from "../../api/answers";
 import { useT } from "../../i18n/context";
 import { AuditNavIcon, Icon, InfoIcon, InsufficientIcon } from "./Icon";
 import { PreparationDetails } from "./PreparationDetails";
+import { RetrievalFallbackNotice } from "./RetrievalFallbackNotice";
 
 const ACTION_BUTTON =
   "inline-flex min-h-10 cursor-pointer items-center gap-2.5 self-start rounded-lg border-0 px-3.5 text-sm text-text no-underline";
@@ -32,6 +33,10 @@ export function AbstentionView({
 
   return (
     <div className="mt-7">
+      <RetrievalFallbackNotice
+        fallbackReason={record.retrieval?.fallback_reason}
+        className="mb-4"
+      />
       <div className="flex items-center gap-2.5">
         {/* Przerywane kółko ze znakiem zapytania: brak dowodu, nie błąd. */}
         <InsufficientIcon size={24} className="flex-none text-icon" />

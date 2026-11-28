@@ -36,6 +36,11 @@ pytestmark = pytest.mark.db
 
 QUESTION = "information about this problem"
 COOKIE = "kops_session"
+BM25_RETRIEVAL = {
+    "method_configured": "bm25",
+    "method_used": "bm25",
+    "fallback_reason": None,
+}
 
 
 class FailingChatModel(BaseChatModel):
@@ -92,6 +97,7 @@ class SlowChatModel(BaseChatModel):
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CHUNK_SET_ID", CHUNK_SET_ID)
+    monkeypatch.setenv("RETRIEVAL_METHOD", "bm25")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
@@ -306,6 +312,9 @@ def test_get_in_same_session_returns_saved_result(
     assert body["chunk_set_id"] == CHUNK_SET_ID
     assert [c["text"] for c in body["result"]["claims"]] == ["Claim 0.", "Claim 1."]
     assert body["config"]["k"] == 8
+    assert body["config"]["retrieval_method"] == "bm25"
+    assert body["config"]["retrieval_method_used"] == "bm25"
+    assert body["retrieval"] == BM25_RETRIEVAL
     assert body["config"]["chunk_set_ids"] == [CHUNK_SET_ID]
     assert set(body["config"]["prompt_versions"]) == {
         "draft",
@@ -313,6 +322,50 @@ def test_get_in_same_session_returns_saved_result(
         "detect_conflict",
     }
     assert body["duration_ms"] is not None
+
+
+def test_unavailable_embeddings_are_saved_as_bm25_fallback(
+    api_client: TestClient,
+    imported_conn: psycopg.Connection,
+    use_model: Callable[[BaseChatModel], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RETRIEVAL_METHOD", "hybrid")
+    monkeypatch.delenv("EMBEDDING_BASE_URL", raising=False)
+    use_model(scripted_answer(imported_conn))
+    answer_id = post(api_client)[-1][1]["answer_id"]
+
+    body = api_client.get(f"/api/answers/{answer_id}").json()
+
+    assert body["outcome"] == "answered"
+    assert body["config"]["retrieval_method"] == "hybrid"
+    assert body["config"]["retrieval_method_used"] == "bm25"
+    assert body["retrieval"] == {
+        "method_configured": "hybrid",
+        "method_used": "bm25",
+        "fallback_reason": "embeddings_unavailable",
+    }
+
+
+def test_record_without_retrieval_keys_reads_as_bm25(
+    api_client: TestClient,
+    imported_conn: psycopg.Connection,
+    use_model: Callable[[BaseChatModel], None],
+) -> None:
+    use_model(scripted_answer(imported_conn))
+    answer_id = post(api_client)[-1][1]["answer_id"]
+    imported_conn.execute(
+        "UPDATE answers SET config = config"
+        " - 'retrieval_method' - 'retrieval_method_used' WHERE id = %s",
+        (answer_id,),
+    )
+    imported_conn.commit()
+
+    response = api_client.get(f"/api/answers/{answer_id}")
+
+    assert response.status_code == 200
+    assert "retrieval_method" not in response.json()["config"]
+    assert response.json()["retrieval"] == BM25_RETRIEVAL
 
 
 def test_other_or_missing_cookie_is_404(

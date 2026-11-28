@@ -21,6 +21,7 @@ import {
   InfoIcon,
 } from "./Icon";
 import { PreparationDetails } from "./PreparationDetails";
+import { RetrievalFallbackNotice } from "./RetrievalFallbackNotice";
 import { useCopy, type CopyState } from "./useCopy";
 
 const ACTION_BUTTON =
@@ -353,6 +354,10 @@ export function ConflictView({
 
   return (
     <div className="mt-[18px]">
+      <RetrievalFallbackNotice
+        fallbackReason={record.retrieval?.fallback_reason}
+        className="mb-3.5"
+      />
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <span
           aria-hidden="true"

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Awaitable, Callable
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
@@ -89,6 +90,25 @@ async def embed_query(
         raise _api_error(error) from error
     _check_dimensions(vector, dimensions)
     return vector
+
+
+def make_query_embedder(
+    settings: Settings,
+) -> Callable[[str], Awaitable[list[float]]]:
+    """`embed_query` skonfigurowanym modelem; klient powstaje przy pierwszym użyciu.
+
+    Dzięki temu błąd konfiguracji (brak `EMBEDDING_BASE_URL`) jest zwykłym
+    `EmbeddingUnavailableError` w trakcie wyszukiwania, a nie błędem startu.
+    """
+    client: Embeddings | None = None
+
+    async def _embed(text: str) -> list[float]:
+        nonlocal client
+        if client is None:
+            client = make_embeddings(settings)
+        return await embed_query(client, text, dimensions=settings.embedding_dimensions)
+
+    return _embed
 
 
 def embed_documents(

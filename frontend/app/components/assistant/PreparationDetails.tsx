@@ -21,10 +21,13 @@ export function PreparationDetails({ record }: { record: AnswerRecord }) {
   const model = record.config.chat_model;
   const duration = formatDuration(record.duration_ms);
   const variant = chunkSetVariant(record.chunk_set_id);
+  const method = record.retrieval
+    ? t(`retrieval.method.${record.retrieval.method_used}`)
+    : t("details.unknown");
   const scope =
     typeof k === "number"
-      ? t("details.scopeValue", { variant, k })
-      : t("details.scopeValueNoK", { variant });
+      ? t("details.scopeValue", { method, variant, k })
+      : t("details.scopeValueNoK", { method, variant });
 
   const rows: { label: string; value: React.ReactNode }[] = [
     {

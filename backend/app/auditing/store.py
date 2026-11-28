@@ -321,6 +321,7 @@ async def complete_audit(
     claims: Sequence[NewAuditClaim],
     note_verdict: NoteVerdict,
     case_context: dict[str, Any] | None = None,
+    config_updates: dict[str, Any] | None = None,
     trace_id: str | None = None,
     duration_ms: int | None = None,
 ) -> None:
@@ -328,6 +329,7 @@ async def complete_audit(
 
     Tezy są zapisywane przed zmianą `audits.status` na `completed` w tej samej
     transakcji, więc klient odpytujący nigdy nie zobaczy `completed` bez tez.
+    `config_updates` dopisuje do `config` to, co jest znane dopiero po przebiegu.
     """
     total = len(claims)
     async with conn.transaction():
@@ -365,6 +367,7 @@ async def complete_audit(
             "     stage = 'completed',"
             "     note_verdict = %s,"
             "     case_context = COALESCE(%s, case_context),"
+            "     config = config || %s,"
             "     claims_total = %s,"
             "     claims_done = %s,"
             "     error = NULL,"
@@ -376,6 +379,7 @@ async def complete_audit(
             (
                 note_verdict,
                 Jsonb(case_context) if case_context is not None else None,
+                Jsonb(config_updates or {}),
                 total,
                 total,
                 trace_id,

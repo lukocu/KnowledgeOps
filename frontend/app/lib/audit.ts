@@ -256,6 +256,17 @@ export function formatAuditTimestamp(iso: string, lang: string): string {
   }).format(date);
 }
 
+/**
+ * Liczba tez, przy których wyszukiwanie spadło do BM25. Rekordy bez licznika
+ * (w toku albo sprzed S-04) mają 0.
+ */
+export function retrievalFallbackClaims(
+  audit: Pick<AuditDetailResponse, "config">,
+): number {
+  const count = audit.config.retrieval_fallback_claims;
+  return typeof count === "number" && count > 0 ? count : 0;
+}
+
 /** Czy audyt obejmował syntetyczną nakładkę korpusu (`synthetic@v1`). */
 export function hasSyntheticScope(
   audit: Pick<AuditDetailResponse, "include_synthetic" | "chunk_set_ids">,

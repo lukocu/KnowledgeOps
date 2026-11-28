@@ -157,8 +157,8 @@ def test_empty_environment_values_keep_defaults(
     assert configured.embedding_model == "bge-m3"
     assert configured.embedding_base_url is None
     assert configured.embedding_api_key is None
-    assert configured.embedding_timeout_s == 5
-    assert configured.retrieval_method == "bm25"
+    assert configured.embedding_timeout_s == 20
+    assert configured.retrieval_method == "hybrid"
 
 
 def test_unknown_retrieval_method_is_rejected() -> None:

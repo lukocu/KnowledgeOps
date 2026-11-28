@@ -82,8 +82,8 @@ export const en: Record<TranslationKey, string> = {
   "details.hint": "process details",
   "details.snapshot": "Snapshot",
   "details.scope": "Search scope",
-  "details.scopeValue": "BM25, set {variant}, top {k}",
-  "details.scopeValueNoK": "BM25, set {variant}",
+  "details.scopeValue": "{method}, set {variant}, top {k}",
+  "details.scopeValueNoK": "{method}, set {variant}",
   "details.checkedChunks": "Passages checked",
   "details.omitted": "Claims omitted",
   "details.conflictType": "Classification",
@@ -97,6 +97,14 @@ export const en: Record<TranslationKey, string> = {
   "details.model": "Model",
   "details.duration": "Time",
   "details.unknown": "no data",
+
+  "retrieval.method.bm25": "BM25",
+  "retrieval.method.vector": "vector",
+  "retrieval.method.hybrid": "hybrid (BM25 + vector)",
+  "retrieval.method.mixed": "mixed",
+  "retrieval.fallback": "Semantic search unavailable — BM25 was used.",
+  "retrieval.fallbackAudit":
+    "Semantic search unavailable — BM25 was used (claims: {n} of {total}).",
 
   "evidence.panel": "Evidence panel",
   "evidence.source": "Source {n} of {total}",

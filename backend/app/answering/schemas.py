@@ -4,7 +4,8 @@ Kolejność pól ma znaczenie: w `ClaimVerdict` `reasoning` stoi przed `verdict`
 żeby model uzasadnił ocenę, zanim ją poda.
 """
 
-from typing import Literal
+from collections.abc import Mapping
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel
 
@@ -13,6 +14,47 @@ RejectionReason = Literal["quote_not_found", "unknown_chunk"]
 AbstainReason = Literal["no_hits", "no_claims", "none_supported"]
 ConflictType = Literal["contradiction", "different_recommendations"]
 ScopeRelation = Literal["same_scope", "different_scope", "unknown_scope"]
+ConfiguredRetrievalMethod = Literal["bm25", "vector", "hybrid"]
+# `mixed`: w audycie tylko część tez spadła do BM25.
+UsedRetrievalMethod = Literal["bm25", "vector", "hybrid", "mixed"]
+RetrievalFallbackReason = Literal["embeddings_unavailable"]
+
+
+class RetrievalInfo(BaseModel):
+    """Metoda wyszukiwania przebiegu: skonfigurowana i faktycznie użyta."""
+
+    method_configured: ConfiguredRetrievalMethod
+    method_used: UsedRetrievalMethod
+    fallback_reason: RetrievalFallbackReason | None
+
+    @classmethod
+    def from_config(cls, config: Mapping[str, Any]) -> Self | None:
+        """Odczyt z zapisanego `config` odpowiedzi albo audytu.
+
+        Rekord bez obu kluczy pochodzi sprzed S-04, gdy wyszukiwanie zawsze było
+        BM25. `None` oznacza przebieg, który nie zapisał użytej metody (w toku
+        albo przerwany przed końcem wyszukiwania).
+        """
+        configured = config.get("retrieval_method")
+        used = config.get("retrieval_method_used")
+        if configured is None and used is None:
+            return cls(
+                method_configured="bm25", method_used="bm25", fallback_reason=None
+            )
+        if used is None:
+            return None
+        # Tylko audyt ma licznik tez; odpowiedź spadła, gdy użyła innej metody.
+        fallback_claims = config.get("retrieval_fallback_claims")
+        fell_back = (
+            used != configured if fallback_claims is None else fallback_claims > 0
+        )
+        return cls.model_validate(
+            {
+                "method_configured": configured,
+                "method_used": used,
+                "fallback_reason": "embeddings_unavailable" if fell_back else None,
+            }
+        )
 
 
 class DraftClaim(BaseModel):

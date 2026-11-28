@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.answering.model import ModelNotConfiguredError
+from app.answering.schemas import RetrievalInfo
 from app.api.answers import ChatModelFactoryDep
 from app.auditing.prompts import prompt_versions
 from app.auditing.runner import AuditTaskManagerDep
@@ -171,6 +172,8 @@ class AuditDetailResponse(BaseModel):
     chunk_set_ids: list[str]
     include_synthetic: bool
     config: dict[str, Any]
+    # `None`, dopóki przebieg nie zapisał użytej metody (w toku albo błąd).
+    retrieval: RetrievalInfo | None
     error: str | None
     duration_ms: int | None
     created_at: datetime
@@ -348,6 +351,7 @@ def _to_detail_response(stored: StoredAudit) -> AuditDetailResponse:
         chunk_set_ids=stored.chunk_set_ids,
         include_synthetic=include_synthetic,
         config=stored.config,
+        retrieval=RetrievalInfo.from_config(stored.config),
         error=stored.error,
         duration_ms=stored.duration_ms,
         created_at=stored.created_at,
@@ -407,6 +411,7 @@ async def create_audit_endpoint(
             "chat_model": settings.chat_model,
             "chat_reasoning_effort": settings.chat_reasoning_effort,
             "k": settings.audit_k,
+            "retrieval_method": settings.retrieval_method,
             "chunk_set_id": chunk_set_id,
             "chunk_set_ids": chunk_set_ids,
             "include_synthetic": include_synthetic,

@@ -569,7 +569,7 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 - [x] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0 — 3b389f9
 - [x] 2.7 Polecenie search bez zmian dla TRAIN_Q000 — dee4b86
-- [x] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie (decyzja użytkownika 2026-11-28: wyszukiwanie dokładne; złoty dokument na 1. miejscu, 444–565 ms, powyżej celu ok. 200 ms)
+- [x] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie (decyzja użytkownika 2026-11-28: wyszukiwanie dokładne; złoty dokument na 1. miejscu, 444–565 ms, powyżej celu ok. 200 ms) — 29bd942
 
 ### Phase 3: Zamrożony zestaw pytań z przeglądem próbki
 
@@ -588,29 +588,29 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 #### Automated
 
-- [x] 4.1 Testy jednostkowe miar przechodzą
-- [x] 4.2 Testy runnera i blokady --split test przechodzą
-- [x] 4.3 Pełne kontrole backendu przechodzą
-- [x] 4.4 Dwa przebiegi testowe z tym samym hashem dają identyczne wyniki
+- [x] 4.1 Testy jednostkowe miar przechodzą — 29bd942
+- [x] 4.2 Testy runnera i blokady --split test przechodzą — 29bd942
+- [x] 4.3 Pełne kontrole backendu przechodzą — 29bd942
+- [x] 4.4 Dwa przebiegi testowe z tym samym hashem dają identyczne wyniki — 29bd942
 
 #### Manual
 
-- [x] 4.5 Przebieg dev widoczny w Langfuse z pięcioma eksperymentami (sprawdzone automatycznie przez API, bez oglądania w UI: 5 eksperymentów, po 175 pozycji, recall_chunks@8 zgodne z lokalnym zapisem)
-- [x] 4.6 Użytkownik zamraża próg po wynikach dev (decyzja użytkownika 2026-11-28: próg 0,65)
-- [x] 4.7 Przebieg testowy i eval-report.md przejrzane przez użytkownika
+- [x] 4.5 Przebieg dev widoczny w Langfuse z pięcioma eksperymentami (sprawdzone automatycznie przez API, bez oglądania w UI: 5 eksperymentów, po 175 pozycji, recall_chunks@8 zgodne z lokalnym zapisem) — 29bd942
+- [x] 4.6 Użytkownik zamraża próg po wynikach dev (decyzja użytkownika 2026-11-28: próg 0,65) — 29bd942
+- [x] 4.7 Przebieg testowy i eval-report.md przejrzane przez użytkownika — 29bd942
 
 ### Phase 5: Domyślne wyszukiwanie i spadek do BM25
 
 #### Automated
 
-- [ ] 5.1 Testy grafów odpowiedzi i audytu z fallbackiem przechodzą
-- [ ] 5.2 Test API dla starych rekordów przechodzi
-- [ ] 5.3 Kontrakt OpenAPI i typy frontendu aktualne
-- [ ] 5.4 Kontrole frontendu przechodzą
-- [ ] 5.5 Pełne kontrole backendu przechodzą
+- [x] 5.1 Testy grafów odpowiedzi i audytu z fallbackiem przechodzą
+- [x] 5.2 Test API dla starych rekordów przechodzi
+- [x] 5.3 Kontrakt OpenAPI i typy frontendu aktualne
+- [x] 5.4 Kontrole frontendu przechodzą
+- [x] 5.5 Pełne kontrole backendu przechodzą
 
 #### Manual
 
-- [ ] 5.6 Szczegóły przygotowania pokazują zwycięską metodę
-- [ ] 5.7 Komunikat spadku widoczny przy zatrzymanej Ollamie (1280 i 390 px)
-- [ ] 5.8 Przy zwycięzcy bm25 zachowanie bez zmian poza etykietą
+- [x] 5.6 Szczegóły przygotowania pokazują zwycięską metodę (sprawdzone automatycznie w przeglądarce: hybryda, także po restarcie Ollamy)
+- [x] 5.7 Komunikat spadku widoczny przy zatrzymanej Ollamie (1280 i 390 px) (sprawdzone automatycznie: pytanie i audyt przy 1280 i 390 px)
+- [x] 5.8 Przy zwycięzcy bm25 zachowanie bez zmian poza etykietą (nie dotyczy: zwycięzcą jest hybrid)

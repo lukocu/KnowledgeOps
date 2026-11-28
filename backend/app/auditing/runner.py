@@ -185,6 +185,7 @@ class AuditTaskManager:
                     else None
                 )
                 claims = final_state.get("claims", [])
+                retrieval = final_state["retrieval"]
                 note_verdict: NoteVerdict = final_state.get(
                     "note_verdict", "insufficient"
                 )
@@ -195,6 +196,12 @@ class AuditTaskManager:
                         claims=claims,
                         note_verdict=note_verdict,
                         case_context=case_context_dict,
+                        config_updates={
+                            "retrieval_method_used": retrieval.method_used,
+                            "retrieval_fallback_claims": final_state[
+                                "retrieval_fallback_claims"
+                            ],
+                        },
                         trace_id=trace_id,
                         duration_ms=duration_ms(),
                     )

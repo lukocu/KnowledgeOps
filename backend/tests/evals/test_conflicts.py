@@ -449,10 +449,11 @@ async def test_execute_conflict_item_handles_timeout(
     monkeypatch.setattr(
         "app.answering.nodes.resolve_active_chunk_set_ids", fake_resolve
     )
-    monkeypatch.setattr("app.answering.nodes.search_bm25", fake_search)
+    monkeypatch.setattr("app.retrieval.retrieve", fake_search)
 
     settings = Settings(
         database_url="postgresql://u:p@127.0.0.1:5433/db",
+        retrieval_method="bm25",
         answer_deadline_s=0.05,
         chat_timeout_s=1.0,
     )
@@ -643,7 +644,7 @@ async def test_run_conflicts_eval_with_fake_langfuse_and_report(
     monkeypatch.setattr(
         "app.answering.nodes.resolve_active_chunk_set_ids", fake_resolve
     )
-    monkeypatch.setattr("app.answering.nodes.search_bm25", fake_search)
+    monkeypatch.setattr("app.retrieval.retrieve", fake_search)
     monkeypatch.setattr("app.evals.conflicts.flush_traces", lambda: None)
 
     model = ScriptedChatModel(
@@ -716,7 +717,10 @@ async def test_run_conflicts_eval_with_fake_langfuse_and_report(
         config_sha256="cfg1",
         state_sha256="state-syn",
     )
-    settings = Settings(database_url="postgresql://u:p@127.0.0.1:5433/db")
+    settings = Settings(
+        database_url="postgresql://u:p@127.0.0.1:5433/db",
+        retrieval_method="bm25",
+    )
 
     artifact = await run_conflicts_eval(
         dataset=loaded,

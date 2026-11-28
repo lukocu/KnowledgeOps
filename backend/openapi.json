@@ -143,6 +143,16 @@
             ],
             "title": "Result"
           },
+          "retrieval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetrievalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "snapshot_id": {
             "title": "Snapshot Id",
             "type": "string"
@@ -156,6 +166,7 @@
           "snapshot_id",
           "chunk_set_id",
           "config",
+          "retrieval",
           "created_at",
           "duration_ms"
         ],
@@ -491,6 +502,16 @@
             "title": "Resolution Note",
             "type": "string"
           },
+          "retrieval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetrievalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "snapshot_id": {
             "title": "Snapshot Id",
             "type": "string"
@@ -539,6 +560,7 @@
           "chunk_set_ids",
           "include_synthetic",
           "config",
+          "retrieval",
           "error",
           "duration_ms",
           "created_at",
@@ -1956,6 +1978,49 @@
           "outcome"
         ],
         "title": "ResultEvent",
+        "type": "object"
+      },
+      "RetrievalInfo": {
+        "description": "Metoda wyszukiwania przebiegu: skonfigurowana i faktycznie użyta.",
+        "properties": {
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "const": "embeddings_unavailable",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "method_configured": {
+            "enum": [
+              "bm25",
+              "vector",
+              "hybrid"
+            ],
+            "title": "Method Configured",
+            "type": "string"
+          },
+          "method_used": {
+            "enum": [
+              "bm25",
+              "vector",
+              "hybrid",
+              "mixed"
+            ],
+            "title": "Method Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method_configured",
+          "method_used",
+          "fallback_reason"
+        ],
+        "title": "RetrievalInfo",
         "type": "object"
       },
       "SaveClaimDecisionRequest": {

@@ -15,6 +15,7 @@ def answer_settings(temp_database: str) -> Settings:
         database_url=temp_database,
         chunk_set_id=CHUNK_SET_ID,
         answer_k=8,
+        retrieval_method="bm25",
         openai_api_key=None,
         langfuse_public_key=None,
         langfuse_secret_key=None,

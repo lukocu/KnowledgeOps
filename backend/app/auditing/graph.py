@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Any, TypedDict
 
@@ -10,8 +11,14 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from psycopg import AsyncConnection
 from pydantic import BaseModel
 
+from app.answering.schemas import (
+    ConfiguredRetrievalMethod,
+    RetrievalInfo,
+    UsedRetrievalMethod,
+)
 from app.auditing.prompts import load_prompt
 from app.auditing.rules import (
     PreparedClaim,
@@ -30,7 +37,14 @@ from app.auditing.schemas import (
 )
 from app.auditing.store import NewAuditClaim
 from app.db import CONNECTION_TIMEOUT_S, AsyncPool
-from app.retrieval import RetrievedChunk, resolve_active_chunk_set_ids, search_bm25
+from app.embeddings import EmbeddingConfig, make_query_embedder
+from app.observability import trace_retrieval
+from app.retrieval import (
+    RetrievalOutcome,
+    RetrievedChunk,
+    resolve_active_chunk_set_ids,
+    retrieve_with_fallback,
+)
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -49,7 +63,7 @@ class AuditProgressUpdate:
 ProgressCallback = Callable[[AuditProgressUpdate], Awaitable[None]]
 RetrieveFn = Callable[
     [str, str, bool, int],
-    Awaitable[tuple[list[str], list[RetrievedChunk]]],
+    Awaitable[tuple[list[str], RetrievalOutcome]],
 ]
 
 
@@ -63,6 +77,8 @@ class AuditState(TypedDict, total=False):
     prepared_claims: list[PreparedClaim]
     chunk_set_ids: list[str]
     candidates_by_claim: dict[int, list[RetrievedChunk]]
+    retrieval: RetrievalInfo
+    retrieval_fallback_claims: int
     claims: list[NewAuditClaim]
     note_verdict: NoteVerdict
 
@@ -94,23 +110,29 @@ def initial_audit_state(
 
 
 def make_pool_retriever(pool: AsyncPool, settings: Settings) -> RetrieveFn:
-    """Tworzy funkcję wyszukiwania BM25 z krótką transakcją per zapytanie."""
+    """Tworzy funkcję wyszukiwania metodą z ustawień (ze spadkiem do BM25),
+    z krótkimi transakcjami per zapytanie."""
     cached_ids: dict[tuple[str, bool], list[str]] = {}
     cache_lock = asyncio.Lock()
+    embed_query_fn = make_query_embedder(settings)
+    embedding_config_id = EmbeddingConfig.from_settings(settings).config_id
+
+    def connect() -> AbstractAsyncContextManager[AsyncConnection]:
+        return pool.connection(timeout=CONNECTION_TIMEOUT_S)
 
     async def _retrieve(
         query: str,
         chunk_set_id: str,
         include_synthetic: bool,
         k: int,
-    ) -> tuple[list[str], list[RetrievedChunk]]:
+    ) -> tuple[list[str], RetrievalOutcome]:
         cache_key = (chunk_set_id, include_synthetic)
         chunk_set_ids = cached_ids.get(cache_key)
         if chunk_set_ids is None:
             async with cache_lock:
                 chunk_set_ids = cached_ids.get(cache_key)
                 if chunk_set_ids is None:
-                    async with pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
+                    async with connect() as conn:
                         chunk_set_ids = await resolve_active_chunk_set_ids(
                             conn,
                             chunk_set_id,
@@ -119,26 +141,40 @@ def make_pool_retriever(pool: AsyncPool, settings: Settings) -> RetrieveFn:
                         )
                     cached_ids[cache_key] = chunk_set_ids
 
-        extra = chunk_set_ids[1:]
-        async with pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
-            if extra:
-                hits = await search_bm25(
-                    conn,
-                    query,
-                    chunk_set_id=chunk_set_id,
-                    extra_chunk_set_ids=extra,
-                    k=k,
-                )
-            else:
-                hits = await search_bm25(
-                    conn,
-                    query,
-                    chunk_set_id=chunk_set_id,
-                    k=k,
-                )
-        return chunk_set_ids, hits
+        outcome = await retrieve_with_fallback(
+            connect,
+            query,
+            method=settings.retrieval_method,
+            chunk_set_id=chunk_set_id,
+            extra_chunk_set_ids=chunk_set_ids[1:],
+            k=k,
+            embed_query_fn=embed_query_fn,
+            embedding_config_id=embedding_config_id,
+            embedding_timeout_s=settings.embedding_timeout_s,
+        )
+        return chunk_set_ids, outcome
 
     return _retrieve
+
+
+def summarize_retrieval(
+    configured: ConfiguredRetrievalMethod, outcomes: Sequence[RetrievalOutcome]
+) -> tuple[RetrievalInfo, int]:
+    """Metoda wyszukiwania całego audytu i liczba tez, przy których był spadek.
+
+    Użyta metoda to `bm25`, gdy spadek dotknął każdej tezy, a `mixed`, gdy tylko
+    części.
+    """
+    fallbacks = sum(1 for item in outcomes if item.fallback_reason is not None)
+    used: UsedRetrievalMethod = configured
+    if fallbacks:
+        used = "bm25" if fallbacks == len(outcomes) else "mixed"
+    info = RetrievalInfo(
+        method_configured=configured,
+        method_used=used,
+        fallback_reason="embeddings_unavailable" if fallbacks else None,
+    )
+    return info, fallbacks
 
 
 def extract_message(case_description: str, resolution_note: str) -> str:
@@ -254,9 +290,14 @@ class AuditNodes:
             )
         )
         if not prepared:
+            info, fallback_claims = summarize_retrieval(
+                self._settings.retrieval_method, []
+            )
             return {
                 "candidates_by_claim": {},
                 "chunk_set_ids": [chunk_set_id],
+                "retrieval": info,
+                "retrieval_fallback_claims": fallback_claims,
             }
 
         semaphore = asyncio.Semaphore(max(1, self._settings.audit_claim_concurrency))
@@ -265,10 +306,10 @@ class AuditNodes:
 
         async def _retrieve_one(
             claim: PreparedClaim,
-        ) -> tuple[int, list[str], list[RetrievedChunk]]:
+        ) -> tuple[int, list[str], RetrievalOutcome]:
             nonlocal done_count
             async with semaphore:
-                active_ids, hits = await self._retrieve_fn(
+                active_ids, outcome = await self._retrieve_fn(
                     claim.search_query,
                     chunk_set_id,
                     include_synthetic,
@@ -283,19 +324,27 @@ class AuditNodes:
                         claims_done=done_count,
                     )
                 )
-            return claim.claim_index, active_ids, hits
+            return claim.claim_index, active_ids, outcome
 
         results = await asyncio.gather(*(_retrieve_one(claim) for claim in prepared))
         candidates_by_claim: dict[int, list[RetrievedChunk]] = {}
         resolved_chunk_set_ids: list[str] = []
-        for claim_index, active_ids, hits in results:
-            candidates_by_claim[claim_index] = hits
+        for claim_index, active_ids, outcome in results:
+            candidates_by_claim[claim_index] = outcome.chunks
             if not resolved_chunk_set_ids and active_ids:
                 resolved_chunk_set_ids = list(active_ids)
 
+        info, fallback_claims = summarize_retrieval(
+            self._settings.retrieval_method, [outcome for _, _, outcome in results]
+        )
+        await trace_retrieval(
+            {**info.model_dump(), "retrieval_fallback_claims": fallback_claims}
+        )
         return {
             "candidates_by_claim": candidates_by_claim,
             "chunk_set_ids": resolved_chunk_set_ids or [chunk_set_id],
+            "retrieval": info,
+            "retrieval_fallback_claims": fallback_claims,
         }
 
     async def verify(self, state: AuditState) -> AuditState:
