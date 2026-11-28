@@ -18,8 +18,14 @@ from app.answering.graph import AnswerGraph, build_answer_graph, initial_state
 from app.answering.model import JudgeModelInfo, make_chat_model, make_judge_model
 from app.answering.nodes import AnswerState
 from app.answering.prompts import prompt_versions as answer_prompt_versions
-from app.answering.schemas import AbstainedResult, AnsweredResult, ConflictingResult
+from app.answering.schemas import (
+    AbstainedResult,
+    AnsweredResult,
+    ConfiguredRetrievalMethod,
+    ConflictingResult,
+)
 from app.db import CONNECTION_TIMEOUT_S, AsyncPool
+from app.embeddings import EmbeddingConfig
 from app.evals.dataset import DatasetMetadata, EvalItem, LoadedDataset
 from app.evals.judge import EvalJudge
 from app.evals.langfuse_eval import run_langfuse_experiment
@@ -32,6 +38,7 @@ from app.evals.metrics import (
     classify_abstention_reason,
 )
 from app.evals.prompts import prompt_versions as eval_prompt_versions
+from app.evals.retrieval_usage import retrieval_hash_fields
 from app.observability import get_langfuse_client, make_trace_handler, run_config
 from app.retrieval import ChunkSetReproInfo, get_chunk_set_repro_info
 from app.settings import Settings
@@ -59,6 +66,9 @@ class EvalRunConfig(BaseModel):
     chat_model: str
     chat_reasoning_effort: str
     k: int
+    # Zapisy bez tych pól powstały, gdy wyszukiwanie zawsze było BM25.
+    retrieval_method: ConfiguredRetrievalMethod = "bm25"
+    embedding_config_id: str | None = None
     answer_prompt_versions: dict[str, str]
     judge_model_info: JudgeModelInfo
     judge_prompt_versions: dict[str, str]
@@ -97,6 +107,8 @@ def compute_config_sha256(
     answer_prompts: dict[str, str],
     judge_model_info: JudgeModelInfo,
     judge_prompts: dict[str, str],
+    retrieval_method: ConfiguredRetrievalMethod = "bm25",
+    embedding_config_id: str | None = None,
 ) -> str:
     """Oblicza kanoniczny SHA-256 całej konfiguracji przebiegu ewaluacji."""
     payload = {
@@ -112,6 +124,7 @@ def compute_config_sha256(
         "answer_prompt_versions": answer_prompts,
         "judge_model_info": asdict(judge_model_info),
         "judge_prompt_versions": judge_prompts,
+        **retrieval_hash_fields(retrieval_method, embedding_config_id),
     }
     canonical = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -345,6 +358,7 @@ async def execute_item(
             outcome="failed",
             latency_ms=latency_ms,
             error="brak wyniku answer w stanie końcowym grafu",
+            retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
         )
 
@@ -359,6 +373,7 @@ async def execute_item(
             latency_ms=latency_ms,
             answer=result,
             abstention_reason=cause,
+            retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
         )
 
@@ -370,6 +385,7 @@ async def execute_item(
             outcome="conflicting",
             latency_ms=latency_ms,
             answer=result,
+            retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
         )
 
@@ -409,6 +425,7 @@ async def execute_item(
         citation_judge=citation_judge,
         reference_judge=reference_judge,
         cited_chunk_texts=cited_chunk_texts,
+        retrieval=final_state.get("retrieval"),
         usage=_extract_token_usage(usage_handler),
     )
 
@@ -431,6 +448,8 @@ def _experiment_metadata(
         "chat_model": config.chat_model,
         "chat_reasoning_effort": config.chat_reasoning_effort,
         "k": config.k,
+        "retrieval_method": config.retrieval_method,
+        "embedding_config_id": config.embedding_config_id,
         "answer_prompt_versions": config.answer_prompt_versions,
         "judge_model": config.judge_model_info.model,
         "judge_reasoning_effort": config.judge_model_info.reasoning_effort,
@@ -499,6 +518,11 @@ async def run_abstention_eval(
         active_judge_model, active_judge_info = make_judge_model(settings)
 
     ans_prompts = answer_prompt_versions()
+    embedding_config_id = (
+        None
+        if settings.retrieval_method == "bm25"
+        else EmbeddingConfig.from_settings(settings).config_id
+    )
     ev_prompts = eval_prompt_versions()
     effective_run_name = run_name or default_run_name(split)
     cfg_hash = compute_config_sha256(
@@ -514,6 +538,8 @@ async def run_abstention_eval(
         answer_prompts=ans_prompts,
         judge_model_info=active_judge_info,
         judge_prompts=ev_prompts,
+        retrieval_method=settings.retrieval_method,
+        embedding_config_id=embedding_config_id,
     )
     config = EvalRunConfig(
         split=split,
@@ -529,6 +555,8 @@ async def run_abstention_eval(
         answer_prompt_versions=ans_prompts,
         judge_model_info=active_judge_info,
         judge_prompt_versions=ev_prompts,
+        retrieval_method=settings.retrieval_method,
+        embedding_config_id=embedding_config_id,
         config_sha256=cfg_hash,
     )
 

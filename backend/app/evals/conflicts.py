@@ -25,10 +25,13 @@ from app.answering.schemas import (
     AbstainedResult,
     AnsweredResult,
     AnswerResult,
+    ConfiguredRetrievalMethod,
     ConflictingResult,
     ConflictType,
+    RetrievalInfo,
 )
 from app.db import CONNECTION_TIMEOUT_S, AsyncPool
+from app.embeddings import EmbeddingConfig
 from app.evals.metrics import (
     LATENCY_BUDGET_MS,
     CitationInvariantCheck,
@@ -37,6 +40,11 @@ from app.evals.metrics import (
     TokenUsage,
     check_citation_invariants,
     percentile,
+)
+from app.evals.retrieval_usage import (
+    describe_retrieval,
+    fallback_warning,
+    retrieval_hash_fields,
 )
 from app.evals.runner import ensure_langfuse_ready, extract_token_usage
 from app.observability import flush_traces, make_trace_handler, run_config
@@ -251,6 +259,8 @@ class ConflictItemExecution(BaseModel):
     both_sides_cited: bool | None = None
     citation_invariants: CitationInvariantCheck | None = None
     usage: TokenUsage | None = None
+    # `None`, gdy graf przerwano przed końcem wyszukiwania (i w starych zapisach).
+    retrieval: RetrievalInfo | None = None
 
 
 class ConflictRunSummary(BaseModel):
@@ -475,6 +485,9 @@ class ConflictEvalRunConfig(BaseModel):
     chat_model: str
     chat_reasoning_effort: str
     k: int
+    # Zapisy bez tych pól powstały, gdy wyszukiwanie zawsze było BM25.
+    retrieval_method: ConfiguredRetrievalMethod = "bm25"
+    embedding_config_id: str | None = None
     answer_prompt_versions: dict[str, str]
     config_sha256: str
 
@@ -508,6 +521,8 @@ def compute_conflicts_config_sha256(
     chat_reasoning_effort: str,
     k: int,
     answer_prompts: dict[str, str],
+    retrieval_method: ConfiguredRetrievalMethod = "bm25",
+    embedding_config_id: str | None = None,
 ) -> str:
     payload = {
         "limit": limit,
@@ -521,6 +536,7 @@ def compute_conflicts_config_sha256(
         "chat_reasoning_effort": chat_reasoning_effort,
         "k": k,
         "answer_prompt_versions": answer_prompts,
+        **retrieval_hash_fields(retrieval_method, embedding_config_id),
     }
     canonical = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -688,12 +704,14 @@ async def execute_conflict_item(
             outcome="failed",
             latency_ms=latency_ms,
             error="brak wyniku answer w stanie końcowym grafu",
+            retrieval=final_state.get("retrieval"),
             usage=extract_token_usage(usage_handler),
         )
 
     chunk_texts = {
         chunk.chunk_id: chunk.text for chunk in final_state.get("retrieved", [])
     }
+    base_fields["retrieval"] = final_state.get("retrieval")
 
     if isinstance(result, ConflictingResult):
         invariants = check_conflict_citation_invariants(result, chunk_texts)
@@ -1018,6 +1036,8 @@ def _conflicts_experiment_metadata(
         "chat_model": config.chat_model,
         "chat_reasoning_effort": config.chat_reasoning_effort,
         "k": config.k,
+        "retrieval_method": config.retrieval_method,
+        "embedding_config_id": config.embedding_config_id,
         "answer_prompt_versions": config.answer_prompt_versions,
         "config_sha256": config.config_sha256,
     }
@@ -1072,6 +1092,11 @@ async def run_conflicts_eval(
         chat_model if chat_model is not None else make_chat_model(settings)
     )
     ans_prompts = answer_prompt_versions()
+    embedding_config_id = (
+        None
+        if settings.retrieval_method == "bm25"
+        else EmbeddingConfig.from_settings(settings).config_id
+    )
     effective_run_name = run_name or default_conflicts_run_name()
     cfg_hash = compute_conflicts_config_sha256(
         limit=limit,
@@ -1085,6 +1110,8 @@ async def run_conflicts_eval(
         chat_reasoning_effort=settings.chat_reasoning_effort,
         k=settings.answer_k,
         answer_prompts=ans_prompts,
+        retrieval_method=settings.retrieval_method,
+        embedding_config_id=embedding_config_id,
     )
     config = ConflictEvalRunConfig(
         limit=limit,
@@ -1098,6 +1125,8 @@ async def run_conflicts_eval(
         chat_reasoning_effort=settings.chat_reasoning_effort,
         k=settings.answer_k,
         answer_prompt_versions=ans_prompts,
+        retrieval_method=settings.retrieval_method,
+        embedding_config_id=embedding_config_id,
         config_sha256=cfg_hash,
     )
 
@@ -1204,6 +1233,12 @@ def render_conflicts_markdown_report(run: ConflictEvalRunArtifact) -> str:
             ]
         )
 
+    retrievals = [item.retrieval for item in run.items]
+    lines.extend(fallback_warning(retrievals))
+    search_text = describe_retrieval(
+        cfg.retrieval_method, cfg.embedding_config_id, retrievals
+    )
+
     langfuse_status = (
         f"`{run.langfuse_run_id}` ({run.langfuse_run_url or 'brak URL'})"
         if cfg.use_langfuse and run.langfuse_run_id
@@ -1248,6 +1283,7 @@ def render_conflicts_markdown_report(run: ConflictEvalRunArtifact) -> str:
                 f" `{cfg.chat_model}` (reasoning: `{cfg.chat_reasoning_effort}`,"
                 f" `k={cfg.k}`) |"
             ),
+            (f"| Wyszukiwanie | {search_text} |"),
             (
                 "| Wersje promptów odpowiedzi |"
                 f" {_fmt_prompts(cfg.answer_prompt_versions)} |"
@@ -1391,8 +1427,9 @@ def render_conflicts_markdown_report(run: ConflictEvalRunArtifact) -> str:
             " jednostronnie określonymi metadanymi do `different_recommendations`"
             " (natomiast pary dwóch dokumentów TechQA bez metadanych opierają się"
             " na ocenie `scope_relation` z treści w kroku `detect_conflict`).",
-            "- Próba liczy 24 przypadki (po 8 na klasę) i używa pojedynczego"
-            f" mechanizmu wyszukiwania BM25 (`k={cfg.k}`), więc przedział ufności"
+            "- Próba liczy 24 przypadki (po 8 na klasę) i używa pojedynczej"
+            f" skonfigurowanej metody wyszukiwania (`{cfg.retrieval_method}`,"
+            f" `k={cfg.k}`), więc przedział ufności"
             " pojedynczych wskaźników jest szeroki; wynik służy jako bramka"
             " regresyjna mechanizmu `detect_conflict` i strażnika zakresu.",
             "",

@@ -46,6 +46,7 @@ from app.evals.langfuse_eval import (
     run_langfuse_experiment,
 )
 from app.evals.metrics import EvalItemExecution
+from app.evals.report import render_markdown_report
 from app.evals.runner import (
     LangfuseNotConfiguredError,
     _extract_token_usage,
@@ -974,3 +975,45 @@ async def test_runner_forces_include_synthetic_false_and_handles_conflicting_res
     assert artifact.summary.n_evaluated == 1
     assert artifact.summary.n_failed == 0
     assert judge_model.calls == []
+
+
+@pytest.mark.anyio
+async def test_hybrid_run_without_embeddings_records_the_bm25_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("EMBEDDING_BASE_URL", raising=False)
+    settings = _make_settings(monkeypatch).model_copy(
+        update={"retrieval_method": "hybrid", "embedding_base_url": None}
+    )
+    methods: list[str] = []
+
+    async def _fake_search(conn: Any, query: str, **kwargs: Any) -> list[Any]:
+        del conn, query
+        methods.append(kwargs["method"])
+        return []
+
+    monkeypatch.setattr("app.retrieval.retrieve", _fake_search)
+
+    artifact = await run_abstention_eval(
+        dataset=_sample_dataset(_sample_items()[:1]),
+        settings=settings,
+        pool=cast(AsyncPool, _DummyPool()),
+        split="dev",
+        use_langfuse=False,
+        chat_model=ScriptedChatModel(script=Script()),
+        judge_model=FakeJudgeChatModel(),
+        repro_info=_sample_repro(),
+    )
+
+    assert methods == ["bm25"]
+    assert artifact.config.retrieval_method == "hybrid"
+    assert artifact.config.embedding_config_id == "bge-m3@1024"
+    retrieval = artifact.items[0].retrieval
+    assert retrieval is not None
+    assert (retrieval.method_used, retrieval.fallback_reason) == (
+        "bm25",
+        "embeddings_unavailable",
+    )
+    report = render_markdown_report(artifact)
+    assert "spadek do BM25: `1` z `1`" in report
+    assert "**Spadek do BM25**" in report

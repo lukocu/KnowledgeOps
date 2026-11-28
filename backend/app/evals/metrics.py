@@ -6,7 +6,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.answering.schemas import AbstainedResult, AnsweredResult, AnswerResult
+from app.answering.schemas import (
+    AbstainedResult,
+    AnsweredResult,
+    AnswerResult,
+    RetrievalInfo,
+)
 from app.evals.dataset import EvalItem, Split, VerifiedLabel
 from app.evals.judge import (
     REFERENCE_AGREEMENT_SCORES,
@@ -81,6 +86,8 @@ class EvalItemExecution(BaseModel):
     reference_judge: ReferenceJudgeResult | None = None
     cited_chunk_texts: dict[str, str] = Field(default_factory=dict)
     usage: TokenUsage | None = None
+    # `None`, gdy graf przerwano przed końcem wyszukiwania (i w starych zapisach).
+    retrieval: RetrievalInfo | None = None
 
 
 class RunSummary(BaseModel):

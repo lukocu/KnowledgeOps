@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.answering.schemas import AnsweredResult
 from app.evals.metrics import LATENCY_BUDGET_MS, EvalItemExecution
+from app.evals.retrieval_usage import describe_retrieval, fallback_warning
 from app.evals.runner import EvalRunArtifact
 
 MAX_ERROR_EXAMPLES_PER_CATEGORY = 10
@@ -304,6 +305,12 @@ def render_markdown_report(
             ]
         )
 
+    retrievals = [item.retrieval for item in run.items]
+    lines.extend(fallback_warning(retrievals))
+    search_text = describe_retrieval(
+        cfg.retrieval_method, cfg.embedding_config_id, retrievals
+    )
+
     langfuse_status = (
         f"`{run.langfuse_run_id}` ({run.langfuse_run_url or 'brak URL'})"
         if cfg.use_langfuse and run.langfuse_run_id
@@ -353,6 +360,7 @@ def render_markdown_report(
                 f" `{cfg.chat_model}` (reasoning: `{cfg.chat_reasoning_effort}`,"
                 f" `k={cfg.k}`) |"
             ),
+            (f"| Wyszukiwanie | {search_text} |"),
             (
                 "| Wersje promptów odpowiedzi |"
                 f" {_fmt_dict(cfg.answer_prompt_versions)} |"
@@ -460,8 +468,9 @@ def render_markdown_report(
             " i raportowane osobno jako `n_failed`.",
             "- Pomiar `latency_ms` obejmuje wyłącznie wykonanie grafu odpowiedzi S-02"
             " (od `retrieve` do `compose`/`abstain`), bez czasu wywołań sędziego LLM.",
-            "- Ocena dotyczy pojedynczego wariantu wyszukiwania BM25 (`k="
-            f"{cfg.k}`) na zamrożonej migawce `{cfg.repro_info.snapshot_id}`;"
+            "- Ocena dotyczy jednej skonfigurowanej metody wyszukiwania"
+            f" (`{cfg.retrieval_method}`, `k={cfg.k}`) na zamrożonej migawce"
+            f" `{cfg.repro_info.snapshot_id}`;"
             " pytania oznaczone jako `ambiguous` (`"
             f"{ds.ambiguous_count}`) zostały wykluczone z aktywnej próby.",
             "- Metryki wsparcia cytatów i zgodności z odpowiedzią referencyjną opierają"
