@@ -557,9 +557,7 @@ def _eval_freeze_retrieval(
 
 
 _DEFAULT_EVAL_DIR = Path("../data/evals")
-_DEFAULT_RETRIEVAL_REPORT_PATH = Path(
-    "../context/changes/retrieval-comparison/eval-report.md"
-)
+_DEFAULT_RETRIEVAL_REPORT_PATH = _DEFAULT_EVAL_DIR / "retrieval-eval-report.md"
 # Pierwsze zapytanie ładuje model w Ollamie i może przekroczyć limit aplikacji.
 _EVAL_EMBEDDING_TIMEOUT_S = 120.0
 
@@ -1314,7 +1312,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--out",
         type=Path,
         default=_DEFAULT_RETRIEVAL_REPORT_PATH,
-        help="docelowy plik raportu",
+        help="docelowy plik raportu (domyślnie ../data/evals/retrieval-eval-report.md)",
     )
     reporter.add_argument(
         "--build-chunks", type=int, default=None, help="liczba zbudowanych wektorów"

@@ -47,7 +47,8 @@ class Settings(BaseSettings):
     # zrywa połączenie, a wtedy Ollama przerywa ładowanie modelu.
     embedding_timeout_s: float = 20
     # Domyślna metoda wyszukiwania odpowiedzi i audytu: kandydat potwierdzony na
-    # teście S-04 (`context/changes/retrieval-comparison/eval-report.md`). Gdy
+    # teście S-04
+    # (`context/archive/2026-11-27-retrieval-comparison/eval-report.md`). Gdy
     # embeddingi są niedostępne, wyszukiwanie spada do BM25.
     retrieval_method: Literal["bm25", "vector", "hybrid"] = "hybrid"
 
