@@ -33,6 +33,11 @@ from app.embeddings_index import (
     missing_vector_warnings,
 )
 from app.evals.agreement import evaluate_judge_agreement
+from app.evals.audit_dataset import (
+    AuditFreezeSummary,
+    freeze_audit_dataset,
+    read_audit_dataset,
+)
 from app.evals.conflicts import (
     DEFAULT_CONFLICTS_DATASET_PATH,
     DEFAULT_CONFLICTS_LANGFUSE_DATASET_NAME,
@@ -47,6 +52,7 @@ from app.evals.dataset import Split, load_verified_dataset_with_metadata
 from app.evals.prepare import (
     FreezeSummary,
     PrepareReport,
+    fetch_document_metadata,
     prepare_abstention_candidates,
     validate_and_freeze_labels,
 )
@@ -461,6 +467,39 @@ def _eval_freeze_abstention(
     directory = data_dir if data_dir is not None else _default_techqa_dir()
     summary = validate_and_freeze_labels(input_path, output_path, directory)
     _print_freeze_summary(summary)
+    return 0
+
+
+def _print_audit_freeze_summary(summary: AuditFreezeSummary) -> None:
+    print(f"Zapisano zamrożony zestaw: {summary.target_path}")
+    print(
+        f"Split: {summary.split}, zatwierdzono: {summary.approved_at},"
+        f" przypadki: {summary.total_items}, tezy: {summary.total_claims}"
+    )
+    for label, counts in (
+        ("Oceny notatek", summary.note_verdict_counts),
+        ("Oceny tez", summary.claim_verdict_counts),
+    ):
+        values = ", ".join(f"{verdict}={count}" for verdict, count in counts.items())
+        print(f"{label}: {values}")
+    print(f"Hash zestawu (SHA-256): {summary.dataset_sha256}")
+
+
+def _eval_freeze_audit_dataset(
+    input_path: Path, output_path: Path | None, approved_at: str
+) -> int:
+    # Dokumenty sprawdzamy w bazie dla migawki zapisanej w pliku roboczym; zgodność
+    # tej migawki z manifestem pilnuje walidacja zestawu.
+    snapshot_id = read_audit_dataset(input_path).snapshot_id
+    with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
+        known_doc_ids, _ = fetch_document_metadata(conn, snapshot_id)
+    summary = freeze_audit_dataset(
+        input_path,
+        output_path,
+        approved_at=approved_at,
+        known_doc_ids=known_doc_ids.keys(),
+    )
+    _print_audit_freeze_summary(summary)
     return 0
 
 
@@ -1140,6 +1179,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
     )
+    audit_freezer = commands.add_parser(
+        "eval-freeze-audit-dataset",
+        help="waliduje plik roboczy i zamraża zestaw ewaluacji audytu",
+    )
+    audit_freezer.add_argument(
+        "--input",
+        dest="input_path",
+        type=Path,
+        required=True,
+        help="plik roboczy zestawu (JSON)",
+    )
+    audit_freezer.add_argument(
+        "--approved-at",
+        required=True,
+        help="data zatwierdzenia etykiet przez właściciela projektu (RRRR-MM-DD)",
+    )
+    audit_freezer.add_argument(
+        "--output",
+        dest="output_path",
+        type=Path,
+        default=None,
+        help="docelowy plik (domyślnie evals/audit-<split>-dataset.json)",
+    )
     retrieval_preparer = commands.add_parser(
         "eval-prepare-retrieval",
         help="przygotowuje zestaw pytań i próbkę dev do przeglądu powiązań",
@@ -1485,6 +1547,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "eval-freeze-abstention":
             return _eval_freeze_abstention(
                 args.input_path, args.output_path, args.data_dir
+            )
+        if args.command == "eval-freeze-audit-dataset":
+            return _eval_freeze_audit_dataset(
+                args.input_path, args.output_path, args.approved_at
             )
         if args.command == "eval-prepare-retrieval":
             return _eval_prepare_retrieval(

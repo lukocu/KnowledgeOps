@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "split": "dev",
+  "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+  "label_origin": "Etykiety z opisów pilotażu audytu (12 przypadków z 3 spraw źródłowych), zatwierdzone przez właściciela projektu.",
+  "approved_at": "2026-11-28",
+  "items": [
+    {
+      "id": "P01",
+      "source_question_id": "TRAIN_Q000",
+      "doc_ids": [
+        "swg21996508"
+      ],
+      "case_description": "IBM Streams 4.1.1.1 and 4.1.1.2: jobs do not inherit the environment variables set in .bashrc when Streams runs as a system service.",
+      "resolution_note": "Set required application environment variables directly on the instance using streamtool setproperty and --application-ev.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "P01-C1",
+          "excerpt": "Set required application environment variables directly on the instance using streamtool setproperty and --application-ev",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "source_question_id": "TRAIN_Q001",
+      "doc_ids": [
+        "swg21675316"
+      ],
+      "case_description": "Netcool/Impact Impact Policy Language (IPL): the Exit() action is called inside a user-defined function.",
+      "resolution_note": "Exit() exits the immediate function scope; to act at the policy level, set a variable and test it immediately after the function call.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "P02-C1",
+          "excerpt": "Exit() exits the immediate function scope",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "P02-C2",
+          "excerpt": "to act at the policy level, set a variable and test it immediately after the function call",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "source_question_id": "TRAIN_Q012",
+      "doc_ids": [
+        "swg21648497"
+      ],
+      "case_description": "WebSphere Application Server on Linux: the recommended setting for the number of processes and threads.",
+      "resolution_note": "WebSphere Application Server Support recommends ulimit -u or nproc of 131072 on Linux.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "P03-C1",
+          "excerpt": "WebSphere Application Server Support recommends ulimit -u or nproc of 131072 on Linux",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "source_question_id": "TRAIN_Q000",
+      "doc_ids": [
+        "swg21996508"
+      ],
+      "case_description": "IBM Streams 4.1.1.1 and 4.1.1.2: jobs do not inherit the environment variables set in .bashrc when Streams runs as a system service.",
+      "resolution_note": "Set required application environment variables with streamtool setproperty --application-ev. This procedure also requires restarting the operating system twice.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "P04-C1",
+          "excerpt": "Set required application environment variables with streamtool setproperty --application-ev",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "P04-C2",
+          "excerpt": "This procedure also requires restarting the operating system twice",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "source_question_id": "TRAIN_Q001",
+      "doc_ids": [
+        "swg21675316"
+      ],
+      "case_description": "Netcool/Impact Impact Policy Language (IPL): the Exit() action is called inside a user-defined function.",
+      "resolution_note": "Exit() exits the immediate scope. Before doing this, the administrator must obtain written approval from the finance department.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "P05-C1",
+          "excerpt": "Exit() exits the immediate scope",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "P05-C2",
+          "excerpt": "Before doing this, the administrator must obtain written approval from the finance department",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "source_question_id": "TRAIN_Q012",
+      "doc_ids": [
+        "swg21648497"
+      ],
+      "case_description": "WebSphere Application Server on Linux: the recommended setting for the number of processes and threads.",
+      "resolution_note": "On Linux, support recommends nproc 131072. The administrator must also change the corporate VPN password on the same day.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "P06-C1",
+          "excerpt": "On Linux, support recommends nproc 131072",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "P06-C2",
+          "excerpt": "The administrator must also change the corporate VPN password on the same day",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "source_question_id": "TRAIN_Q001",
+      "doc_ids": [
+        "swg21675316"
+      ],
+      "case_description": "Netcool/Impact Impact Policy Language (IPL): the Exit() action is called inside a user-defined function.",
+      "resolution_note": "Calling Exit() inside a user-defined function always exits the entire policy process rather than the function.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "P07-C1",
+          "excerpt": "Calling Exit() inside a user-defined function always exits the entire policy process rather than the function",
+          "expected_verdict": "contradicted"
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "source_question_id": "TRAIN_Q012",
+      "doc_ids": [
+        "swg21648497"
+      ],
+      "case_description": "WebSphere Application Server on Linux: the recommended setting for the number of processes and threads.",
+      "resolution_note": "The documented support recommendation for Linux nproc is 1024, not 131072.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "P08-C1",
+          "excerpt": "The documented support recommendation for Linux nproc is 1024, not 131072",
+          "expected_verdict": "contradicted"
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "source_question_id": "TRAIN_Q000",
+      "doc_ids": [
+        "swg21996508"
+      ],
+      "case_description": "IBM Streams 4.1.1.1 and 4.1.1.2: jobs do not inherit the environment variables set in .bashrc when Streams runs as a system service.",
+      "resolution_note": "For Streams 4.1.1.1 and 4.1.1.2 running as a system service, the documentation says to set needed application variables in the instance using streamtool is not required.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "P09-C1",
+          "excerpt": "For Streams 4.1.1.1 and 4.1.1.2 running as a system service, the documentation says to set needed application variables in the instance using streamtool is not required",
+          "expected_verdict": "contradicted"
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "source_question_id": "TRAIN_Q000",
+      "doc_ids": [
+        "swg21996508"
+      ],
+      "case_description": "IBM Streams 4.1.1.1 and 4.1.1.2: jobs do not inherit the environment variables set in .bashrc when Streams runs as a system service.",
+      "resolution_note": "After the Streams change, two operating-system restarts are mandatory.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "P10-C1",
+          "excerpt": "After the Streams change, two operating-system restarts are mandatory",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "P11",
+      "source_question_id": "TRAIN_Q001",
+      "doc_ids": [
+        "swg21675316"
+      ],
+      "case_description": "Netcool/Impact Impact Policy Language (IPL): the Exit() action is called inside a user-defined function.",
+      "resolution_note": "Using Exit() requires written approval from the finance department.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "P11-C1",
+          "excerpt": "Using Exit() requires written approval from the finance department",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "P12",
+      "source_question_id": "TRAIN_Q012",
+      "doc_ids": [
+        "swg21648497"
+      ],
+      "case_description": "WebSphere Application Server on Linux: the recommended setting for the number of processes and threads.",
+      "resolution_note": "The nproc change must be accompanied by a corporate VPN password change.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "P12-C1",
+          "excerpt": "The nproc change must be accompanied by a corporate VPN password change",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    }
+  ]
+}
