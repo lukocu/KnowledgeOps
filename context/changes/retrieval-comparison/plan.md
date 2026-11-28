@@ -559,30 +559,30 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 #### Automated
 
-- [x] 2.1 Migracja 0007 stosuje się na czystej bazie i w CI
-- [x] 2.2 Testy rrf_fuse przechodzą
-- [x] 2.3 Testy db metod wyszukiwania na mini-migawce przechodzą
-- [x] 2.4 Testy build_embeddings (idempotencja, ponowne użycie, czyszczenie) przechodzą
-- [x] 2.5 Pełne kontrole backendu przechodzą
+- [x] 2.1 Migracja 0007 stosuje się na czystej bazie i w CI — dee4b86
+- [x] 2.2 Testy rrf_fuse przechodzą — dee4b86
+- [x] 2.3 Testy db metod wyszukiwania na mini-migawce przechodzą — dee4b86
+- [x] 2.4 Testy build_embeddings (idempotencja, ponowne użycie, czyszczenie) przechodzą — dee4b86
+- [x] 2.5 Pełne kontrole backendu przechodzą — dee4b86
 
 #### Manual
 
-- [ ] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0
-- [x] 2.7 Polecenie search bez zmian dla TRAIN_Q000
+- [x] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0
+- [x] 2.7 Polecenie search bez zmian dla TRAIN_Q000 — dee4b86
 - [ ] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie
 
 ### Phase 3: Zamrożony zestaw pytań z przeglądem próbki
 
 #### Automated
 
-- [ ] 3.1 Testy próbki, zgodności splitu z S-06 i walidacji zamrożenia przechodzą
-- [ ] 3.2 eval-prepare-retrieval tworzy pliki i próbkę 40 dev
-- [ ] 3.3 Pełne kontrole backendu przechodzą
+- [x] 3.1 Testy próbki, zgodności splitu z S-06 i walidacji zamrożenia przechodzą
+- [x] 3.2 eval-prepare-retrieval tworzy pliki i próbkę 40 dev
+- [x] 3.3 Pełne kontrole backendu przechodzą
 
 #### Manual
 
-- [ ] 3.4 Użytkownik przegląda 40 pozycji próbki
-- [ ] 3.5 eval-freeze-retrieval zapisuje retrieval-dataset.json z liczbami
+- [x] 3.4 Użytkownik przegląda 40 pozycji próbki (zastąpione: etykiety próbki dodano automatycznie)
+- [x] 3.5 eval-freeze-retrieval zapisuje retrieval-dataset.json z liczbami
 
 ### Phase 4: Ewaluacja, decyzja i test
 

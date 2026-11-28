@@ -47,6 +47,16 @@ from app.evals.report import (
     render_markdown_report,
     write_raw_run,
 )
+from app.evals.retrieval_dataset import (
+    DEFAULT_ABSTENTION_DATASET_PATH,
+    DEFAULT_RETRIEVAL_DATASET_PATH,
+    DEFAULT_REVIEW_SAMPLE,
+    TEMPLATE_JSON_FILENAME,
+    prepare_retrieval_dataset,
+    validate_and_freeze_retrieval_dataset,
+)
+from app.evals.retrieval_dataset import FreezeSummary as RetrievalFreezeSummary
+from app.evals.retrieval_dataset import PrepareReport as RetrievalPrepareReport
 from app.evals.runner import (
     DEFAULT_LANGFUSE_DATASET_NAME,
     EvalRunArtifact,
@@ -386,6 +396,98 @@ def _eval_freeze_abstention(
     directory = data_dir if data_dir is not None else _default_techqa_dir()
     summary = validate_and_freeze_labels(input_path, output_path, directory)
     _print_freeze_summary(summary)
+    return 0
+
+
+def _print_retrieval_prepare_report(report: RetrievalPrepareReport) -> None:
+    print(f"Migawka: {report.snapshot_id}")
+    print(f"Zestaw fragmentów: {report.chunk_set_id}")
+    print(
+        f"Rekordy train.json: {report.total_records}, po deduplikacji:"
+        f" {report.deduplicated_records}, konflikty: {report.conflict_groups}"
+        f" ({report.excluded_conflict_ids} wykluczonych ID)"
+    )
+    print(
+        f"Pytania z odpowiedzią: dev={report.dev_items}, test={report.test_items},"
+        f" różne złote dokumenty: {report.distinct_gold_docs}"
+    )
+    print(
+        "Zgodność splitu z zestawem S-06:"
+        f" {report.split_matches_abstention} wspólnych pytań"
+    )
+    print(f"Próbka do przeglądu (dev): {report.review_sample}")
+    for path in report.backup_paths:
+        print(f"Kopia zapasowa: {path}")
+    print(f"Materiał do przeglądu: {report.review_markdown_path}")
+    print(f"Szablon etykiet: {report.template_json_path}")
+
+
+def _eval_prepare_retrieval(
+    out_dir: Path,
+    review_sample: int,
+    chunk_set: str | None,
+    data_dir: Path | None,
+    abstention_dataset_path: Path,
+    force: bool,
+) -> int:
+    settings = Settings()
+    directory = data_dir if data_dir is not None else settings.techqa_dir
+    effective_chunk_set = (
+        chunk_set
+        if chunk_set is not None
+        else load_manifest().chunk_set_id(ChunkerConfig())
+    )
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        report = prepare_retrieval_dataset(
+            conn,
+            techqa_dir=directory,
+            chunk_set_id=effective_chunk_set,
+            out_dir=out_dir,
+            review_sample=review_sample,
+            abstention_dataset_path=abstention_dataset_path,
+            overwrite=force,
+        )
+    _print_retrieval_prepare_report(report)
+    return 0
+
+
+def _print_retrieval_freeze_summary(summary: RetrievalFreezeSummary) -> None:
+    print(f"Zapisano zamrożony zestaw: {summary.target_path}")
+    print(
+        f"Pytania: {summary.total_items} (dev={summary.dev_items},"
+        f" test={summary.test_items})"
+    )
+    print(
+        "Zgodność splitu z zestawem S-06:"
+        f" {summary.split_matches_abstention} wspólnych pytań"
+    )
+    print(
+        f"Próbka przeglądu (n={summary.review_sample}):"
+        f" valid={summary.valid_count}, invalid={summary.invalid_count},"
+        f" unclear={summary.unclear_count}"
+    )
+    print(
+        f"Poprawne powiązania w próbce: {summary.valid_rate * 100:.1f}%"
+        f" ({summary.valid_count}/{summary.review_sample})"
+    )
+
+
+def _eval_freeze_retrieval(
+    input_path: Path,
+    output_path: Path,
+    data_dir: Path | None,
+    review_sample: int,
+    abstention_dataset_path: Path,
+) -> int:
+    directory = data_dir if data_dir is not None else _default_techqa_dir()
+    summary = validate_and_freeze_retrieval_dataset(
+        input_path,
+        output_path,
+        directory,
+        review_sample=review_sample,
+        abstention_dataset_path=abstention_dataset_path,
+    )
+    _print_retrieval_freeze_summary(summary)
     return 0
 
 
@@ -781,6 +883,80 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
     )
+    retrieval_preparer = commands.add_parser(
+        "eval-prepare-retrieval",
+        help="przygotowuje zestaw pytań i próbkę dev do przeglądu powiązań",
+    )
+    retrieval_preparer.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("../data/evals"),
+        help="katalog wyjściowy (domyślnie ../data/evals)",
+    )
+    retrieval_preparer.add_argument(
+        "--review-sample",
+        type=int,
+        default=DEFAULT_REVIEW_SAMPLE,
+        help=f"liczba pytań dev do przeglądu (domyślnie {DEFAULT_REVIEW_SAMPLE})",
+    )
+    retrieval_preparer.add_argument(
+        "--chunk-set",
+        default=None,
+        help="id zestawu fragmentów (domyślnie techqa@<rewizja>/sections-v1)",
+    )
+    retrieval_preparer.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
+    )
+    retrieval_preparer.add_argument(
+        "--abstention-dataset",
+        type=Path,
+        default=DEFAULT_ABSTENTION_DATASET_PATH,
+        help="zamrożony zestaw S-06 do kontroli zgodności splitu",
+    )
+    retrieval_preparer.add_argument(
+        "--force",
+        action="store_true",
+        help="zastępuje istniejące pliki przeglądu (po zrobieniu kopii zapasowych)",
+    )
+    retrieval_freezer = commands.add_parser(
+        "eval-freeze-retrieval",
+        help="waliduje etykiety przeglądu i zapisuje zamrożony retrieval-dataset",
+    )
+    retrieval_freezer.add_argument(
+        "--input",
+        dest="input_path",
+        type=Path,
+        default=Path("../data/evals") / TEMPLATE_JSON_FILENAME,
+        help="uzupełniony szablon etykiet JSON",
+    )
+    retrieval_freezer.add_argument(
+        "--output",
+        dest="output_path",
+        type=Path,
+        default=DEFAULT_RETRIEVAL_DATASET_PATH,
+        help="docelowa ścieżka zamrożonego zestawu",
+    )
+    retrieval_freezer.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
+    )
+    retrieval_freezer.add_argument(
+        "--review-sample",
+        type=int,
+        default=DEFAULT_REVIEW_SAMPLE,
+        help="liczność próbki użyta przy przygotowaniu",
+    )
+    retrieval_freezer.add_argument(
+        "--abstention-dataset",
+        type=Path,
+        default=DEFAULT_ABSTENTION_DATASET_PATH,
+        help="zamrożony zestaw S-06 do kontroli zgodności splitu",
+    )
     evaluator = commands.add_parser(
         "eval-abstention",
         help=(
@@ -935,6 +1111,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "eval-freeze-abstention":
             return _eval_freeze_abstention(
                 args.input_path, args.output_path, args.data_dir
+            )
+        if args.command == "eval-prepare-retrieval":
+            return _eval_prepare_retrieval(
+                args.out_dir,
+                args.review_sample,
+                args.chunk_set,
+                args.data_dir,
+                args.abstention_dataset,
+                args.force,
+            )
+        if args.command == "eval-freeze-retrieval":
+            return _eval_freeze_retrieval(
+                args.input_path,
+                args.output_path,
+                args.data_dir,
+                args.review_sample,
+                args.abstention_dataset,
             )
         if args.command == "eval-abstention":
             return _eval_abstention(

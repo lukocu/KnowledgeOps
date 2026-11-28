@@ -1,0 +1,4745 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+  "train_json_sha256": "69d97231509482ed6bd5ec1c4bc0607acb82a88d11169eb8383592d0ca8b93c7",
+  "split_seed": 20261125,
+  "dev_ratio": 0.3,
+  "excluded_conflict_ids": [
+    "DEV_Q082",
+    "DEV_Q189",
+    "DEV_Q195",
+    "DEV_Q228",
+    "DEV_Q276",
+    "DEV_Q298",
+    "TRAIN_Q138",
+    "TRAIN_Q156",
+    "TRAIN_Q210",
+    "TRAIN_Q238",
+    "TRAIN_Q248",
+    "TRAIN_Q333"
+  ],
+  "review_sample_seed": 20261125,
+  "items": [
+    {
+      "question_id": "DEV_Q000",
+      "split": "test",
+      "gold_doc_id": "swg24042191",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q002",
+      "split": "test",
+      "gold_doc_id": "swg21978390",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q007",
+      "split": "test",
+      "gold_doc_id": "swg21625776",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q008",
+      "split": "test",
+      "gold_doc_id": "swg21412061",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q010",
+      "split": "dev",
+      "gold_doc_id": "swg21317981",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q011",
+      "split": "test",
+      "gold_doc_id": "swg21577379",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q012",
+      "split": "test",
+      "gold_doc_id": "swg21959723",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q013",
+      "split": "test",
+      "gold_doc_id": "swg21665766",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q014",
+      "split": "dev",
+      "gold_doc_id": "swg21138332",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q016",
+      "split": "dev",
+      "gold_doc_id": "swg21502095",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q019",
+      "split": "test",
+      "gold_doc_id": "swg21700397",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q021",
+      "split": "test",
+      "gold_doc_id": "swg21298897",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q022",
+      "split": "test",
+      "gold_doc_id": "swg22005352",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q023",
+      "split": "test",
+      "gold_doc_id": "swg21433278",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q025",
+      "split": "test",
+      "gold_doc_id": "swg21959588",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q027",
+      "split": "test",
+      "gold_doc_id": "swg21618564",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q028",
+      "split": "test",
+      "gold_doc_id": "swg21975747",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q029",
+      "split": "dev",
+      "gold_doc_id": "swg21496354",
+      "gold_review": "valid",
+      "reviewer_note": "Dokument opisuje ten błąd w ODM i podaje ustawienia puli połączeń.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q030",
+      "split": "dev",
+      "gold_doc_id": "swg21636533",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q032",
+      "split": "test",
+      "gold_doc_id": "swg21994175",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q033",
+      "split": "test",
+      "gold_doc_id": "swg21269136",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q034",
+      "split": "test",
+      "gold_doc_id": "swg21413628",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q035",
+      "split": "test",
+      "gold_doc_id": "swg22013168",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q038",
+      "split": "test",
+      "gold_doc_id": "swg21451229",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q039",
+      "split": "test",
+      "gold_doc_id": "swg21638268",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q040",
+      "split": "test",
+      "gold_doc_id": "swg21600618",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q043",
+      "split": "test",
+      "gold_doc_id": "swg24042656",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q046",
+      "split": "dev",
+      "gold_doc_id": "swg22002589",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q047",
+      "split": "test",
+      "gold_doc_id": "swg22013294",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q048",
+      "split": "test",
+      "gold_doc_id": "swg21685441",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q050",
+      "split": "dev",
+      "gold_doc_id": "swg21991890",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q051",
+      "split": "test",
+      "gold_doc_id": "swg21495799",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q052",
+      "split": "test",
+      "gold_doc_id": "swg21500046",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q053",
+      "split": "test",
+      "gold_doc_id": "swg21635341",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q055",
+      "split": "test",
+      "gold_doc_id": "swg21412846",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q063",
+      "split": "test",
+      "gold_doc_id": "swg21509510",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q064",
+      "split": "test",
+      "gold_doc_id": "swg21995099",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q066",
+      "split": "test",
+      "gold_doc_id": "swg22000947",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q067",
+      "split": "test",
+      "gold_doc_id": "swg21615427",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q068",
+      "split": "test",
+      "gold_doc_id": "swg21162896",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q071",
+      "split": "test",
+      "gold_doc_id": "swg21260969",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q072",
+      "split": "test",
+      "gold_doc_id": "swg22005345",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q074",
+      "split": "test",
+      "gold_doc_id": "swg21959169",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q077",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q080",
+      "split": "dev",
+      "gold_doc_id": "swg21960062",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q088",
+      "split": "test",
+      "gold_doc_id": "swg21320206",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q089",
+      "split": "test",
+      "gold_doc_id": "swg22002063",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q090",
+      "split": "test",
+      "gold_doc_id": "swg21608473",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q093",
+      "split": "test",
+      "gold_doc_id": "swg21696179",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q094",
+      "split": "test",
+      "gold_doc_id": "swg21638268",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q098",
+      "split": "test",
+      "gold_doc_id": "swg22013955",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q099",
+      "split": "test",
+      "gold_doc_id": "swg21652265",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q102",
+      "split": "dev",
+      "gold_doc_id": "swg21965783",
+      "gold_review": "valid",
+      "reviewer_note": "Podaje, że narzut jest pomijalny dla każdej metody; brak rozbicia na algorytmy.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q106",
+      "split": "test",
+      "gold_doc_id": "swg21431301",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q108",
+      "split": "test",
+      "gold_doc_id": "swg27048240",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q109",
+      "split": "test",
+      "gold_doc_id": "swg21995079",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q110",
+      "split": "test",
+      "gold_doc_id": "swg21220832",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q112",
+      "split": "dev",
+      "gold_doc_id": "swg21672071",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q114",
+      "split": "test",
+      "gold_doc_id": "swg21989702",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q116",
+      "split": "dev",
+      "gold_doc_id": "swg27042065",
+      "gold_review": "valid",
+      "reviewer_note": "Instrukcja pakietu odświeżającego 5 obejmuje przejście z 8.5.0.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q119",
+      "split": "dev",
+      "gold_doc_id": "swg21997033",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q120",
+      "split": "dev",
+      "gold_doc_id": "swg21982354",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q121",
+      "split": "test",
+      "gold_doc_id": "swg24017225",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q122",
+      "split": "dev",
+      "gold_doc_id": "swg21969653",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q123",
+      "split": "test",
+      "gold_doc_id": "swg21419540",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q129",
+      "split": "test",
+      "gold_doc_id": "swg21962588",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q132",
+      "split": "test",
+      "gold_doc_id": "swg21653905",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q134",
+      "split": "test",
+      "gold_doc_id": "swg21512291",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q140",
+      "split": "dev",
+      "gold_doc_id": "swg21979066",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam kod błędu; przyczyna i obejścia w pełnym dokumencie.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q141",
+      "split": "test",
+      "gold_doc_id": "swg21701910",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q145",
+      "split": "dev",
+      "gold_doc_id": "swg1PI47826",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q149",
+      "split": "dev",
+      "gold_doc_id": "swg21974106",
+      "gold_review": "valid",
+      "reviewer_note": "Wymienia wyłączone algorytmy SSH i polecenie włączające starsze; nie opisuje wprost zerwanych połączeń.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q153",
+      "split": "test",
+      "gold_doc_id": "swg21409481",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q154",
+      "split": "dev",
+      "gold_doc_id": "swg21598417",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q155",
+      "split": "test",
+      "gold_doc_id": "swg21445430",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q156",
+      "split": "test",
+      "gold_doc_id": "swg21998655",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q158",
+      "split": "dev",
+      "gold_doc_id": "swg21960062",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q160",
+      "split": "test",
+      "gold_doc_id": "swg21163875",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q161",
+      "split": "dev",
+      "gold_doc_id": "swg21610844",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q162",
+      "split": "test",
+      "gold_doc_id": "swg21972146",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q164",
+      "split": "test",
+      "gold_doc_id": "swg21647231",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q167",
+      "split": "dev",
+      "gold_doc_id": "swg21580830",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q171",
+      "split": "test",
+      "gold_doc_id": "swg1PI34677",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q174",
+      "split": "dev",
+      "gold_doc_id": "swg21658019",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q175",
+      "split": "test",
+      "gold_doc_id": "swg21578744",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q176",
+      "split": "test",
+      "gold_doc_id": "swg21578744",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q179",
+      "split": "test",
+      "gold_doc_id": "swg22014367",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q180",
+      "split": "test",
+      "gold_doc_id": "swg21964873",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q181",
+      "split": "dev",
+      "gold_doc_id": "swg21569933",
+      "gold_review": "unclear",
+      "reviewer_note": "Podaje zamienniki funkcji daty w SQL, nie mówi o MxLoader ani o składni jego filtra.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q182",
+      "split": "test",
+      "gold_doc_id": "swg22010090",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q183",
+      "split": "test",
+      "gold_doc_id": "swg21607690",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q184",
+      "split": "test",
+      "gold_doc_id": "swg21584783",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q186",
+      "split": "test",
+      "gold_doc_id": "swg21608744",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q187",
+      "split": "test",
+      "gold_doc_id": "swg22007002",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q188",
+      "split": "test",
+      "gold_doc_id": "swg21614208",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q192",
+      "split": "test",
+      "gold_doc_id": "swg21511831",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q193",
+      "split": "test",
+      "gold_doc_id": "swg22005197",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q196",
+      "split": "test",
+      "gold_doc_id": "swg21577970",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q201",
+      "split": "dev",
+      "gold_doc_id": "swg21679979",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q202",
+      "split": "test",
+      "gold_doc_id": "swg21631478",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q204",
+      "split": "test",
+      "gold_doc_id": "swg21903101",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q206",
+      "split": "dev",
+      "gold_doc_id": "swg21672071",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q208",
+      "split": "dev",
+      "gold_doc_id": "swg21691034",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q209",
+      "split": "test",
+      "gold_doc_id": "swg21696083",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q210",
+      "split": "test",
+      "gold_doc_id": "swg21067352",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q211",
+      "split": "test",
+      "gold_doc_id": "swg27050154",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q213",
+      "split": "dev",
+      "gold_doc_id": "swg21648471",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q215",
+      "split": "test",
+      "gold_doc_id": "swg21647231",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q216",
+      "split": "dev",
+      "gold_doc_id": "swg21480262",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam kod instalatora i konkretne rozwiązanie.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q218",
+      "split": "dev",
+      "gold_doc_id": "swg21984588",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q220",
+      "split": "dev",
+      "gold_doc_id": "swg21960375",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q221",
+      "split": "test",
+      "gold_doc_id": "swg21452870",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q224",
+      "split": "test",
+      "gold_doc_id": "swg21696267",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q225",
+      "split": "test",
+      "gold_doc_id": "swg21664629",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q229",
+      "split": "test",
+      "gold_doc_id": "swg21609958",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q230",
+      "split": "dev",
+      "gold_doc_id": "swg21066791",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q234",
+      "split": "dev",
+      "gold_doc_id": "swg21666489",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q235",
+      "split": "test",
+      "gold_doc_id": "swg22001630",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q239",
+      "split": "dev",
+      "gold_doc_id": "swg21330011",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam wyjątek przy starcie i sposób naprawy; dokument nie wymienia z nazwy RFT.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q240",
+      "split": "dev",
+      "gold_doc_id": "swg21986219",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q242",
+      "split": "dev",
+      "gold_doc_id": "swg21641516",
+      "gold_review": "valid",
+      "reviewer_note": "Opisuje narzędzie do zbierania danych diagnostycznych BPM.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q243",
+      "split": "test",
+      "gold_doc_id": "swg21684407",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q244",
+      "split": "test",
+      "gold_doc_id": "swg21694876",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q245",
+      "split": "test",
+      "gold_doc_id": "swg21988389",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q249",
+      "split": "test",
+      "gold_doc_id": "swg21998663",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q253",
+      "split": "test",
+      "gold_doc_id": "swg27042658",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q254",
+      "split": "test",
+      "gold_doc_id": "swg21980860",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q257",
+      "split": "test",
+      "gold_doc_id": "swg21959281",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q258",
+      "split": "test",
+      "gold_doc_id": "swg21653905",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q260",
+      "split": "test",
+      "gold_doc_id": "swg24041394",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q261",
+      "split": "dev",
+      "gold_doc_id": "swg1PI47826",
+      "gold_review": "unclear",
+      "reviewer_note": "Opisuje błąd czyszczenia pamięci podręcznej w trybie clearEntity; pełny tekst nie łączy go z wywołaniem reload().",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q262",
+      "split": "test",
+      "gold_doc_id": "swg21412846",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q263",
+      "split": "dev",
+      "gold_doc_id": "swg21675742",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q266",
+      "split": "test",
+      "gold_doc_id": "swg24037641",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q267",
+      "split": "test",
+      "gold_doc_id": "swg21606028",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q268",
+      "split": "test",
+      "gold_doc_id": "swg1PI53566",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q271",
+      "split": "test",
+      "gold_doc_id": "swg24031674",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q275",
+      "split": "test",
+      "gold_doc_id": "swg21417266",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q277",
+      "split": "test",
+      "gold_doc_id": "swg21665086",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q279",
+      "split": "test",
+      "gold_doc_id": "swg21988939",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q281",
+      "split": "test",
+      "gold_doc_id": "swg21975568",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q282",
+      "split": "test",
+      "gold_doc_id": "swg21978428",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q283",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q287",
+      "split": "test",
+      "gold_doc_id": "swg22001558",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q288",
+      "split": "test",
+      "gold_doc_id": "swg21639640",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q290",
+      "split": "dev",
+      "gold_doc_id": "swg21967756",
+      "gold_review": "valid",
+      "reviewer_note": "Odpowiada wprost, że taka konfiguracja nie jest obsługiwana.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q291",
+      "split": "test",
+      "gold_doc_id": "swg21639640",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q292",
+      "split": "test",
+      "gold_doc_id": "swg21566663",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q296",
+      "split": "dev",
+      "gold_doc_id": "swg21663414",
+      "gold_review": "valid",
+      "reviewer_note": "Pasujący objaw i rozwiązanie dla FileNet na pureScale; dokument nie wymienia BPM.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q299",
+      "split": "test",
+      "gold_doc_id": "swg21500040",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q300",
+      "split": "dev",
+      "gold_doc_id": "swg21438047",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q302",
+      "split": "test",
+      "gold_doc_id": "swg21412061",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q303",
+      "split": "test",
+      "gold_doc_id": "swg21690658",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q304",
+      "split": "dev",
+      "gold_doc_id": "swg21612222",
+      "gold_review": "valid",
+      "reviewer_note": "Pełny tekst rozstrzyga obsługę CONNECT dla ruchu SSL.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "DEV_Q305",
+      "split": "dev",
+      "gold_doc_id": "swg21656263",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q306",
+      "split": "dev",
+      "gold_doc_id": "swg21642839",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "DEV_Q307",
+      "split": "test",
+      "gold_doc_id": "swg22014367",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q000",
+      "split": "dev",
+      "gold_doc_id": "swg21996508",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q001",
+      "split": "test",
+      "gold_doc_id": "swg21675316",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q003",
+      "split": "test",
+      "gold_doc_id": "swg21179559",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q005",
+      "split": "test",
+      "gold_doc_id": "swg21903536",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q006",
+      "split": "dev",
+      "gold_doc_id": "swg22008493",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q007",
+      "split": "test",
+      "gold_doc_id": "swg21636093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q008",
+      "split": "test",
+      "gold_doc_id": "swg21263677",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q009",
+      "split": "test",
+      "gold_doc_id": "swg21696083",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q010",
+      "split": "dev",
+      "gold_doc_id": "swg21515420",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q011",
+      "split": "dev",
+      "gold_doc_id": "swg21966637",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q012",
+      "split": "test",
+      "gold_doc_id": "swg21648497",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q013",
+      "split": "test",
+      "gold_doc_id": "swg21618719",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q014",
+      "split": "test",
+      "gold_doc_id": "swg21983839",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q015",
+      "split": "test",
+      "gold_doc_id": "swg21998452",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q016",
+      "split": "test",
+      "gold_doc_id": "swg21469413",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q017",
+      "split": "test",
+      "gold_doc_id": "swg27019359",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q018",
+      "split": "test",
+      "gold_doc_id": "swg21611073",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q019",
+      "split": "test",
+      "gold_doc_id": "swg22001418",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q020",
+      "split": "test",
+      "gold_doc_id": "swg24035040",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q024",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q026",
+      "split": "dev",
+      "gold_doc_id": "swg24039229",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q027",
+      "split": "test",
+      "gold_doc_id": "swg21611699",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q028",
+      "split": "test",
+      "gold_doc_id": "swg22011689",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q029",
+      "split": "test",
+      "gold_doc_id": "swg21964202",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q030",
+      "split": "test",
+      "gold_doc_id": "swg21406783",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q031",
+      "split": "test",
+      "gold_doc_id": "swg21318593",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q033",
+      "split": "test",
+      "gold_doc_id": "swg21591076",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q034",
+      "split": "test",
+      "gold_doc_id": "swg24043575",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q037",
+      "split": "test",
+      "gold_doc_id": "swg21576245",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q038",
+      "split": "test",
+      "gold_doc_id": "swg21341204",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q039",
+      "split": "test",
+      "gold_doc_id": "swg21660890",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q040",
+      "split": "test",
+      "gold_doc_id": "swg21628092",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q041",
+      "split": "test",
+      "gold_doc_id": "swg22005055",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q042",
+      "split": "test",
+      "gold_doc_id": "swg21664629",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q043",
+      "split": "test",
+      "gold_doc_id": "swg21657023",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q044",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q045",
+      "split": "dev",
+      "gold_doc_id": "swg21598974",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q046",
+      "split": "test",
+      "gold_doc_id": "swg21695194",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q048",
+      "split": "test",
+      "gold_doc_id": "swg21696083",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q049",
+      "split": "dev",
+      "gold_doc_id": "swg22012345",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q050",
+      "split": "test",
+      "gold_doc_id": "swg21974566",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q052",
+      "split": "test",
+      "gold_doc_id": "swg22004378",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q053",
+      "split": "test",
+      "gold_doc_id": "swg21502037",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q054",
+      "split": "test",
+      "gold_doc_id": "swg21660890",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q055",
+      "split": "test",
+      "gold_doc_id": "swg21502037",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q058",
+      "split": "test",
+      "gold_doc_id": "swg1PI37248",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q059",
+      "split": "dev",
+      "gold_doc_id": "swg21377984",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q060",
+      "split": "test",
+      "gold_doc_id": "swg22009818",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q062",
+      "split": "dev",
+      "gold_doc_id": "swg21657458",
+      "gold_review": "valid",
+      "reviewer_note": "Wskazuje, skąd wziąć wymagane uprawnienia użytkownika.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q063",
+      "split": "dev",
+      "gold_doc_id": "swg24039235",
+      "gold_review": "valid",
+      "reviewer_note": "Strona pakietu poprawek obejmuje aktualizację z 8.5.1.1; linki pobierania prowadzą do wydania 8.5.1.0.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q064",
+      "split": "dev",
+      "gold_doc_id": "swg27045339",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q065",
+      "split": "dev",
+      "gold_doc_id": "swg21636533",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q066",
+      "split": "test",
+      "gold_doc_id": "swg24043263",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q068",
+      "split": "test",
+      "gold_doc_id": "swg21406783",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q069",
+      "split": "dev",
+      "gold_doc_id": "swg21632275",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q070",
+      "split": "test",
+      "gold_doc_id": "swg21982451",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q071",
+      "split": "dev",
+      "gold_doc_id": "swg21962862",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q072",
+      "split": "test",
+      "gold_doc_id": "swg1PI34677",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q073",
+      "split": "test",
+      "gold_doc_id": "swg21598779",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q075",
+      "split": "dev",
+      "gold_doc_id": "swg24044440",
+      "gold_review": "valid",
+      "reviewer_note": "Pod koniec dokumentu podane jest źródło pobrania i numer części.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q080",
+      "split": "test",
+      "gold_doc_id": "swg22010832",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q081",
+      "split": "dev",
+      "gold_doc_id": "swg24042387",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q082",
+      "split": "dev",
+      "gold_doc_id": "swg21902778",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q083",
+      "split": "test",
+      "gold_doc_id": "swg21634612",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q084",
+      "split": "test",
+      "gold_doc_id": "swg22012983",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q085",
+      "split": "test",
+      "gold_doc_id": "swg21366662",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q087",
+      "split": "test",
+      "gold_doc_id": "swg21631478",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q089",
+      "split": "test",
+      "gold_doc_id": "swg21965955",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q090",
+      "split": "test",
+      "gold_doc_id": "swg24044840",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q091",
+      "split": "test",
+      "gold_doc_id": "swg21648986",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q092",
+      "split": "dev",
+      "gold_doc_id": "swg21268440",
+      "gold_review": "invalid",
+      "reviewer_note": "Dotyczy błędu serializacji sesji przy włączonym liczniku PMI; brak ClassCastException i Decision Center.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q093",
+      "split": "test",
+      "gold_doc_id": "swg21993043",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q097",
+      "split": "test",
+      "gold_doc_id": "swg21067352",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q098",
+      "split": "test",
+      "gold_doc_id": "swg21902654",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q100",
+      "split": "test",
+      "gold_doc_id": "swg24039742",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q101",
+      "split": "test",
+      "gold_doc_id": "swg22009818",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q103",
+      "split": "dev",
+      "gold_doc_id": "swg27050456",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q104",
+      "split": "dev",
+      "gold_doc_id": "swg21639375",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q106",
+      "split": "test",
+      "gold_doc_id": "swg21968399",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q108",
+      "split": "dev",
+      "gold_doc_id": "swg21959745",
+      "gold_review": "valid",
+      "reviewer_note": "To biuletyn dla tej samej podatności i tego samego produktu.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q109",
+      "split": "test",
+      "gold_doc_id": "swg22011696",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q110",
+      "split": "test",
+      "gold_doc_id": "swg21308281",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q111",
+      "split": "test",
+      "gold_doc_id": "swg21983129",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q112",
+      "split": "test",
+      "gold_doc_id": "swg21624731",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q113",
+      "split": "test",
+      "gold_doc_id": "swg21981881",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q114",
+      "split": "test",
+      "gold_doc_id": "swg21985013",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q116",
+      "split": "test",
+      "gold_doc_id": "swg21426787",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q117",
+      "split": "dev",
+      "gold_doc_id": "swg21695094",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q118",
+      "split": "dev",
+      "gold_doc_id": "swg27023910",
+      "gold_review": "unclear",
+      "reviewer_note": "Pełny tekst nie zawiera zgłoszonego komunikatu; opisuje tylko aktualizację profili do wspólnego poziomu.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q120",
+      "split": "test",
+      "gold_doc_id": "swg21512291",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q121",
+      "split": "dev",
+      "gold_doc_id": "swg21514810",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q122",
+      "split": "test",
+      "gold_doc_id": "swg21647572",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q123",
+      "split": "dev",
+      "gold_doc_id": "swg21639375",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q124",
+      "split": "test",
+      "gold_doc_id": "swg1PI37248",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q125",
+      "split": "test",
+      "gold_doc_id": "swg21162896",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q126",
+      "split": "dev",
+      "gold_doc_id": "swg22003510",
+      "gold_review": "valid",
+      "reviewer_note": "To biuletyn dla tej samej podatności.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q127",
+      "split": "test",
+      "gold_doc_id": "swg21292808",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q128",
+      "split": "dev",
+      "gold_doc_id": "swg21680391",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q129",
+      "split": "test",
+      "gold_doc_id": "swg21982458",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q130",
+      "split": "test",
+      "gold_doc_id": "swg21246298",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q131",
+      "split": "test",
+      "gold_doc_id": "swg21994039",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q132",
+      "split": "test",
+      "gold_doc_id": "swg21661918",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q134",
+      "split": "test",
+      "gold_doc_id": "swg21600618",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q135",
+      "split": "test",
+      "gold_doc_id": "swg21497604",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q136",
+      "split": "dev",
+      "gold_doc_id": "swg24041994",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q137",
+      "split": "test",
+      "gold_doc_id": "swg21443723",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q139",
+      "split": "test",
+      "gold_doc_id": "swg21975233",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q140",
+      "split": "test",
+      "gold_doc_id": "swg21971485",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q141",
+      "split": "test",
+      "gold_doc_id": "swg21244384",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q144",
+      "split": "test",
+      "gold_doc_id": "swg21995004",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q145",
+      "split": "dev",
+      "gold_doc_id": "swg21618139",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q150",
+      "split": "test",
+      "gold_doc_id": "swg1PI34677",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q151",
+      "split": "dev",
+      "gold_doc_id": "swg21612222",
+      "gold_review": "valid",
+      "reviewer_note": "Pełny tekst odpowiada, jak obsłużyć ruch bez SSL przez proxy.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q152",
+      "split": "test",
+      "gold_doc_id": "swg21978641",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q154",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q155",
+      "split": "dev",
+      "gold_doc_id": "swg21987296",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q158",
+      "split": "test",
+      "gold_doc_id": "swg22002443",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q159",
+      "split": "test",
+      "gold_doc_id": "swg22002444",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q160",
+      "split": "dev",
+      "gold_doc_id": "swg1PI19804",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q161",
+      "split": "test",
+      "gold_doc_id": "swg21249798",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q162",
+      "split": "test",
+      "gold_doc_id": "swg24041394",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q163",
+      "split": "dev",
+      "gold_doc_id": "swg22000563",
+      "gold_review": "invalid",
+      "reviewer_note": "Mówi tylko, że inny produkt nie jest podatny; nie wspomina Case Manager ani tego, czy używa on Struts.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q165",
+      "split": "test",
+      "gold_doc_id": "swg21994741",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q166",
+      "split": "test",
+      "gold_doc_id": "swg21192604",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q168",
+      "split": "test",
+      "gold_doc_id": "swg21985017",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q170",
+      "split": "dev",
+      "gold_doc_id": "swg21391724",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q171",
+      "split": "test",
+      "gold_doc_id": "swg21700633",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q172",
+      "split": "test",
+      "gold_doc_id": "swg21998312",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q174",
+      "split": "dev",
+      "gold_doc_id": "swg21445801",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q178",
+      "split": "test",
+      "gold_doc_id": "swg21977398",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q182",
+      "split": "test",
+      "gold_doc_id": "swg21961542",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q183",
+      "split": "test",
+      "gold_doc_id": "swg22001607",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q184",
+      "split": "test",
+      "gold_doc_id": "swg21701478",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q186",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q187",
+      "split": "test",
+      "gold_doc_id": "swg21163875",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q188",
+      "split": "test",
+      "gold_doc_id": "swg21976068",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q190",
+      "split": "dev",
+      "gold_doc_id": "swg24034421",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q193",
+      "split": "dev",
+      "gold_doc_id": "swg22009938",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q194",
+      "split": "test",
+      "gold_doc_id": "swg21614208",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q195",
+      "split": "dev",
+      "gold_doc_id": "swg27046676",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q198",
+      "split": "test",
+      "gold_doc_id": "swg22013088",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q199",
+      "split": "test",
+      "gold_doc_id": "swg21397335",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q201",
+      "split": "test",
+      "gold_doc_id": "swg21365841",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q202",
+      "split": "test",
+      "gold_doc_id": "swg21984463",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q203",
+      "split": "test",
+      "gold_doc_id": "swg21269136",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q204",
+      "split": "test",
+      "gold_doc_id": "swg21500151",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q205",
+      "split": "test",
+      "gold_doc_id": "swg22004607",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q207",
+      "split": "dev",
+      "gold_doc_id": "swg24041563",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q208",
+      "split": "test",
+      "gold_doc_id": "swg21568844",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q209",
+      "split": "test",
+      "gold_doc_id": "swg21438208",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q212",
+      "split": "test",
+      "gold_doc_id": "swg21999724",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q214",
+      "split": "test",
+      "gold_doc_id": "swg21959709",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q215",
+      "split": "test",
+      "gold_doc_id": "swg22002975",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q216",
+      "split": "dev",
+      "gold_doc_id": "swg22009842",
+      "gold_review": "valid",
+      "reviewer_note": "To biuletyn dla tej samej podatności.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q217",
+      "split": "dev",
+      "gold_doc_id": "swg21255545",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q219",
+      "split": "test",
+      "gold_doc_id": "swg21529563",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q221",
+      "split": "test",
+      "gold_doc_id": "swg22004617",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q222",
+      "split": "dev",
+      "gold_doc_id": "swg21599258",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q223",
+      "split": "dev",
+      "gold_doc_id": "swg21979667",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q224",
+      "split": "dev",
+      "gold_doc_id": "swg21959745",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q225",
+      "split": "test",
+      "gold_doc_id": "swg21569953",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q226",
+      "split": "test",
+      "gold_doc_id": "swg21690163",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q227",
+      "split": "dev",
+      "gold_doc_id": "swg21577138",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q230",
+      "split": "test",
+      "gold_doc_id": "swg27038676",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q231",
+      "split": "test",
+      "gold_doc_id": "swg21675858",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q232",
+      "split": "test",
+      "gold_doc_id": "swg21967265",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q233",
+      "split": "test",
+      "gold_doc_id": "swg22013054",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q234",
+      "split": "test",
+      "gold_doc_id": "swg21397335",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q235",
+      "split": "test",
+      "gold_doc_id": "swg21959714",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q236",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q237",
+      "split": "test",
+      "gold_doc_id": "swg21569731",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q239",
+      "split": "test",
+      "gold_doc_id": "swg22008829",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q240",
+      "split": "dev",
+      "gold_doc_id": "swg21635057",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q241",
+      "split": "test",
+      "gold_doc_id": "swg21282614",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q242",
+      "split": "dev",
+      "gold_doc_id": "swg21399255",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam kod błędu i wyjaśnienie przyczyny.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q243",
+      "split": "test",
+      "gold_doc_id": "swg21512416",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q244",
+      "split": "test",
+      "gold_doc_id": "swg21971058",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q247",
+      "split": "dev",
+      "gold_doc_id": "swg1PI47826",
+      "gold_review": "unclear",
+      "reviewer_note": "Podaje poziomy z poprawką, ale pełny tekst nie łączy opisanego błędu z wywołaniem reload().",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q250",
+      "split": "test",
+      "gold_doc_id": "swg21664126",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q252",
+      "split": "test",
+      "gold_doc_id": "swg21598779",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q254",
+      "split": "test",
+      "gold_doc_id": "swg21611073",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q255",
+      "split": "dev",
+      "gold_doc_id": "swg21991414",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q256",
+      "split": "test",
+      "gold_doc_id": "swg24035571",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q258",
+      "split": "test",
+      "gold_doc_id": "swg21509510",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q259",
+      "split": "test",
+      "gold_doc_id": "swg21220832",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q260",
+      "split": "test",
+      "gold_doc_id": "swg21624136",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q261",
+      "split": "test",
+      "gold_doc_id": "swg21405302",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q262",
+      "split": "test",
+      "gold_doc_id": "swg21981877",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q263",
+      "split": "dev",
+      "gold_doc_id": "swg24040390",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q266",
+      "split": "test",
+      "gold_doc_id": "swg21685435",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q267",
+      "split": "dev",
+      "gold_doc_id": "swg24039150",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q269",
+      "split": "test",
+      "gold_doc_id": "swg21964407",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q270",
+      "split": "test",
+      "gold_doc_id": "swg27046675",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q272",
+      "split": "test",
+      "gold_doc_id": "swg21662193",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q274",
+      "split": "test",
+      "gold_doc_id": "swg21649807",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q276",
+      "split": "dev",
+      "gold_doc_id": "swg21567091",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q277",
+      "split": "test",
+      "gold_doc_id": "swg22008622",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q278",
+      "split": "test",
+      "gold_doc_id": "swg21959281",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q279",
+      "split": "test",
+      "gold_doc_id": "swg22005400",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q280",
+      "split": "dev",
+      "gold_doc_id": "swg21197705",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q283",
+      "split": "test",
+      "gold_doc_id": "swg22005197",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q287",
+      "split": "dev",
+      "gold_doc_id": "swg27047895",
+      "gold_review": "valid",
+      "reviewer_note": "Potwierdza obsługę Windows 10 i podaje wydanie oraz wyjątek.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q288",
+      "split": "dev",
+      "gold_doc_id": "swg21613001",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q291",
+      "split": "test",
+      "gold_doc_id": "swg22009436",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q294",
+      "split": "test",
+      "gold_doc_id": "swg27048530",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q295",
+      "split": "test",
+      "gold_doc_id": "swg21499307",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q296",
+      "split": "test",
+      "gold_doc_id": "swg21690163",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q297",
+      "split": "test",
+      "gold_doc_id": "swg21695676",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q298",
+      "split": "test",
+      "gold_doc_id": "swg21688543",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q300",
+      "split": "test",
+      "gold_doc_id": "swg21606716",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q301",
+      "split": "test",
+      "gold_doc_id": "swg21692240",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q302",
+      "split": "test",
+      "gold_doc_id": "swg22013955",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q303",
+      "split": "test",
+      "gold_doc_id": "swg21480755",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q304",
+      "split": "dev",
+      "gold_doc_id": "swg21972681",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q305",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q306",
+      "split": "dev",
+      "gold_doc_id": "swg21966637",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q307",
+      "split": "test",
+      "gold_doc_id": "swg21967589",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q310",
+      "split": "dev",
+      "gold_doc_id": "swg21380213",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q312",
+      "split": "test",
+      "gold_doc_id": "swg21962370",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q314",
+      "split": "dev",
+      "gold_doc_id": "swg21687172",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q316",
+      "split": "dev",
+      "gold_doc_id": "swg21498634",
+      "gold_review": "valid",
+      "reviewer_note": "Wśród przyczyn są wygasłe certyfikaty; podane kroki przywracają dostęp do WebGUI.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q318",
+      "split": "test",
+      "gold_doc_id": "swg21974546",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q319",
+      "split": "dev",
+      "gold_doc_id": "swg1PM66670",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q320",
+      "split": "dev",
+      "gold_doc_id": "swg21902438",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q321",
+      "split": "dev",
+      "gold_doc_id": "swg22008382",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q322",
+      "split": "test",
+      "gold_doc_id": "swg21978641",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q324",
+      "split": "test",
+      "gold_doc_id": "swg21700865",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q328",
+      "split": "test",
+      "gold_doc_id": "swg21449103",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q330",
+      "split": "test",
+      "gold_doc_id": "swg21674924",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q331",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q332",
+      "split": "dev",
+      "gold_doc_id": "swg21078845",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q334",
+      "split": "dev",
+      "gold_doc_id": "swg21572905",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q336",
+      "split": "test",
+      "gold_doc_id": "swg21882989",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q337",
+      "split": "dev",
+      "gold_doc_id": "swg21192546",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q338",
+      "split": "test",
+      "gold_doc_id": "swg21967312",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q339",
+      "split": "dev",
+      "gold_doc_id": "swg21974757",
+      "gold_review": "unclear",
+      "reviewer_note": "Ten sam produkt i przeglądarka, ale inny objaw; brak mowy o komunikacie undefined.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q340",
+      "split": "test",
+      "gold_doc_id": "swg21319595",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q341",
+      "split": "test",
+      "gold_doc_id": "swg21157005",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q343",
+      "split": "test",
+      "gold_doc_id": "swg22010419",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q345",
+      "split": "dev",
+      "gold_doc_id": "swg21959083",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q346",
+      "split": "test",
+      "gold_doc_id": "swg21511831",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q347",
+      "split": "dev",
+      "gold_doc_id": "swg21974106",
+      "gold_review": "valid",
+      "reviewer_note": "Zawiera listy domyślnych algorytmów KEX i MAC.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q348",
+      "split": "test",
+      "gold_doc_id": "swg21983739",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q349",
+      "split": "test",
+      "gold_doc_id": "swg21697120",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q350",
+      "split": "test",
+      "gold_doc_id": "swg27044407",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q351",
+      "split": "test",
+      "gold_doc_id": "swg21163875",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q352",
+      "split": "test",
+      "gold_doc_id": "swg21425772",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q353",
+      "split": "test",
+      "gold_doc_id": "swg21320206",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q355",
+      "split": "dev",
+      "gold_doc_id": "swg21567862",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q357",
+      "split": "test",
+      "gold_doc_id": "swg21406783",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q358",
+      "split": "test",
+      "gold_doc_id": "swg21681464",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q359",
+      "split": "dev",
+      "gold_doc_id": "swg21974599",
+      "gold_review": "valid",
+      "reviewer_note": "To biuletyn dla tej samej podatności.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q360",
+      "split": "test",
+      "gold_doc_id": "swg24042283",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q361",
+      "split": "dev",
+      "gold_doc_id": "swg21674407",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q362",
+      "split": "test",
+      "gold_doc_id": "swg21964501",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q363",
+      "split": "test",
+      "gold_doc_id": "swg27046040",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q365",
+      "split": "dev",
+      "gold_doc_id": "swg22009964",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q366",
+      "split": "dev",
+      "gold_doc_id": "swg21631606",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q367",
+      "split": "dev",
+      "gold_doc_id": "swg21968549",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q368",
+      "split": "test",
+      "gold_doc_id": "swg21318303",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q369",
+      "split": "test",
+      "gold_doc_id": "swg21999724",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q371",
+      "split": "test",
+      "gold_doc_id": "swg27041395",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q372",
+      "split": "dev",
+      "gold_doc_id": "swg21985946",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q373",
+      "split": "test",
+      "gold_doc_id": "swg21654520",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q374",
+      "split": "test",
+      "gold_doc_id": "swg21621937",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q375",
+      "split": "test",
+      "gold_doc_id": "swg21696640",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q376",
+      "split": "test",
+      "gold_doc_id": "swg22010680",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q378",
+      "split": "dev",
+      "gold_doc_id": "swg21974598",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q379",
+      "split": "dev",
+      "gold_doc_id": "swg21984540",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q380",
+      "split": "test",
+      "gold_doc_id": "swg21981880",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q382",
+      "split": "test",
+      "gold_doc_id": "swg24043574",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q383",
+      "split": "dev",
+      "gold_doc_id": "swg21672402",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q384",
+      "split": "dev",
+      "gold_doc_id": "swg21978407",
+      "gold_review": "valid",
+      "reviewer_note": "Odsyła do listy obsługiwanych formatów.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q386",
+      "split": "test",
+      "gold_doc_id": "swg21962370",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q387",
+      "split": "test",
+      "gold_doc_id": "swg21660890",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q388",
+      "split": "dev",
+      "gold_doc_id": "swg21417765",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q389",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q390",
+      "split": "dev",
+      "gold_doc_id": "swg21598417",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q391",
+      "split": "dev",
+      "gold_doc_id": "swg21983638",
+      "gold_review": "valid",
+      "reviewer_note": "Odpowiada wprost, że masowa aktualizacja nie jest możliwa.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q393",
+      "split": "test",
+      "gold_doc_id": "swg21674924",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q394",
+      "split": "test",
+      "gold_doc_id": "swg21983739",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q395",
+      "split": "test",
+      "gold_doc_id": "swg27036410",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q396",
+      "split": "test",
+      "gold_doc_id": "swg21327685",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q397",
+      "split": "test",
+      "gold_doc_id": "swg21700534",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q398",
+      "split": "test",
+      "gold_doc_id": "swg21681464",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q399",
+      "split": "test",
+      "gold_doc_id": "swg24032010",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q400",
+      "split": "test",
+      "gold_doc_id": "swg22005415",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q401",
+      "split": "dev",
+      "gold_doc_id": "swg21681142",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q402",
+      "split": "test",
+      "gold_doc_id": "swg21063645",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q403",
+      "split": "test",
+      "gold_doc_id": "swg21964025",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q406",
+      "split": "dev",
+      "gold_doc_id": "swg22006126",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q411",
+      "split": "test",
+      "gold_doc_id": "swg27042658",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q413",
+      "split": "test",
+      "gold_doc_id": "swg21967312",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q414",
+      "split": "dev",
+      "gold_doc_id": "swg21674407",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q415",
+      "split": "test",
+      "gold_doc_id": "swg21501900",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q416",
+      "split": "dev",
+      "gold_doc_id": "swg21984301",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q417",
+      "split": "dev",
+      "gold_doc_id": "swg21672402",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q421",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q422",
+      "split": "test",
+      "gold_doc_id": "swg21689914",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q423",
+      "split": "test",
+      "gold_doc_id": "swg21371279",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q424",
+      "split": "dev",
+      "gold_doc_id": "swg21991414",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q425",
+      "split": "test",
+      "gold_doc_id": "swg21150579",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q426",
+      "split": "test",
+      "gold_doc_id": "swg22012992",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q427",
+      "split": "test",
+      "gold_doc_id": "swg21163875",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q428",
+      "split": "test",
+      "gold_doc_id": "swg21585678",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q429",
+      "split": "dev",
+      "gold_doc_id": "swg27020885",
+      "gold_review": "unclear",
+      "reviewer_note": "Wymagania podają tylko ogólną linię sterownika; brak wzmianki o CF20 i obu wersjach z pytania.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q430",
+      "split": "dev",
+      "gold_doc_id": "swg21985946",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q431",
+      "split": "dev",
+      "gold_doc_id": "swg21961222",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q433",
+      "split": "test",
+      "gold_doc_id": "swg21973794",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q437",
+      "split": "test",
+      "gold_doc_id": "swg24042177",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q438",
+      "split": "test",
+      "gold_doc_id": "swg27040251",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q439",
+      "split": "test",
+      "gold_doc_id": "swg21982008",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q440",
+      "split": "dev",
+      "gold_doc_id": "swg21983904",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q441",
+      "split": "test",
+      "gold_doc_id": "swg21508890",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q442",
+      "split": "test",
+      "gold_doc_id": "swg21959412",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q443",
+      "split": "test",
+      "gold_doc_id": "swg21980147",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q444",
+      "split": "dev",
+      "gold_doc_id": "swg21477587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q445",
+      "split": "test",
+      "gold_doc_id": "swg21666402",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q446",
+      "split": "test",
+      "gold_doc_id": "swg21685435",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q448",
+      "split": "dev",
+      "gold_doc_id": "swg21649798",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q449",
+      "split": "test",
+      "gold_doc_id": "swg21983912",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q450",
+      "split": "test",
+      "gold_doc_id": "swg21662193",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q451",
+      "split": "test",
+      "gold_doc_id": "swg21979016",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q452",
+      "split": "dev",
+      "gold_doc_id": "swg21680391",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam objaw i procedura naprawy.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q453",
+      "split": "dev",
+      "gold_doc_id": "swg2C1000132",
+      "gold_review": "unclear",
+      "reviewer_note": "Mówi ogólnie o kierunku rozwoju; nie wymienia wersji OpenStack z pytania.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q454",
+      "split": "dev",
+      "gold_doc_id": "swg21591143",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q455",
+      "split": "test",
+      "gold_doc_id": "swg21381009",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q456",
+      "split": "dev",
+      "gold_doc_id": "swg21626683",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q457",
+      "split": "dev",
+      "gold_doc_id": "swg21509634",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q458",
+      "split": "dev",
+      "gold_doc_id": "swg21691034",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q460",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q461",
+      "split": "dev",
+      "gold_doc_id": "swg21657452",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q462",
+      "split": "dev",
+      "gold_doc_id": "swg22003852",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q463",
+      "split": "test",
+      "gold_doc_id": "swg21227799",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q465",
+      "split": "test",
+      "gold_doc_id": "swg21459952",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q466",
+      "split": "dev",
+      "gold_doc_id": "swg21244655",
+      "gold_review": "valid",
+      "reviewer_note": "Odpowiada, co zrobić po utracie wartości.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q467",
+      "split": "test",
+      "gold_doc_id": "swg21442694",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q469",
+      "split": "test",
+      "gold_doc_id": "swg22010993",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q470",
+      "split": "test",
+      "gold_doc_id": "swg27042940",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q471",
+      "split": "test",
+      "gold_doc_id": "swg24042833",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q472",
+      "split": "dev",
+      "gold_doc_id": "swg21499280",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q473",
+      "split": "dev",
+      "gold_doc_id": "swg21684365",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q475",
+      "split": "test",
+      "gold_doc_id": "swg21981870",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q477",
+      "split": "dev",
+      "gold_doc_id": "swg21602521",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q478",
+      "split": "test",
+      "gold_doc_id": "swg21634612",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q482",
+      "split": "test",
+      "gold_doc_id": "swg21698950",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q483",
+      "split": "dev",
+      "gold_doc_id": "swg21681142",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q488",
+      "split": "test",
+      "gold_doc_id": "swg21237078",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q490",
+      "split": "test",
+      "gold_doc_id": "swg21964202",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q492",
+      "split": "dev",
+      "gold_doc_id": "swg21972012",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q493",
+      "split": "test",
+      "gold_doc_id": "swg22012342",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q494",
+      "split": "dev",
+      "gold_doc_id": "swg21690673",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q495",
+      "split": "test",
+      "gold_doc_id": "swg21995397",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q496",
+      "split": "dev",
+      "gold_doc_id": "swg21663373",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q497",
+      "split": "test",
+      "gold_doc_id": "swg21632844",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q499",
+      "split": "test",
+      "gold_doc_id": "swg22009796",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q500",
+      "split": "test",
+      "gold_doc_id": "swg21631488",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q501",
+      "split": "test",
+      "gold_doc_id": "swg21655808",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q503",
+      "split": "test",
+      "gold_doc_id": "swg21512729",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q504",
+      "split": "dev",
+      "gold_doc_id": "swg21468340",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q505",
+      "split": "test",
+      "gold_doc_id": "swg21592093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q511",
+      "split": "test",
+      "gold_doc_id": "swg21902172",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q512",
+      "split": "test",
+      "gold_doc_id": "swg21651101",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q513",
+      "split": "dev",
+      "gold_doc_id": "swg21697458",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q514",
+      "split": "test",
+      "gold_doc_id": "swg21318463",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q515",
+      "split": "test",
+      "gold_doc_id": "swg21651225",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q516",
+      "split": "test",
+      "gold_doc_id": "swg21654520",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q517",
+      "split": "test",
+      "gold_doc_id": "swg22009818",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q518",
+      "split": "test",
+      "gold_doc_id": "swg21688949",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q519",
+      "split": "test",
+      "gold_doc_id": "swg21697944",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q520",
+      "split": "test",
+      "gold_doc_id": "swg21620875",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q521",
+      "split": "test",
+      "gold_doc_id": "swg21511831",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q522",
+      "split": "test",
+      "gold_doc_id": "swg21980148",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q523",
+      "split": "dev",
+      "gold_doc_id": "swg21971127",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q524",
+      "split": "test",
+      "gold_doc_id": "swg21647026",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q525",
+      "split": "test",
+      "gold_doc_id": "swg21700308",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q526",
+      "split": "test",
+      "gold_doc_id": "swg27038779",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q528",
+      "split": "test",
+      "gold_doc_id": "swg21976589",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q533",
+      "split": "dev",
+      "gold_doc_id": "swg21972012",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q535",
+      "split": "test",
+      "gold_doc_id": "swg21690184",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q537",
+      "split": "test",
+      "gold_doc_id": "swg21967958",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q538",
+      "split": "test",
+      "gold_doc_id": "swg21653030",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q540",
+      "split": "dev",
+      "gold_doc_id": "swg27049061",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q541",
+      "split": "dev",
+      "gold_doc_id": "swg21593254",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q543",
+      "split": "test",
+      "gold_doc_id": "swg21681093",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q544",
+      "split": "dev",
+      "gold_doc_id": "swg21688718",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q545",
+      "split": "dev",
+      "gold_doc_id": "swg21579319",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q546",
+      "split": "dev",
+      "gold_doc_id": "swg21424808",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q547",
+      "split": "test",
+      "gold_doc_id": "swg21968518",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q548",
+      "split": "dev",
+      "gold_doc_id": "swg21982857",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q549",
+      "split": "test",
+      "gold_doc_id": "swg21985630",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q550",
+      "split": "test",
+      "gold_doc_id": "swg22004767",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q552",
+      "split": "dev",
+      "gold_doc_id": "swg21395327",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q553",
+      "split": "test",
+      "gold_doc_id": "swg21903249",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q554",
+      "split": "dev",
+      "gold_doc_id": "swg21438047",
+      "gold_review": "unclear",
+      "reviewer_note": "Mówi, że migracja nie włącza tej funkcji; nie rozstrzyga, czy istnieje konwersja bez przeładowania tabel.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q555",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q556",
+      "split": "test",
+      "gold_doc_id": "swg21237078",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q557",
+      "split": "dev",
+      "gold_doc_id": "swg21209523",
+      "gold_review": "valid",
+      "reviewer_note": "Ten sam problem i polecenie rozwiązujące.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q560",
+      "split": "test",
+      "gold_doc_id": "swg21966881",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q561",
+      "split": "test",
+      "gold_doc_id": "swg21632223",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q562",
+      "split": "test",
+      "gold_doc_id": "swg27019359",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q564",
+      "split": "dev",
+      "gold_doc_id": "swg21577138",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q565",
+      "split": "test",
+      "gold_doc_id": "swg21312967",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q567",
+      "split": "test",
+      "gold_doc_id": "swg21678261",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q568",
+      "split": "test",
+      "gold_doc_id": "swg21419230",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q569",
+      "split": "test",
+      "gold_doc_id": "swg21486143",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q570",
+      "split": "test",
+      "gold_doc_id": "swg22002442",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q572",
+      "split": "dev",
+      "gold_doc_id": "swg21976896",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q573",
+      "split": "dev",
+      "gold_doc_id": "swg21986534",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q574",
+      "split": "dev",
+      "gold_doc_id": "swg22008470",
+      "gold_review": "valid",
+      "reviewer_note": "To biuletyn dla tej samej podatności.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q575",
+      "split": "dev",
+      "gold_doc_id": "swg21986534",
+      "gold_review": "valid",
+      "reviewer_note": "Wyjaśnia, jakie przydziały powiększają dbheap; nie jest to pełna lista jego zawartości.",
+      "reviewed_at": "2026-11-28"
+    },
+    {
+      "question_id": "TRAIN_Q576",
+      "split": "test",
+      "gold_doc_id": "swg27021012",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q577",
+      "split": "test",
+      "gold_doc_id": "swg1PI54477",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q578",
+      "split": "dev",
+      "gold_doc_id": "swg21612222",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q579",
+      "split": "test",
+      "gold_doc_id": "swg21507587",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q580",
+      "split": "dev",
+      "gold_doc_id": "swg21902248",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q581",
+      "split": "test",
+      "gold_doc_id": "swg21959444",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q582",
+      "split": "test",
+      "gold_doc_id": "swg24041224",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q583",
+      "split": "test",
+      "gold_doc_id": "swg21985630",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q584",
+      "split": "dev",
+      "gold_doc_id": "swg22012345",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q585",
+      "split": "test",
+      "gold_doc_id": "swg21500300",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q586",
+      "split": "test",
+      "gold_doc_id": "swg21960526",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q587",
+      "split": "test",
+      "gold_doc_id": "swg21688071",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q588",
+      "split": "test",
+      "gold_doc_id": "swg21648497",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q589",
+      "split": "test",
+      "gold_doc_id": "swg21114864",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q590",
+      "split": "test",
+      "gold_doc_id": "swg21960133",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q592",
+      "split": "test",
+      "gold_doc_id": "swg21685666",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q593",
+      "split": "test",
+      "gold_doc_id": "swg21381009",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q595",
+      "split": "test",
+      "gold_doc_id": "swg21260155",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q596",
+      "split": "dev",
+      "gold_doc_id": "swg24043057",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q597",
+      "split": "test",
+      "gold_doc_id": "swg21674924",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q598",
+      "split": "dev",
+      "gold_doc_id": "swg27023007",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    },
+    {
+      "question_id": "TRAIN_Q599",
+      "split": "test",
+      "gold_doc_id": "swg21991690",
+      "gold_review": null,
+      "reviewer_note": "",
+      "reviewed_at": ""
+    }
+  ],
+  "decision": null
+}

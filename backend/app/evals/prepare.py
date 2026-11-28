@@ -62,7 +62,7 @@ class FreezeSummary(BaseModel):
     test_ambiguous: int
 
 
-def _fetch_document_metadata(
+def fetch_document_metadata(
     conn: psycopg.Connection, snapshot_id: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Pobiera `doc_id -> canonical_doc_id` oraz `doc_id -> title` jednym zapytaniem."""
@@ -196,7 +196,7 @@ def prepare_abstention_candidates(
         record_id for group in conflict_groups for record_id in group.record_ids
     )
 
-    canonical_doc_map, doc_titles = _fetch_document_metadata(
+    canonical_doc_map, doc_titles = fetch_document_metadata(
         conn, active_manifest.snapshot_id
     )
     splits = assign_splits(
