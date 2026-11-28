@@ -23,11 +23,27 @@ ORDER BY {BM25_ORDER_BY}
 LIMIT %(k)s
 """
 
-_FTS_SQL = """
+# Warunek i kolejność FTS dla zapytania `q` (tsquery); współdzielone z `app.retrieval`.
+FTS_AND_TSQUERY = "websearch_to_tsquery('english', %(query)s)"
+FTS_WHERE = "chunk_set_id = ANY(%(chunk_set_ids)s) AND tsv @@ q"
+FTS_ORDER_BY = 'ts_rank_cd(tsv, q) DESC, id COLLATE "C"'
+
+# Wariant OR: leksemy z `to_tsvector('english', …)` (tokenizacja jak w kolumnie `tsv`)
+# połączone przez `|`. Leksemy są już po stemmingu, więc idą wprost do typu tsquery
+# (`to_tsquery` stemowałby je drugi raz). Cytowanie z podwojeniem `\` i `'` sprawia,
+# że treść pytania nie może stać się operatorem. Bez leksemów wynik to NULL.
+FTS_OR_TSQUERY = r"""CAST((
+    SELECT string_agg(
+        '''' || replace(replace(lexeme, '\', '\\'), '''', '''''') || '''', ' | '
+    )
+    FROM unnest(tsvector_to_array(to_tsvector('english', %(query)s))) AS lexeme
+) AS tsquery)"""
+
+_FTS_SQL = f"""
 SELECT id, doc_id, headings, left(text, %(snippet)s), ts_rank_cd(tsv, q)::float8
-FROM chunks, websearch_to_tsquery('english', %(query)s) AS q
-WHERE chunk_set_id = ANY(%(chunk_set_ids)s) AND tsv @@ q
-ORDER BY ts_rank_cd(tsv, q) DESC, id COLLATE "C"
+FROM chunks, {FTS_AND_TSQUERY} AS q
+WHERE {FTS_WHERE}
+ORDER BY {FTS_ORDER_BY}
 LIMIT %(k)s
 """
 

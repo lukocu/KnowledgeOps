@@ -22,6 +22,7 @@ def test_second_run_applies_nothing(temp_database: str) -> None:
             "0004_audits",
             "0005_audit_decisions_and_history",
             "0006_audits_demo_index",
+            "0007_chunk_embeddings",
         ]
         assert apply_migrations(conn, MIGRATIONS_DIR) == []
 

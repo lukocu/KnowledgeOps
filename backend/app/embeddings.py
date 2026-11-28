@@ -41,6 +41,11 @@ class EmbeddingConfig(BaseModel):
             dimensions=settings.embedding_dimensions,
         )
 
+    @property
+    def config_id(self) -> str:
+        """Identyfikator `<model>@<wymiary>` w `embedding_configs`."""
+        return f"{self.model}@{self.dimensions}"
+
     def config_sha256(self) -> str:
         canonical = json.dumps(
             self.model_dump(mode="json"),
@@ -81,11 +86,36 @@ async def embed_query(
     try:
         vector = await embeddings.aembed_query(text)
     except openai.OpenAIError as error:
+        raise _api_error(error) from error
+    _check_dimensions(vector, dimensions)
+    return vector
+
+
+def embed_documents(
+    embeddings: Embeddings, texts: list[str], *, dimensions: int
+) -> list[list[float]]:
+    """Zwraca wektory tekstów (po jednym na tekst) i sprawdza ich wymiary."""
+    try:
+        vectors = embeddings.embed_documents(texts)
+    except openai.OpenAIError as error:
+        raise _api_error(error) from error
+    if len(vectors) != len(texts):
         raise EmbeddingUnavailableError(
-            f"błąd wywołania API embeddingów: {type(error).__name__}"
-        ) from error
+            f"API zwróciło {len(vectors)} wektorów dla {len(texts)} tekstów"
+        )
+    for vector in vectors:
+        _check_dimensions(vector, dimensions)
+    return vectors
+
+
+def _api_error(error: openai.OpenAIError) -> EmbeddingUnavailableError:
+    return EmbeddingUnavailableError(
+        f"błąd wywołania API embeddingów: {type(error).__name__}"
+    )
+
+
+def _check_dimensions(vector: list[float], dimensions: int) -> None:
     if len(vector) != dimensions:
         raise EmbeddingUnavailableError(
             f"wektor ma {len(vector)} wymiarów zamiast {dimensions}"
         )
-    return vector

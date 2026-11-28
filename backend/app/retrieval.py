@@ -1,47 +1,129 @@
-"""Asynchroniczny dostęp do fragmentów i dowodu (API, graf): BM25, okna i dokumenty."""
+"""Asynchroniczny dostęp do fragmentów i dowodu (API, graf): wyszukiwanie, okna
+i dokumenty."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+import math
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass, replace
+from typing import Any, Literal
 
 from psycopg import AsyncConnection
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.embeddings import EmbeddingUnavailableError
+from app.embeddings_index import VECTOR_DIMENSIONS, vector_literal
+from app.settings import Settings
 from app.techqa.search import (
     BM25_ORDER_BY,
     BM25_WHERE,
+    FTS_AND_TSQUERY,
+    FTS_OR_TSQUERY,
+    FTS_ORDER_BY,
+    FTS_WHERE,
     resolve_active_chunk_set_ids,
 )
 
 __all__ = [
+    "DEFAULT_EMBEDDING_CONFIG_ID",
+    "DEFAULT_RETRIEVAL_PARAMS",
     "ChunkSetReproInfo",
     "ChunkSpan",
     "CorpusInfo",
     "DocumentText",
+    "EmbedQueryFn",
+    "EmbeddingUnavailableError",
     "EvidenceWindow",
+    "RetrievalMethod",
+    "RetrievalParams",
     "RetrievedChunk",
     "get_chunk_set_repro_info",
     "get_corpus_info",
     "get_document",
     "get_evidence_window",
     "resolve_active_chunk_set_ids",
+    "retrieve",
+    "rrf_fuse",
     "search_bm25",
 ]
 
+RetrievalMethod = Literal["bm25", "vector", "hybrid", "fts_and", "fts_or"]
+EmbedQueryFn = Callable[[str], Awaitable[list[float]]]
+
+# Konfiguracja wektorów dla domyślnego modelu z ustawień (`<model>@<wymiary>`).
+DEFAULT_EMBEDDING_CONFIG_ID = (
+    f"{Settings.model_fields['embedding_model'].default}@{VECTOR_DIMENSIONS}"
+)
+
+
+def _with_documents(top_sql: str, order_by: str) -> str:
+    """Dokleja tytuł i metadane dokumentu do fragmentów wybranych przez `top_sql`.
+
+    `top_sql` zwraca `id, snapshot_id, doc_id, headings, text, score` (i ewentualnie
+    kolumny do sortowania); kolejność kolumn wyniku czyta `_retrieved_chunks`.
+    """
+    return f"""
+WITH top AS ({top_sql})
+SELECT top.id, top.doc_id, d.title, top.headings, top.text, top.score,
+       top.snapshot_id, d.is_synthetic, d.doc_date, d.product_version, d.audience
+FROM top
+JOIN documents d ON d.snapshot_id = top.snapshot_id AND d.doc_id = top.doc_id
+ORDER BY {order_by}
+"""
+
+
+_SCORE_ORDER = 'top.score DESC, top.id COLLATE "C"'
+
 # Najlepsze k fragmentów wybiera ten sam warunek i kolejność co `search_chunks`;
 # dołączenie dokumentu (tytuł) następuje dopiero po ograniczeniu do k.
-_BM25_SQL = f"""
-WITH top AS (
+_BM25_SQL = _with_documents(
+    f"""
     SELECT id, snapshot_id, doc_id, headings, text, pdb.score(id)::float8 AS score
     FROM chunks
     WHERE {BM25_WHERE}
     ORDER BY {BM25_ORDER_BY}
     LIMIT %(k)s
+""",
+    _SCORE_ORDER,
 )
-SELECT top.id, top.doc_id, d.title, top.headings, top.text, top.score,
-       top.snapshot_id, d.is_synthetic, d.doc_date, d.product_version, d.audience
-FROM top
-JOIN documents d ON d.snapshot_id = top.snapshot_id AND d.doc_id = top.doc_id
-ORDER BY top.score DESC, top.id COLLATE "C"
+
+
+def _fts_sql(tsquery: str) -> str:
+    return _with_documents(
+        f"""
+    SELECT id, snapshot_id, doc_id, headings, text,
+           ts_rank_cd(tsv, q)::float8 AS score
+    FROM chunks, (SELECT {tsquery} AS q) AS terms
+    WHERE {FTS_WHERE}
+    ORDER BY {FTS_ORDER_BY}
+    LIMIT %(k)s
+""",
+        _SCORE_ORDER,
+    )
+
+
+_FTS_AND_SQL = _fts_sql(FTS_AND_TSQUERY)
+_FTS_OR_SQL = _fts_sql(FTS_OR_TSQUERY)
+
+# Porządek po odległości obsługuje indeks HNSW; `chunk_id` rozstrzyga remisy.
+# Złączenie po `text_sha256` pomija wektory nieaktualnego tekstu.
+_VECTOR_SQL = _with_documents(
+    """
+    SELECT c.id, c.snapshot_id, c.doc_id, c.headings, c.text,
+           (1 - (e.embedding <=> %(embedding)s::vector))::float8 AS score,
+           e.embedding <=> %(embedding)s::vector AS distance
+    FROM chunk_embeddings e
+    JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256
+    WHERE e.embedding_config_id = %(embedding_config_id)s
+      AND e.chunk_set_id = ANY(%(chunk_set_ids)s)
+    ORDER BY e.embedding <=> %(embedding)s::vector, e.chunk_id COLLATE "C"
+    LIMIT %(k)s
+""",
+    'top.distance, top.id COLLATE "C"',
+)
+
+# Odpowiednik `SET LOCAL` z parametrami wiązanymi (ważne do końca transakcji).
+_HNSW_SETTINGS_SQL = """
+SELECT set_config('hnsw.ef_search', %(ef_search)s, true),
+       set_config('hnsw.iterative_scan', %(iterative_scan)s, true)
 """
 
 _CHUNK_SQL = """
@@ -102,6 +184,21 @@ FROM chunk_sets cs
 JOIN snapshots s ON s.id = cs.snapshot_id
 WHERE cs.id = %(chunk_set_id)s
 """
+
+
+class RetrievalParams(BaseModel):
+    """Parametry wyszukiwania; wchodzą do hasha konfiguracji przebiegu."""
+
+    model_config = ConfigDict(frozen=True)
+
+    candidate_depth: int = Field(default=100, ge=1)
+    rrf_k: int = Field(default=60, ge=0)
+    hnsw_ef_search: int = Field(default=200, ge=1, le=1000)
+    # `relaxed_order` pominięty: kolejność musi być dokładna po odległości.
+    hnsw_iterative_scan: Literal["strict_order", "off"] = "strict_order"
+
+
+DEFAULT_RETRIEVAL_PARAMS = RetrievalParams()
 
 
 @dataclass(frozen=True)
@@ -182,26 +279,7 @@ class ChunkSetReproInfo(BaseModel):
     state_sha256: str | None
 
 
-async def search_bm25(
-    conn: AsyncConnection,
-    query: str,
-    *,
-    chunk_set_id: str,
-    extra_chunk_set_ids: Sequence[str] = (),
-    k: int,
-) -> list[RetrievedChunk]:
-    """Zwraca k najlepszych fragmentów (BM25) z pełnym tekstem i tytułem dokumentu."""
-    if k < 1:
-        raise ValueError("k musi być dodatnie")
-    cursor = await conn.execute(
-        _BM25_SQL,
-        {
-            "query": query,
-            "chunk_set_ids": [chunk_set_id, *extra_chunk_set_ids],
-            "k": k,
-        },
-    )
-    rows = await cursor.fetchall()
+def _retrieved_chunks(rows: Sequence[Sequence[Any]]) -> list[RetrievedChunk]:
     return [
         RetrievedChunk(
             rank=position,
@@ -231,6 +309,164 @@ async def search_bm25(
             audience,
         ) in enumerate(rows, start=1)
     ]
+
+
+async def _search_text(
+    conn: AsyncConnection,
+    statement: str,
+    query: str,
+    *,
+    chunk_set_ids: list[str],
+    k: int,
+) -> list[RetrievedChunk]:
+    cursor = await conn.execute(
+        statement, {"query": query, "chunk_set_ids": chunk_set_ids, "k": k}
+    )
+    return _retrieved_chunks(await cursor.fetchall())
+
+
+async def search_bm25(
+    conn: AsyncConnection,
+    query: str,
+    *,
+    chunk_set_id: str,
+    extra_chunk_set_ids: Sequence[str] = (),
+    k: int,
+) -> list[RetrievedChunk]:
+    """Zwraca k najlepszych fragmentów (BM25) z pełnym tekstem i tytułem dokumentu."""
+    if k < 1:
+        raise ValueError("k musi być dodatnie")
+    return await _search_text(
+        conn,
+        _BM25_SQL,
+        query,
+        chunk_set_ids=[chunk_set_id, *extra_chunk_set_ids],
+        k=k,
+    )
+
+
+async def _search_vector(
+    conn: AsyncConnection,
+    embedding: str,
+    *,
+    embedding_config_id: str,
+    chunk_set_ids: list[str],
+    k: int,
+    params: RetrievalParams,
+) -> list[RetrievedChunk]:
+    async with conn.transaction():
+        await conn.execute(
+            _HNSW_SETTINGS_SQL,
+            {
+                "ef_search": str(params.hnsw_ef_search),
+                "iterative_scan": params.hnsw_iterative_scan,
+            },
+        )
+        cursor = await conn.execute(
+            _VECTOR_SQL,
+            {
+                "embedding": embedding,
+                "embedding_config_id": embedding_config_id,
+                "chunk_set_ids": chunk_set_ids,
+                "k": k,
+            },
+        )
+        rows = await cursor.fetchall()
+    if not rows:
+        # Cosinus zawsze coś zwraca, więc pusty wynik oznacza brak wektorów.
+        raise EmbeddingUnavailableError(
+            f"brak aktualnych wektorów {embedding_config_id} w przeszukiwanych"
+            " zestawach"
+        )
+    return _retrieved_chunks(rows)
+
+
+def rrf_fuse(
+    rankings: Sequence[Sequence[RetrievedChunk]], *, rrf_k: int, k: int
+) -> list[RetrievedChunk]:
+    """Reciprocal Rank Fusion po `chunk_id`: `score = Σ 1/(rrf_k + rank)`.
+
+    Rangą jest pozycja na liście wejściowej (od 1). Remis rozstrzyga lepsza
+    pojedyncza ranga, potem `chunk_id` w porządku `COLLATE "C"` (zgodnym
+    z porównaniem napisów w Pythonie). Wynik to k najlepszych z nowymi rangami.
+    """
+    if k < 1:
+        raise ValueError("k musi być dodatnie")
+    chunks: dict[str, RetrievedChunk] = {}
+    ranks: dict[str, list[int]] = {}
+    for ranking in rankings:
+        for rank, chunk in enumerate(ranking, start=1):
+            chunks.setdefault(chunk.chunk_id, chunk)
+            ranks.setdefault(chunk.chunk_id, []).append(rank)
+    scores = {
+        chunk_id: math.fsum(1 / (rrf_k + rank) for rank in chunk_ranks)
+        for chunk_id, chunk_ranks in ranks.items()
+    }
+    ordered = sorted(
+        chunks,
+        key=lambda chunk_id: (-scores[chunk_id], min(ranks[chunk_id]), chunk_id),
+    )
+    return [
+        replace(chunks[chunk_id], rank=position, score=scores[chunk_id])
+        for position, chunk_id in enumerate(ordered[:k], start=1)
+    ]
+
+
+async def retrieve(
+    conn: AsyncConnection,
+    query: str,
+    *,
+    method: RetrievalMethod,
+    chunk_set_id: str,
+    extra_chunk_set_ids: Sequence[str] = (),
+    k: int,
+    embed_query_fn: EmbedQueryFn | None = None,
+    params: RetrievalParams = DEFAULT_RETRIEVAL_PARAMS,
+    embedding_config_id: str = DEFAULT_EMBEDDING_CONFIG_ID,
+) -> list[RetrievedChunk]:
+    """K najlepszych fragmentów wybraną metodą; porządek jest deterministyczny.
+
+    `vector` i `hybrid` wymagają `embed_query_fn`. Gdy embeddingu zapytania albo
+    wektorów w przeszukiwanych zestawach brakuje, zgłaszają
+    `EmbeddingUnavailableError`.
+    """
+    if k < 1:
+        raise ValueError("k musi być dodatnie")
+    chunk_set_ids = [chunk_set_id, *extra_chunk_set_ids]
+
+    if method == "bm25" or method == "fts_and" or method == "fts_or":
+        statement = {
+            "bm25": _BM25_SQL,
+            "fts_and": _FTS_AND_SQL,
+            "fts_or": _FTS_OR_SQL,
+        }[method]
+        return await _search_text(
+            conn, statement, query, chunk_set_ids=chunk_set_ids, k=k
+        )
+    if method != "vector" and method != "hybrid":
+        raise ValueError(f"nieznana metoda wyszukiwania: {method}")
+
+    if embed_query_fn is None:
+        raise EmbeddingUnavailableError("brak funkcji embeddingu zapytania")
+    vector_hits = await _search_vector(
+        conn,
+        vector_literal(await embed_query_fn(query)),
+        embedding_config_id=embedding_config_id,
+        chunk_set_ids=chunk_set_ids,
+        k=k if method == "vector" else params.candidate_depth,
+        params=params,
+    )
+    if method == "vector":
+        return vector_hits
+    # Głębokość kandydatów jest stała i nie zależy od k.
+    bm25_hits = await _search_text(
+        conn,
+        _BM25_SQL,
+        query,
+        chunk_set_ids=chunk_set_ids,
+        k=params.candidate_depth,
+    )
+    return rrf_fuse([bm25_hits, vector_hits], rrf_k=params.rrf_k, k=k)
 
 
 async def get_evidence_window(

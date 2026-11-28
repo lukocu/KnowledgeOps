@@ -544,31 +544,31 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 #### Automated
 
-- [x] 1.1 Kontrole backendu przechodzą (ruff, format, mypy, pytest)
-- [x] 1.2 Testy jednostkowe make_embeddings/EmbeddingConfig przechodzą
-- [x] 1.3 docker compose config waliduje się z profilem embeddings i bez niego
-- [x] 1.4 Test live embed_query zwraca 1024 wymiary
+- [x] 1.1 Kontrole backendu przechodzą (ruff, format, mypy, pytest) — bbfdff7
+- [x] 1.2 Testy jednostkowe make_embeddings/EmbeddingConfig przechodzą — bbfdff7
+- [x] 1.3 docker compose config waliduje się z profilem embeddings i bez niego — bbfdff7
+- [x] 1.4 Test live embed_query zwraca 1024 wymiary — bbfdff7
 
 #### Manual
 
-- [x] 1.5 Dysk Dockera na D, baza nietknięta, kopia .dump istnieje
-- [x] 1.6 Ollama używa GPU RTX 5070 Ti dla bge-m3
-- [x] 1.7 Model bge-m3 zapisany w data/ollama na D
+- [x] 1.5 Dysk Dockera na D, baza nietknięta, kopia .dump istnieje — bbfdff7
+- [x] 1.6 Ollama używa GPU RTX 5070 Ti dla bge-m3 — bbfdff7
+- [x] 1.7 Model bge-m3 zapisany w data/ollama na D — bbfdff7
 
 ### Phase 2: Indeks wektorowy i metody wyszukiwania
 
 #### Automated
 
-- [ ] 2.1 Migracja 0007 stosuje się na czystej bazie i w CI
-- [ ] 2.2 Testy rrf_fuse przechodzą
-- [ ] 2.3 Testy db metod wyszukiwania na mini-migawce przechodzą
-- [ ] 2.4 Testy build_embeddings (idempotencja, ponowne użycie, czyszczenie) przechodzą
-- [ ] 2.5 Pełne kontrole backendu przechodzą
+- [x] 2.1 Migracja 0007 stosuje się na czystej bazie i w CI
+- [x] 2.2 Testy rrf_fuse przechodzą
+- [x] 2.3 Testy db metod wyszukiwania na mini-migawce przechodzą
+- [x] 2.4 Testy build_embeddings (idempotencja, ponowne użycie, czyszczenie) przechodzą
+- [x] 2.5 Pełne kontrole backendu przechodzą
 
 #### Manual
 
 - [ ] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0
-- [ ] 2.7 Polecenie search bez zmian dla TRAIN_Q000
+- [x] 2.7 Polecenie search bez zmian dla TRAIN_Q000
 - [ ] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie
 
 ### Phase 3: Zamrożony zestaw pytań z przeglądem próbki

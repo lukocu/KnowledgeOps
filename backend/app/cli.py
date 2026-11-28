@@ -4,7 +4,7 @@ import argparse
 import asyncio
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import psycopg
@@ -16,6 +16,14 @@ from app.auditing.demo_seed import (
     import_demo_audits,
 )
 from app.db import create_pool
+from app.embeddings import EmbeddingConfig, embed_documents, make_embeddings
+from app.embeddings_index import (
+    BuildProgress,
+    BuildReport,
+    Coverage,
+    build_embeddings,
+    embedding_coverage,
+)
 from app.evals.agreement import evaluate_judge_agreement
 from app.evals.conflicts import (
     DEFAULT_CONFLICTS_DATASET_PATH,
@@ -197,6 +205,103 @@ def _search(
     if not hits:
         print("Brak wyników")
     return 0
+
+
+# Paczka przy budowie (i pierwsze ładowanie modelu) trwa dłużej niż jedno zapytanie,
+# więc limit `EMBEDDING_TIMEOUT_S` jest tu podnoszony co najmniej do tej wartości.
+_BUILD_EMBEDDING_TIMEOUT_S = 120.0
+_PROGRESS_INTERVAL_S = 5.0
+
+
+def _duration(seconds: float) -> str:
+    minutes, secs = divmod(round(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}"
+
+
+def _progress_printer() -> Callable[[BuildProgress], None]:
+    last = 0.0
+
+    def show(progress: BuildProgress) -> None:
+        nonlocal last
+        finished = progress.done >= progress.total
+        if not finished and progress.elapsed_s - last < _PROGRESS_INTERVAL_S:
+            return
+        last = progress.elapsed_s
+        rate = progress.done / progress.elapsed_s if progress.elapsed_s else 0.0
+        eta = _duration((progress.total - progress.done) / rate) if rate else "?"
+        print(
+            f"  {progress.done}/{progress.total} (zakodowane: {progress.embedded},"
+            f" ponownie użyte: {progress.reused}), {rate:.1f} fragm./s,"
+            f" czas: {_duration(progress.elapsed_s)}, pozostało: ~{eta}",
+            flush=True,
+        )
+
+    return show
+
+
+def _print_build_report(report: BuildReport, coverage: Coverage) -> None:
+    print(f"Zakodowane: {report.embedded}")
+    print(f"Ponownie użyte: {report.reused}")
+    print(f"Pominięte (aktualne): {report.skipped_current}")
+    print(f"Usunięte nieaktualne: {report.removed_stale}")
+    print(f"Czas: {report.duration_s:.1f} s ({_duration(report.duration_s)})")
+    print(
+        f"Pokrycie: {coverage.current}/{coverage.total}, missing = {coverage.missing}"
+    )
+
+
+def _build_embeddings(chunk_set_ids: list[str] | None, batch_size: int | None) -> int:
+    settings = Settings()
+    size = batch_size if batch_size is not None else settings.embedding_batch_size
+    embeddings = make_embeddings(
+        settings.model_copy(
+            update={
+                "embedding_batch_size": max(size, 1),
+                "embedding_timeout_s": max(
+                    settings.embedding_timeout_s, _BUILD_EMBEDDING_TIMEOUT_S
+                ),
+            }
+        )
+    )
+    config_id = EmbeddingConfig.from_settings(settings).config_id
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        return embed_documents(
+            embeddings, texts, dimensions=settings.embedding_dimensions
+        )
+
+    with psycopg.connect(
+        settings.database_url, autocommit=True, connect_timeout=5
+    ) as conn:
+        if chunk_set_ids:
+            targets = chunk_set_ids
+        else:
+            targets = [settings.effective_chunk_set_id()]
+            if settings.include_synthetic:
+                synthetic = settings.effective_synthetic_chunk_set_id()
+                found = conn.execute(
+                    "SELECT 1 FROM chunk_sets WHERE id = %s", (synthetic,)
+                ).fetchone()
+                if found is None:
+                    print(f"Pominięto niezaimportowany zestaw: {synthetic}")
+                else:
+                    targets.append(synthetic)
+        print(f"Konfiguracja: {config_id}, paczka: {size}")
+        print(f"Zestawy: {', '.join(targets)}")
+        report = build_embeddings(
+            conn,
+            settings=settings,
+            chunk_set_ids=targets,
+            batch_size=size,
+            embed_fn=embed,
+            progress=_progress_printer(),
+        )
+        coverage = embedding_coverage(
+            conn, embedding_config_id=config_id, chunk_set_ids=targets
+        )
+    _print_build_report(report, coverage)
+    return 0 if coverage.missing == 0 else 1
 
 
 def _default_techqa_dir() -> Path:
@@ -591,6 +696,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="dołącza zestaw syntetyczny (synthetic@v1/sections-v1)",
     )
+    builder = commands.add_parser(
+        "build-embeddings",
+        help="buduje brakujące wektory fragmentów (idempotentnie, z wznawianiem)",
+    )
+    builder.add_argument(
+        "--chunk-set-id",
+        dest="chunk_set_ids",
+        action="append",
+        default=None,
+        help="id zestawu; można powtórzyć (domyślnie aktywny TechQA i syntetyczny)",
+    )
+    builder.add_argument(
+        "--batch-size",
+        type=int,
+        default=None,
+        help="liczba tekstów w paczce (domyślnie EMBEDDING_BATCH_SIZE)",
+    )
     preparer = commands.add_parser(
         "eval-prepare-abstention",
         help="eksportuje kandydatów abstynencji z top-k BM25 do weryfikacji",
@@ -794,6 +916,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.chunk_set,
                 args.include_synthetic,
             )
+        if args.command == "build-embeddings":
+            return _build_embeddings(args.chunk_set_ids, args.batch_size)
         if args.command == "import-synthetic-conflicts":
             return _import_synthetic(args.file)
         if args.command == "import-demo-audits":
