@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends
 from pydantic import SecretStr
@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     # Limit jednego wywołania modelu i całego zapytania (egzekwuje go API).
     chat_timeout_s: float = 12
     answer_deadline_s: float = 25
+
+    # Embeddingi, niezależne od czatu (API zgodne z OpenAI; lokalnie Ollama).
+    # Ollama nie wymaga klucza: bez niego klient dostaje wartość zastępczą.
+    embedding_model: str = "bge-m3"
+    embedding_base_url: str | None = None
+    embedding_api_key: SecretStr | None = None
+    embedding_dimensions: int = 1024
+    embedding_batch_size: int = 64
+    embedding_timeout_s: float = 5
+    # Domyślna metoda wyszukiwania odpowiedzi i audytu.
+    retrieval_method: Literal["bm25", "vector", "hybrid"] = "bm25"
 
     # Limity audytu notatki ze sprawy (FR-006..FR-009).
     audit_k: int = 8

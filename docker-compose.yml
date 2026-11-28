@@ -35,6 +35,13 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      # Celowo nie ${EMBEDDING_BASE_URL}: w .env to adres dla hosta (127.0.0.1),
+      # który w kontenerze wskazywałby na sam backend.
+      EMBEDDING_BASE_URL: ${EMBEDDING_DOCKER_BASE_URL:-http://ollama:11434/v1}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_TIMEOUT_S: ${EMBEDDING_TIMEOUT_S:-}
+      RETRIEVAL_METHOD: ${RETRIEVAL_METHOD:-}
     volumes:
       - ./data/raw/techqa:/data/raw/techqa:ro
     ports:
@@ -49,6 +56,42 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  # Lokalne embeddingi na GPU NVIDIA. Osobny profil: bez GPU reszta działa dalej,
+  # a backend celowo nie zależy od tej usługi.
+  ollama:
+    image: ollama/ollama:0.40.18
+    profiles: ["embeddings"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      # Modele w katalogu repo (ignorowanym przez git).
+      - ./data/ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Jednorazowo pobiera model embeddingów (entrypoint obrazu to `ollama`).
+  ollama-init:
+    image: ollama/ollama:0.40.18
+    profiles: ["embeddings"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "${EMBEDDING_MODEL:-bge-m3}"]
+    restart: "no"
 
   frontend:
     build: ./frontend

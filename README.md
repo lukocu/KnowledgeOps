@@ -35,6 +35,18 @@ Obraz SPA z nginx: `docker compose --profile web up -d --build`, strona pod `htt
 
 Skrypty z `db/init/` wykonują się tylko na pustym wolumenie bazy, więc nowe rozszerzenia dodawaj migracją. `docker compose down -v` kasuje wolumen razem z danymi.
 
+## Embeddingi
+
+Lokalne embeddingi `bge-m3` liczy Ollama na GPU. Wymagane: karta NVIDIA i Docker z obsługą GPU. Usługa ma osobny profil, więc `docker compose up -d db backend` działa też bez GPU.
+
+```powershell
+docker compose --profile embeddings up -d ollama ollama-init
+```
+
+`ollama-init` jednorazowo pobiera model z `EMBEDDING_MODEL` (domyślnie `bge-m3`) i kończy pracę. Postęp pokazuje `docker compose --profile embeddings logs -f ollama-init`. Modele leżą w `data/ollama/` (poza repozytorium).
+
+Ustawienia `EMBEDDING_*` są niezależne od modelu czatu. `EMBEDDING_BASE_URL` z `.env` służy uruchomieniom z hosta (`uv run`). Backend w Compose łączy się z `http://ollama:11434/v1`; inny adres ustawia `EMBEDDING_DOCKER_BASE_URL`.
+
 ## Kontrole jakości
 
 ```powershell
