@@ -87,27 +87,33 @@ ORDER BY {order_by}
 
 _SCORE_ORDER = 'top.score DESC, top.id COLLATE "C"'
 
+# Opcjonalny filtr po dokumentach (ewaluacja audytu). Jest częścią warunku przed
+# `LIMIT`; bez niego teksty zapytań się nie zmieniają.
+_DOC_FILTER = " AND doc_id = ANY(%(doc_ids)s)"
+
+
 # Najlepsze k fragmentów wybiera ten sam warunek i kolejność co `search_chunks`;
 # dołączenie dokumentu (tytuł) następuje dopiero po ograniczeniu do k.
-_BM25_SQL = _with_documents(
-    f"""
+def _bm25_sql(doc_filter: str = "") -> str:
+    return _with_documents(
+        f"""
     SELECT id, snapshot_id, doc_id, headings, text, pdb.score(id)::float8 AS score
     FROM chunks
-    WHERE {BM25_WHERE}
+    WHERE {BM25_WHERE}{doc_filter}
     ORDER BY {BM25_ORDER_BY}
     LIMIT %(k)s
 """,
-    _SCORE_ORDER,
-)
+        _SCORE_ORDER,
+    )
 
 
-def _fts_sql(tsquery: str) -> str:
+def _fts_sql(tsquery: str, doc_filter: str = "") -> str:
     return _with_documents(
         f"""
     SELECT id, snapshot_id, doc_id, headings, text,
            ts_rank_cd(tsv, q)::float8 AS score
     FROM chunks, (SELECT {tsquery} AS q) AS terms
-    WHERE {FTS_WHERE}
+    WHERE {FTS_WHERE}{doc_filter}
     ORDER BY {FTS_ORDER_BY}
     LIMIT %(k)s
 """,
@@ -115,16 +121,19 @@ def _fts_sql(tsquery: str) -> str:
     )
 
 
+_BM25_SQL = _bm25_sql()
 _FTS_AND_SQL = _fts_sql(FTS_AND_TSQUERY)
 _FTS_OR_SQL = _fts_sql(FTS_OR_TSQUERY)
+
 
 # Wyszukiwanie dokładne. Indeks HNSW (migracja 0007) obsługuje tylko porządek po
 # samym `embedding <=> q`, więc `+ 0` sprawia, że planner nie może go użyć. Wartość
 # i porządek się nie zmieniają; `chunk_id` rozstrzyga remisy. Odległość jest liczona
 # raz na wiersz, a `score` dopiero dla k najlepszych.
 # Złączenie po `text_sha256` pomija wektory nieaktualnego tekstu.
-_VECTOR_SQL = _with_documents(
-    """
+def _vector_sql(doc_filter: str = "") -> str:
+    return _with_documents(
+        f"""
     SELECT id, snapshot_id, doc_id, headings, text,
            (1 - distance)::float8 AS score, distance
     FROM (
@@ -133,13 +142,24 @@ _VECTOR_SQL = _with_documents(
         FROM chunk_embeddings e
         JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256
         WHERE e.embedding_config_id = %(embedding_config_id)s
-          AND e.chunk_set_id = ANY(%(chunk_set_ids)s)
+          AND e.chunk_set_id = ANY(%(chunk_set_ids)s){doc_filter}
         ORDER BY distance, e.chunk_id COLLATE "C"
         LIMIT %(k)s
     ) AS nearest
 """,
-    'top.distance, top.id COLLATE "C"',
-)
+        'top.distance, top.id COLLATE "C"',
+    )
+
+
+_VECTOR_SQL = _vector_sql()
+
+# Warianty z filtrem po dokumentach; kolumna `doc_id` pochodzi z `chunks`.
+_DOC_FILTERED_SQL: dict[str, str] = {
+    "bm25": _bm25_sql(_DOC_FILTER),
+    "fts_and": _fts_sql(FTS_AND_TSQUERY, _DOC_FILTER),
+    "fts_or": _fts_sql(FTS_OR_TSQUERY, _DOC_FILTER),
+    "vector": _vector_sql(" AND c.doc_id = ANY(%(doc_ids)s)"),
+}
 
 _CHUNK_SQL = """
 SELECT c.snapshot_id, c.chunk_set_id, c.doc_id, c.ordinal, c.headings,
@@ -325,6 +345,10 @@ def _retrieved_chunks(rows: Sequence[Sequence[Any]]) -> list[RetrievedChunk]:
     ]
 
 
+def _doc_params(doc_ids: list[str] | None) -> dict[str, list[str]]:
+    return {} if doc_ids is None else {"doc_ids": doc_ids}
+
+
 async def _search_text(
     conn: AsyncConnection,
     statement: str,
@@ -332,9 +356,16 @@ async def _search_text(
     *,
     chunk_set_ids: list[str],
     k: int,
+    doc_ids: list[str] | None = None,
 ) -> list[RetrievedChunk]:
     cursor = await conn.execute(
-        statement, {"query": query, "chunk_set_ids": chunk_set_ids, "k": k}
+        statement,
+        {
+            "query": query,
+            "chunk_set_ids": chunk_set_ids,
+            "k": k,
+            **_doc_params(doc_ids),
+        },
     )
     return _retrieved_chunks(await cursor.fetchall())
 
@@ -366,14 +397,16 @@ async def _search_vector(
     embedding_config_id: str,
     chunk_set_ids: list[str],
     k: int,
+    doc_ids: list[str] | None = None,
 ) -> list[RetrievedChunk]:
     cursor = await conn.execute(
-        _VECTOR_SQL,
+        _VECTOR_SQL if doc_ids is None else _DOC_FILTERED_SQL["vector"],
         {
             "embedding": embedding,
             "embedding_config_id": embedding_config_id,
             "chunk_set_ids": chunk_set_ids,
             "k": k,
+            **_doc_params(doc_ids),
         },
     )
     rows = await cursor.fetchall()
@@ -428,25 +461,36 @@ async def retrieve(
     embed_query_fn: EmbedQueryFn | None = None,
     params: RetrievalParams = DEFAULT_RETRIEVAL_PARAMS,
     embedding_config_id: str = DEFAULT_EMBEDDING_CONFIG_ID,
+    doc_ids: Sequence[str] | None = None,
 ) -> list[RetrievedChunk]:
     """K najlepszych fragmentów wybraną metodą; porządek jest deterministyczny.
 
     `vector` i `hybrid` wymagają `embed_query_fn`. Gdy embeddingu zapytania albo
     wektorów w przeszukiwanych zestawach brakuje, zgłaszają
     `EmbeddingUnavailableError`.
+
+    `doc_ids` ogranicza każdą metodę (także obie listy kandydatów RRF) do tych
+    dokumentów; `None` oznacza brak filtra.
     """
     if k < 1:
         raise ValueError("k musi być dodatnie")
+    if doc_ids is not None and not doc_ids:
+        raise ValueError("doc_ids nie może być pustą listą")
     chunk_set_ids = [chunk_set_id, *extra_chunk_set_ids]
+    docs = None if doc_ids is None else list(doc_ids)
 
     if method == "bm25" or method == "fts_and" or method == "fts_or":
-        statement = {
-            "bm25": _BM25_SQL,
-            "fts_and": _FTS_AND_SQL,
-            "fts_or": _FTS_OR_SQL,
-        }[method]
+        statement = (
+            {
+                "bm25": _BM25_SQL,
+                "fts_and": _FTS_AND_SQL,
+                "fts_or": _FTS_OR_SQL,
+            }[method]
+            if docs is None
+            else _DOC_FILTERED_SQL[method]
+        )
         return await _search_text(
-            conn, statement, query, chunk_set_ids=chunk_set_ids, k=k
+            conn, statement, query, chunk_set_ids=chunk_set_ids, k=k, doc_ids=docs
         )
     if method != "vector" and method != "hybrid":
         raise ValueError(f"nieznana metoda wyszukiwania: {method}")
@@ -459,16 +503,18 @@ async def retrieve(
         embedding_config_id=embedding_config_id,
         chunk_set_ids=chunk_set_ids,
         k=k if method == "vector" else params.candidate_depth,
+        doc_ids=docs,
     )
     if method == "vector":
         return vector_hits
     # Głębokość kandydatów jest stała i nie zależy od k.
     bm25_hits = await _search_text(
         conn,
-        _BM25_SQL,
+        _BM25_SQL if docs is None else _DOC_FILTERED_SQL["bm25"],
         query,
         chunk_set_ids=chunk_set_ids,
         k=params.candidate_depth,
+        doc_ids=docs,
     )
     return rrf_fuse([bm25_hits, vector_hits], rrf_k=params.rrf_k, k=k)
 
@@ -519,6 +565,7 @@ async def retrieve_with_fallback(
     embedding_config_id: str,
     embedding_timeout_s: float,
     params: RetrievalParams = DEFAULT_RETRIEVAL_PARAMS,
+    doc_ids: Sequence[str] | None = None,
 ) -> RetrievalOutcome:
     """`retrieve` metodą z ustawień; bez embeddingów jawnie spada do BM25.
 
@@ -544,6 +591,7 @@ async def retrieve_with_fallback(
                 embed_query_fn=precomputed,
                 params=params,
                 embedding_config_id=embedding_config_id,
+                doc_ids=doc_ids,
             )
         return RetrievalOutcome(chunks, method, method)
     except EmbeddingUnavailableError as error:
@@ -557,6 +605,7 @@ async def retrieve_with_fallback(
             chunk_set_id=chunk_set_id,
             extra_chunk_set_ids=extra_chunk_set_ids,
             k=k,
+            doc_ids=doc_ids,
         )
     return RetrievalOutcome(chunks, method, "bm25", "embeddings_unavailable")
 

@@ -17,12 +17,13 @@ from app.auditing.demo_seed import (
     DemoSeedReport,
     import_demo_audits,
 )
-from app.db import create_pool
+from app.db import CONNECTION_TIMEOUT_S, create_pool
 from app.embeddings import (
     EmbeddingConfig,
     embed_documents,
     embed_query,
     make_embeddings,
+    make_query_embedder,
 )
 from app.embeddings_index import (
     BuildProgress,
@@ -35,8 +36,20 @@ from app.embeddings_index import (
 from app.evals.agreement import evaluate_judge_agreement
 from app.evals.audit_dataset import (
     AuditFreezeSummary,
+    default_audit_dataset_path,
     freeze_audit_dataset,
+    load_audit_dataset,
     read_audit_dataset,
+)
+from app.evals.audit_runner import (
+    AuditRunArtifact,
+    AuditScope,
+    assert_audit_split_allowed,
+    confirm_audit_eval_run,
+    read_searchable_doc_ids,
+    run_audit_eval,
+    select_audit_items,
+    write_audit_run,
 )
 from app.evals.conflicts import (
     DEFAULT_CONFLICTS_DATASET_PATH,
@@ -500,6 +513,128 @@ def _eval_freeze_audit_dataset(
         known_doc_ids=known_doc_ids.keys(),
     )
     _print_audit_freeze_summary(summary)
+    return 0
+
+
+def _print_audit_run_summary(artifact: AuditRunArtifact, path: Path) -> None:
+    metrics = artifact.evaluation.metrics
+    print(
+        f"Przebieg: {artifact.run_name} (split {artifact.split}, zakres"
+        f" {artifact.scope})"
+    )
+    print(f"Hash konfiguracji: {artifact.config_sha256}")
+    print(f"Hash zestawu: {artifact.dataset_sha256}")
+    print(f"Przypadki: {metrics.n_cases} z {artifact.dataset_items_total}")
+    for label, agreement in (
+        ("Zgodność tez", metrics.claim_agreement),
+        ("Zgodność notatek", metrics.note_agreement),
+    ):
+        print(f"{label}: {agreement.correct}/{agreement.total}")
+    print(
+        f"Nieudane audyty: {metrics.errors.failed_audits}, tezy z błędem:"
+        f" {metrics.errors.system_claims_with_error}"
+    )
+    if metrics.latency_median_ms is not None and metrics.latency_p95_ms is not None:
+        print(
+            f"Czas: mediana {metrics.latency_median_ms:.0f} ms,"
+            f" p95 {metrics.latency_p95_ms:.0f} ms"
+        )
+    print(f"Spadki do BM25: {artifact.fallback_count}")
+    validity = (
+        "ważny"
+        if artifact.valid
+        else f"NIEWAŻNY ({', '.join(artifact.invalid_reasons)})"
+    )
+    print(f"Przebieg {validity}")
+    if artifact.langfuse is not None:
+        print(
+            f"Langfuse: {artifact.langfuse.experiment_name}"
+            f" ({artifact.langfuse.url or 'brak URL'})"
+        )
+    print(f"Surowy JSON: {path}")
+
+
+def _eval_audit(
+    split: Split,
+    scope: AuditScope,
+    limit: int | None,
+    no_langfuse: bool,
+    yes: bool,
+) -> int:
+    # Przed wczytaniem ustawień i zestawu oraz przed utworzeniem modelu.
+    assert_audit_split_allowed(split)
+    settings = Settings()
+    use_langfuse = not no_langfuse
+    ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
+    loaded = load_audit_dataset(default_audit_dataset_path(split), split=split)
+    items = select_audit_items(loaded, limit)
+    chat_model = make_chat_model(settings)
+    _print_vector_warnings(settings)
+
+    if not yes:
+        confirmed = confirm_audit_eval_run(
+            items=items,
+            split=split,
+            scope=scope,
+            settings=settings,
+            use_langfuse=use_langfuse,
+        )
+        if not confirmed:
+            print("Przerwano przebieg ewaluacji.")
+            return 0
+
+    saved: list[Path] = []
+
+    def save(artifact: AuditRunArtifact) -> None:
+        path = write_audit_run(_DEFAULT_EVAL_DIR, artifact)
+        if not saved:
+            saved.append(path)
+            print(f"Wyniki zapisywane przed publikacją: {path}", flush=True)
+
+    async def _run() -> AuditRunArtifact:
+        chunk_set_id = settings.effective_chunk_set_id()
+        pool = create_pool(settings.database_url)
+        async with pool:
+            async with pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
+                repro_info = await get_chunk_set_repro_info(conn, chunk_set_id)
+                searchable_docs = await read_searchable_doc_ids(
+                    conn,
+                    snapshot_id=repro_info.snapshot_id,
+                    chunk_set_id=chunk_set_id,
+                    doc_ids=sorted({doc for item in items for doc in item.doc_ids}),
+                )
+            return await run_audit_eval(
+                dataset=loaded,
+                scope=scope,
+                settings=settings,
+                repro_info=repro_info,
+                chat_model=chat_model,
+                connect=lambda: pool.connection(timeout=CONNECTION_TIMEOUT_S),
+                embed_query_fn=make_query_embedder(settings),
+                searchable_docs=searchable_docs,
+                limit=limit,
+                use_langfuse=use_langfuse,
+                progress=lambda message: print(message, flush=True),
+                save_fn=save,
+            )
+
+    artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
+    # Ten sam plik, uzupełniony o odnośnik Langfuse.
+    path = write_audit_run(_DEFAULT_EVAL_DIR, artifact)
+    _print_audit_run_summary(artifact, path)
+    if "bm25_fallback" in artifact.invalid_reasons:
+        print(
+            "BŁĄD: przebieg jest nieważny, bo embeddingi były niedostępne. Wyniki"
+            " zapisano; sprawdź Ollamę i powtórz przebieg.",
+            file=sys.stderr,
+        )
+        return 1
+    if "incomplete" in artifact.invalid_reasons:
+        print(
+            "BŁĄD: przebieg jest nieważny, bo nie obejmuje wszystkich przypadków.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -1202,6 +1337,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="docelowy plik (domyślnie evals/audit-<split>-dataset.json)",
     )
+    audit_eval = commands.add_parser(
+        "eval-audit",
+        help="uruchamia ewaluację audytu na zamrożonym zestawie",
+    )
+    audit_eval.add_argument(
+        "--split",
+        choices=("dev", "test"),
+        required=True,
+        help="test jest zablokowany do czasu zamrożenia progów",
+    )
+    audit_eval.add_argument(
+        "--scope",
+        choices=("assigned-docs", "full-corpus"),
+        required=True,
+        help="wyszukiwanie w dokumentach przypadku albo w całej migawce TechQA",
+    )
+    audit_eval.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="tylko dev: pierwsze N przypadków (przebieg jest wtedy nieważny)",
+    )
+    audit_eval.add_argument(
+        "--no-langfuse",
+        action="store_true",
+        help="uruchamia lokalnie bez zapisu eksperymentu w Langfuse Cloud",
+    )
+    audit_eval.add_argument(
+        "--yes",
+        action="store_true",
+        help="pomija bramkę potwierdzenia kosztu przed startem",
+    )
     retrieval_preparer = commands.add_parser(
         "eval-prepare-retrieval",
         help="przygotowuje zestaw pytań i próbkę dev do przeglądu powiązań",
@@ -1551,6 +1718,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "eval-freeze-audit-dataset":
             return _eval_freeze_audit_dataset(
                 args.input_path, args.output_path, args.approved_at
+            )
+        if args.command == "eval-audit":
+            return _eval_audit(
+                args.split, args.scope, args.limit, args.no_langfuse, args.yes
             )
         if args.command == "eval-prepare-retrieval":
             return _eval_prepare_retrieval(

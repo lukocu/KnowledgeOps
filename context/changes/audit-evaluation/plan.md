@@ -315,25 +315,25 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 1.1 Kontrole backendu przechodzą
-- [x] 1.2 Testy dopasowania i miar obejmują przypadki graniczne
-- [x] 1.3 Zamrożony zestaw dev przechodzi walidację
+- [x] 1.1 Kontrole backendu przechodzą — e936c26
+- [x] 1.2 Testy dopasowania i miar obejmują przypadki graniczne — e936c26
+- [x] 1.3 Zamrożony zestaw dev przechodzi walidację — e936c26
 
 #### Manual
 
-- [x] 1.4 Użytkownik zatwierdził etykiety 12 przypadków przed zamrożeniem
+- [x] 1.4 Użytkownik zatwierdził etykiety 12 przypadków przed zamrożeniem — e936c26
 
 ### Phase 2: Uruchamianie ewaluacji
 
 #### Automated
 
-- [ ] 2.1 Kontrole backendu przechodzą
-- [ ] 2.2 Testy db filtra po dokumencie przechodzą
-- [ ] 2.3 Testy runnera z atrapą modelu przechodzą
+- [x] 2.1 Kontrole backendu przechodzą
+- [x] 2.2 Testy db filtra po dokumencie przechodzą
+- [x] 2.3 Testy runnera z atrapą modelu przechodzą
 
 #### Manual
 
-- [ ] 2.4 Przebieg jednego przypadku daje artefakt i ślad z przypisanym dokumentem
+- [x] 2.4 Przebieg jednego przypadku daje artefakt i ślad z przypisanym dokumentem
 
 ### Phase 3: Narzędzia zestawu testowego
 
