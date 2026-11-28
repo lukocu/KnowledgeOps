@@ -13,7 +13,7 @@ export const pl = {
     "Publiczne demo portfolio: dane, sprawy i oceny są przykładowe. Przełącznik ról nie jest zabezpieczeniem ani kontrolą dostępu.",
   "header.langGroup": "Język interfejsu",
   "header.langNotice":
-    "Język interfejsu. Pytania i odpowiedzi w MVP są po angielsku.",
+    "Język interfejsu. Pytania, odpowiedzi i analiza w MVP są po angielsku.",
   "header.langPl": "PL",
   "header.langEn": "EN",
   "header.corpus": "Korpus TechQA",

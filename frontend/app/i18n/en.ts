@@ -15,7 +15,7 @@ export const en: Record<TranslationKey, string> = {
     "Public portfolio demo: data, cases and ratings are examples. The role switch is not a security measure or access control.",
   "header.langGroup": "Interface language",
   "header.langNotice":
-    "Interface language. Questions and answers are in English in the MVP.",
+    "Interface language. Questions, answers and analysis are in English in the MVP.",
   "header.langPl": "PL",
   "header.langEn": "EN",
   "header.corpus": "TechQA corpus",

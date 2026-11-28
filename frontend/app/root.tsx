@@ -9,6 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { DemoBadge } from "./components/shell/DemoBadge";
 import { LanguageProvider, useT } from "./i18n/context";
 
 export const links: Route.LinksFunction = () => [
@@ -65,6 +66,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="pt-16 p-4 container mx-auto">
+      {/* Ekran błędu jest poza układem z nagłówkiem, a DEMO ma być na każdym ekranie. */}
+      <div className="mb-4">
+        <DemoBadge />
+      </div>
       <h1>{message}</h1>
       <p>{details}</p>
       {stack && (
