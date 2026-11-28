@@ -603,14 +603,14 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 #### Automated
 
-- [x] 5.1 Testy grafów odpowiedzi i audytu z fallbackiem przechodzą
-- [x] 5.2 Test API dla starych rekordów przechodzi
-- [x] 5.3 Kontrakt OpenAPI i typy frontendu aktualne
-- [x] 5.4 Kontrole frontendu przechodzą
-- [x] 5.5 Pełne kontrole backendu przechodzą
+- [x] 5.1 Testy grafów odpowiedzi i audytu z fallbackiem przechodzą — a5c4c44
+- [x] 5.2 Test API dla starych rekordów przechodzi — a5c4c44
+- [x] 5.3 Kontrakt OpenAPI i typy frontendu aktualne — a5c4c44
+- [x] 5.4 Kontrole frontendu przechodzą — a5c4c44
+- [x] 5.5 Pełne kontrole backendu przechodzą — a5c4c44
 
 #### Manual
 
-- [x] 5.6 Szczegóły przygotowania pokazują zwycięską metodę (sprawdzone automatycznie w przeglądarce: hybryda, także po restarcie Ollamy)
-- [x] 5.7 Komunikat spadku widoczny przy zatrzymanej Ollamie (1280 i 390 px) (sprawdzone automatycznie: pytanie i audyt przy 1280 i 390 px)
-- [x] 5.8 Przy zwycięzcy bm25 zachowanie bez zmian poza etykietą (nie dotyczy: zwycięzcą jest hybrid)
+- [x] 5.6 Szczegóły przygotowania pokazują zwycięską metodę (sprawdzone automatycznie w przeglądarce: hybryda, także po restarcie Ollamy) — a5c4c44
+- [x] 5.7 Komunikat spadku widoczny przy zatrzymanej Ollamie (1280 i 390 px) (sprawdzone automatycznie: pytanie i audyt przy 1280 i 390 px) — a5c4c44
+- [x] 5.8 Przy zwycięzcy bm25 zachowanie bez zmian poza etykietą (nie dotyczy: zwycięzcą jest hybrid) — a5c4c44

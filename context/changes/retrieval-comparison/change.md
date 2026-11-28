@@ -1,7 +1,7 @@
 ---
 change_id: retrieval-comparison
 title: Retrieval comparison
-status: implementing
+status: implemented
 created: 2026-11-27
 updated: 2026-11-28
 archived_at: null
