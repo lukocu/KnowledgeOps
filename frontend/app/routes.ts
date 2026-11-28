@@ -13,4 +13,5 @@ export default [
     route("audyt/:id", "routes/audit-detail.tsx"),
     route("analizy", "routes/analyses.tsx"),
   ]),
+  route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
