@@ -4741,5 +4741,12 @@
       "reviewed_at": ""
     }
   ],
-  "decision": null
+  "decision": {
+    "candidate_method": "hybrid",
+    "primary_metric": "recall_chunks@8",
+    "threshold": 0.65,
+    "config_sha256": "bca18e9312fa17dcb1caad17e1209d2790d6ba9b4a152f3e24cd1998ac02c9fd",
+    "dev_run": "retrieval-dev-bca18e93-20261128T134301Z",
+    "frozen_at": "2026-11-28T13:59:49.283279+00:00"
+  }
 }

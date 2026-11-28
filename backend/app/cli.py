@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import psycopg
+from psycopg import AsyncConnection
 
 from app.answering.model import make_chat_model, make_judge_model
 from app.auditing.demo_seed import (
@@ -16,7 +17,12 @@ from app.auditing.demo_seed import (
     import_demo_audits,
 )
 from app.db import create_pool
-from app.embeddings import EmbeddingConfig, embed_documents, make_embeddings
+from app.embeddings import (
+    EmbeddingConfig,
+    embed_documents,
+    embed_query,
+    make_embeddings,
+)
 from app.embeddings_index import (
     BuildProgress,
     BuildReport,
@@ -35,7 +41,7 @@ from app.evals.conflicts import (
     run_conflicts_eval,
     write_conflicts_raw_run,
 )
-from app.evals.dataset import load_verified_dataset_with_metadata
+from app.evals.dataset import Split, load_verified_dataset_with_metadata
 from app.evals.prepare import (
     FreezeSummary,
     PrepareReport,
@@ -47,16 +53,41 @@ from app.evals.report import (
     render_markdown_report,
     write_raw_run,
 )
+from app.evals.retrieval_artifact import (
+    RetrievalRunArtifact,
+    compare_raw_runs,
+    dev_run_evidence,
+    load_retrieval_run,
+    write_retrieval_raw_run,
+)
 from app.evals.retrieval_dataset import (
     DEFAULT_ABSTENTION_DATASET_PATH,
     DEFAULT_RETRIEVAL_DATASET_PATH,
     DEFAULT_REVIEW_SAMPLE,
+    PRIMARY_K,
+    PRIMARY_METRIC,
     TEMPLATE_JSON_FILENAME,
+    apply_decision_rule,
+    freeze_retrieval_decision,
+    load_retrieval_dataset_with_metadata,
+    parse_decision,
     prepare_retrieval_dataset,
     validate_and_freeze_retrieval_dataset,
 )
 from app.evals.retrieval_dataset import FreezeSummary as RetrievalFreezeSummary
 from app.evals.retrieval_dataset import PrepareReport as RetrievalPrepareReport
+from app.evals.retrieval_report import (
+    EmbeddingBuildFacts,
+    RepeatRun,
+    render_retrieval_report,
+)
+from app.evals.retrieval_runner import (
+    ALL_METHODS,
+    VectorIndexState,
+    make_retrieve_fn,
+    read_vector_index_state,
+    run_retrieval_eval,
+)
 from app.evals.runner import (
     DEFAULT_LANGFUSE_DATASET_NAME,
     EvalRunArtifact,
@@ -67,6 +98,7 @@ from app.evals.runner import (
 )
 from app.evals.sampling import export_manual_audit, sample_for_manual_audit
 from app.migrations import MIGRATIONS_DIR, apply_migrations
+from app.retrieval import DEFAULT_RETRIEVAL_PARAMS, get_chunk_set_repro_info
 from app.settings import Settings
 from app.synthetic.importer import (
     DOCUMENTS_PATH,
@@ -488,6 +520,181 @@ def _eval_freeze_retrieval(
         abstention_dataset_path=abstention_dataset_path,
     )
     _print_retrieval_freeze_summary(summary)
+    return 0
+
+
+_DEFAULT_EVAL_DIR = Path("../data/evals")
+_DEFAULT_RETRIEVAL_REPORT_PATH = Path(
+    "../context/changes/retrieval-comparison/eval-report.md"
+)
+# Pierwsze zapytanie ładuje model w Ollamie i może przekroczyć limit aplikacji.
+_EVAL_EMBEDDING_TIMEOUT_S = 120.0
+
+
+def _print_retrieval_run_summary(artifact: RetrievalRunArtifact, path: Path) -> None:
+    result = artifact.result
+    print(f"Przebieg: {artifact.run.run_name} (split {result.split})")
+    print(f"Hash konfiguracji: {result.config_sha256}")
+    print(
+        f"Próba: n={result.dataset.active_count}, wykluczone invalid:"
+        f" {result.dataset.invalid_count}, unclear: {result.dataset.unclear_count}"
+    )
+    for method in result.methods:
+        metrics = method.metrics
+        print(
+            f"  {method.method:<8} recall_chunks@{PRIMARY_K}="
+            f"{metrics.recall_chunks[PRIMARY_K] * 100:.1f}%"
+            f"  recall_docs@{PRIMARY_K}={metrics.recall_docs[PRIMARY_K] * 100:.1f}%"
+            f"  mrr_docs={metrics.mrr_docs:.3f}"
+        )
+    for method_name, reference in artifact.run.langfuse.items():
+        print(
+            f"Langfuse {method_name}: {reference.experiment_name}"
+            f" ({reference.url or 'brak URL'})"
+        )
+    print(f"Surowy JSON: {path}")
+    decision = parse_decision(result.dataset.decision)
+    if result.split == "test" and decision is not None:
+        outcome = apply_decision_rule(
+            decision,
+            {
+                method.method: method.metrics.recall_chunks[PRIMARY_K]
+                for method in result.methods
+            },
+        )
+        print(f"Reguła decyzji: {outcome.reason}")
+
+
+def _eval_retrieval(
+    split: Split,
+    methods: list[str],
+    dataset_path: Path,
+    out_dir: Path,
+    data_dir: Path | None,
+    no_langfuse: bool,
+) -> int:
+    settings = Settings()
+    use_langfuse = not no_langfuse
+    ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
+    directory = data_dir if data_dir is not None else settings.techqa_dir
+    loaded = load_retrieval_dataset_with_metadata(dataset_path, directory, split=split)
+    chunk_set_id = settings.effective_chunk_set_id()
+    config_id = EmbeddingConfig.from_settings(settings).config_id
+    embeddings = make_embeddings(
+        settings.model_copy(
+            update={
+                "embedding_timeout_s": max(
+                    settings.embedding_timeout_s, _EVAL_EMBEDDING_TIMEOUT_S
+                )
+            }
+        )
+    )
+
+    async def embed(query: str) -> list[float]:
+        return await embed_query(
+            embeddings, query, dimensions=settings.embedding_dimensions
+        )
+
+    def vector_state() -> VectorIndexState:
+        with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+            return read_vector_index_state(
+                conn, embedding_config_id=config_id, chunk_set_id=chunk_set_id
+            )
+
+    async def _run() -> RetrievalRunArtifact:
+        async with await AsyncConnection.connect(
+            settings.database_url, autocommit=True, connect_timeout=5
+        ) as conn:
+            return await run_retrieval_eval(
+                dataset=loaded,
+                settings=settings,
+                repro_info=await get_chunk_set_repro_info(conn, chunk_set_id),
+                retrieve_fn=make_retrieve_fn(
+                    conn,
+                    chunk_set_id=chunk_set_id,
+                    params=DEFAULT_RETRIEVAL_PARAMS,
+                    embedding_config_id=config_id,
+                ),
+                embed_query_fn=embed,
+                vector_state_fn=vector_state,
+                methods=methods,
+                use_langfuse=use_langfuse,
+                progress=lambda message: print(message, flush=True),
+            )
+
+    artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
+    _print_retrieval_run_summary(artifact, write_retrieval_raw_run(out_dir, artifact))
+    return 0
+
+
+def _eval_freeze_retrieval_decision(
+    threshold: float, dev_run: str, dataset_path: Path, runs_dir: Path
+) -> int:
+    path = runs_dir / f"{dev_run}.json"
+    artifact = load_retrieval_run(path)
+    if artifact.run.run_name != dev_run:
+        raise ValueError(
+            f"Plik {path} opisuje przebieg {artifact.run.run_name}, a nie {dev_run}"
+        )
+    evidence = dev_run_evidence(artifact)
+    decision = freeze_retrieval_decision(
+        dataset_path, evidence=evidence, threshold=threshold
+    )
+    print(f"Zapisano decyzję w {dataset_path}")
+    for method, hits in evidence.hits.items():
+        count = sum(hit for _, hit in hits.values())
+        print(f"  dev {PRIMARY_METRIC} {method}: {count}/{len(hits)}")
+    print(f"Kandydat: {decision.candidate_method}")
+    print(f"Próg {PRIMARY_METRIC}: {decision.threshold}")
+    print(f"Hash konfiguracji: {decision.config_sha256}")
+    print(f"Przebieg dev: {decision.dev_run}, zamrożono: {decision.frozen_at}")
+    return 0
+
+
+def _eval_compare_retrieval(first: Path, second: Path) -> int:
+    comparison = compare_raw_runs(first, second)
+    verdict = "identyczne" if comparison.identical else "RÓŻNE"
+    print(f"Sekcje result: {verdict}")
+    for difference in comparison.differences:
+        print(f"  {difference}")
+    print(f"Pytania o różnym wektorze zapytania: {comparison.differing_query_vectors}")
+    return 0 if comparison.identical else 1
+
+
+def _eval_report_retrieval(
+    test_run: str,
+    dev_run: str | None,
+    repeat_run: str | None,
+    runs_dir: Path,
+    out_path: Path,
+    build: EmbeddingBuildFacts,
+    notes: list[str],
+) -> int:
+    test_path = runs_dir / f"{test_run}.json"
+    test = load_retrieval_run(test_path)
+    if dev_run is None:
+        decision = parse_decision(test.result.dataset.decision)
+        if decision is None:
+            raise ValueError("Przebieg testowy nie ma zamrożonej decyzji")
+        dev_run = decision.dev_run
+    repeat = (
+        None
+        if repeat_run is None
+        else RepeatRun(
+            run_name=repeat_run,
+            comparison=compare_raw_runs(test_path, runs_dir / f"{repeat_run}.json"),
+        )
+    )
+    report = render_retrieval_report(
+        dev=load_retrieval_run(runs_dir / f"{dev_run}.json"),
+        test=test,
+        build=build,
+        repeat=repeat,
+        notes=notes,
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(report, encoding="utf-8", newline="\n")
+    print(f"Raport Markdown: {out_path}")
     return 0
 
 
@@ -957,6 +1164,123 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DEFAULT_ABSTENTION_DATASET_PATH,
         help="zamrożony zestaw S-06 do kontroli zgodności splitu",
     )
+    retrieval_eval = commands.add_parser(
+        "eval-retrieval",
+        help="porównuje metody wyszukiwania (Recall@k) na splicie dev albo test",
+    )
+    retrieval_eval.add_argument(
+        "--split",
+        choices=("dev", "test"),
+        required=True,
+        help="test wymaga zamrożonej decyzji dla tej samej konfiguracji",
+    )
+    retrieval_eval.add_argument(
+        "--methods",
+        nargs="+",
+        choices=ALL_METHODS,
+        default=list(ALL_METHODS),
+        help="metody do przebiegu (domyślnie wszystkie)",
+    )
+    retrieval_eval.add_argument(
+        "--dataset",
+        type=Path,
+        default=DEFAULT_RETRIEVAL_DATASET_PATH,
+        help="zamrożony zestaw pytań",
+    )
+    retrieval_eval.add_argument(
+        "--out-dir",
+        type=Path,
+        default=_DEFAULT_EVAL_DIR,
+        help="katalog na surowy zapis JSON (domyślnie ../data/evals)",
+    )
+    retrieval_eval.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
+    )
+    retrieval_eval.add_argument(
+        "--no-langfuse",
+        action="store_true",
+        help="uruchamia lokalnie bez zapisu eksperymentów w Langfuse Cloud",
+    )
+    decision_freezer = commands.add_parser(
+        "eval-freeze-retrieval-decision",
+        help="zapisuje w zestawie kandydata z przebiegu dev i podany próg",
+    )
+    decision_freezer.add_argument(
+        "--threshold",
+        type=float,
+        required=True,
+        help="próg recall_chunks@8 jako ułamek od 0 do 1, ustalony przez człowieka",
+    )
+    decision_freezer.add_argument(
+        "--dev-run", required=True, help="nazwa przebiegu dev (bez .json)"
+    )
+    decision_freezer.add_argument(
+        "--dataset",
+        type=Path,
+        default=DEFAULT_RETRIEVAL_DATASET_PATH,
+        help="zamrożony zestaw pytań",
+    )
+    decision_freezer.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=_DEFAULT_EVAL_DIR,
+        help="katalog surowych zapisów (domyślnie ../data/evals)",
+    )
+    comparer = commands.add_parser(
+        "eval-compare-retrieval",
+        help="sprawdza, czy dwa surowe zapisy mają identyczne wyniki",
+    )
+    comparer.add_argument("first", type=Path, help="pierwszy plik JSON")
+    comparer.add_argument("second", type=Path, help="drugi plik JSON")
+    reporter = commands.add_parser(
+        "eval-report-retrieval",
+        help="generuje raport Markdown z surowych zapisów dev i test",
+    )
+    reporter.add_argument(
+        "--test-run", required=True, help="nazwa przebiegu testowego (bez .json)"
+    )
+    reporter.add_argument(
+        "--dev-run",
+        default=None,
+        help="nazwa przebiegu dev (domyślnie z decyzji)",
+    )
+    reporter.add_argument(
+        "--repeat-run",
+        default=None,
+        help="nazwa drugiego przebiegu testowego do sprawdzenia odtwarzalności",
+    )
+    reporter.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=_DEFAULT_EVAL_DIR,
+        help="katalog surowych zapisów (domyślnie ../data/evals)",
+    )
+    reporter.add_argument(
+        "--out",
+        type=Path,
+        default=_DEFAULT_RETRIEVAL_REPORT_PATH,
+        help="docelowy plik raportu",
+    )
+    reporter.add_argument(
+        "--build-chunks", type=int, default=None, help="liczba zbudowanych wektorów"
+    )
+    reporter.add_argument(
+        "--build-seconds", type=float, default=None, help="czas budowy wektorów"
+    )
+    reporter.add_argument(
+        "--build-batch-size", type=int, default=None, help="paczka przy budowie"
+    )
+    reporter.add_argument("--hardware", default=None, help="opis sprzętu")
+    reporter.add_argument(
+        "--note",
+        dest="notes",
+        action="append",
+        default=[],
+        help="uwaga operatora do raportu (bez treści TechQA); można powtórzyć",
+    )
     evaluator = commands.add_parser(
         "eval-abstention",
         help=(
@@ -1128,6 +1452,36 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.data_dir,
                 args.review_sample,
                 args.abstention_dataset,
+            )
+        if args.command == "eval-retrieval":
+            return _eval_retrieval(
+                args.split,
+                args.methods,
+                args.dataset,
+                args.out_dir,
+                args.data_dir,
+                args.no_langfuse,
+            )
+        if args.command == "eval-freeze-retrieval-decision":
+            return _eval_freeze_retrieval_decision(
+                args.threshold, args.dev_run, args.dataset, args.runs_dir
+            )
+        if args.command == "eval-compare-retrieval":
+            return _eval_compare_retrieval(args.first, args.second)
+        if args.command == "eval-report-retrieval":
+            return _eval_report_retrieval(
+                args.test_run,
+                args.dev_run,
+                args.repeat_run,
+                args.runs_dir,
+                args.out,
+                EmbeddingBuildFacts(
+                    chunks=args.build_chunks,
+                    seconds=args.build_seconds,
+                    batch_size=args.build_batch_size,
+                    hardware=args.hardware,
+                ),
+                args.notes,
             )
         if args.command == "eval-abstention":
             return _eval_abstention(

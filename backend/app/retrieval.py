@@ -103,28 +103,28 @@ def _fts_sql(tsquery: str) -> str:
 _FTS_AND_SQL = _fts_sql(FTS_AND_TSQUERY)
 _FTS_OR_SQL = _fts_sql(FTS_OR_TSQUERY)
 
-# Porządek po odległości obsługuje indeks HNSW; `chunk_id` rozstrzyga remisy.
+# Wyszukiwanie dokładne. Indeks HNSW (migracja 0007) obsługuje tylko porządek po
+# samym `embedding <=> q`, więc `+ 0` sprawia, że planner nie może go użyć. Wartość
+# i porządek się nie zmieniają; `chunk_id` rozstrzyga remisy. Odległość jest liczona
+# raz na wiersz, a `score` dopiero dla k najlepszych.
 # Złączenie po `text_sha256` pomija wektory nieaktualnego tekstu.
 _VECTOR_SQL = _with_documents(
     """
-    SELECT c.id, c.snapshot_id, c.doc_id, c.headings, c.text,
-           (1 - (e.embedding <=> %(embedding)s::vector))::float8 AS score,
-           e.embedding <=> %(embedding)s::vector AS distance
-    FROM chunk_embeddings e
-    JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256
-    WHERE e.embedding_config_id = %(embedding_config_id)s
-      AND e.chunk_set_id = ANY(%(chunk_set_ids)s)
-    ORDER BY e.embedding <=> %(embedding)s::vector, e.chunk_id COLLATE "C"
-    LIMIT %(k)s
+    SELECT id, snapshot_id, doc_id, headings, text,
+           (1 - distance)::float8 AS score, distance
+    FROM (
+        SELECT c.id, c.snapshot_id, c.doc_id, c.headings, c.text,
+               (e.embedding <=> %(embedding)s::vector) + 0 AS distance
+        FROM chunk_embeddings e
+        JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256
+        WHERE e.embedding_config_id = %(embedding_config_id)s
+          AND e.chunk_set_id = ANY(%(chunk_set_ids)s)
+        ORDER BY distance, e.chunk_id COLLATE "C"
+        LIMIT %(k)s
+    ) AS nearest
 """,
     'top.distance, top.id COLLATE "C"',
 )
-
-# Odpowiednik `SET LOCAL` z parametrami wiązanymi (ważne do końca transakcji).
-_HNSW_SETTINGS_SQL = """
-SELECT set_config('hnsw.ef_search', %(ef_search)s, true),
-       set_config('hnsw.iterative_scan', %(iterative_scan)s, true)
-"""
 
 _CHUNK_SQL = """
 SELECT c.snapshot_id, c.chunk_set_id, c.doc_id, c.ordinal, c.headings,
@@ -189,13 +189,12 @@ WHERE cs.id = %(chunk_set_id)s
 class RetrievalParams(BaseModel):
     """Parametry wyszukiwania; wchodzą do hasha konfiguracji przebiegu."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     candidate_depth: int = Field(default=100, ge=1)
     rrf_k: int = Field(default=60, ge=0)
-    hnsw_ef_search: int = Field(default=200, ge=1, le=1000)
-    # `relaxed_order` pominięty: kolejność musi być dokładna po odległości.
-    hnsw_iterative_scan: Literal["strict_order", "off"] = "strict_order"
+    # Tryb wyszukiwania wektorowego; jedyny obsługiwany to dokładny (`_VECTOR_SQL`).
+    vector_search: Literal["exact"] = "exact"
 
 
 DEFAULT_RETRIEVAL_PARAMS = RetrievalParams()
@@ -352,26 +351,17 @@ async def _search_vector(
     embedding_config_id: str,
     chunk_set_ids: list[str],
     k: int,
-    params: RetrievalParams,
 ) -> list[RetrievedChunk]:
-    async with conn.transaction():
-        await conn.execute(
-            _HNSW_SETTINGS_SQL,
-            {
-                "ef_search": str(params.hnsw_ef_search),
-                "iterative_scan": params.hnsw_iterative_scan,
-            },
-        )
-        cursor = await conn.execute(
-            _VECTOR_SQL,
-            {
-                "embedding": embedding,
-                "embedding_config_id": embedding_config_id,
-                "chunk_set_ids": chunk_set_ids,
-                "k": k,
-            },
-        )
-        rows = await cursor.fetchall()
+    cursor = await conn.execute(
+        _VECTOR_SQL,
+        {
+            "embedding": embedding,
+            "embedding_config_id": embedding_config_id,
+            "chunk_set_ids": chunk_set_ids,
+            "k": k,
+        },
+    )
+    rows = await cursor.fetchall()
     if not rows:
         # Cosinus zawsze coś zwraca, więc pusty wynik oznacza brak wektorów.
         raise EmbeddingUnavailableError(
@@ -454,7 +444,6 @@ async def retrieve(
         embedding_config_id=embedding_config_id,
         chunk_set_ids=chunk_set_ids,
         k=k if method == "vector" else params.candidate_depth,
-        params=params,
     )
     if method == "vector":
         return vector_hits

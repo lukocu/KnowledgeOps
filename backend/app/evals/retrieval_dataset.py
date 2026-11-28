@@ -1,10 +1,13 @@
-"""Zestaw pytań do porównania wyszukiwania: przygotowanie, przegląd i zamrożenie."""
+"""Zestaw pytań do porównania wyszukiwania: przygotowanie, przegląd, zamrożenie
+zestawu i zamrożenie decyzji o kandydacie i progu."""
 
+import hashlib
 import json
+import math
 import random
 import textwrap
-from collections.abc import Iterable, Sequence
-from datetime import date
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal, get_args
 
@@ -20,6 +23,7 @@ from app.evals.dataset import (
     TechQARecord,
     assign_splits,
     deduplicate_and_filter,
+    find_duplicate_groups,
     load_techqa_records,
     resolve_canonical_doc_id,
 )
@@ -44,6 +48,14 @@ VERBATIM_NOTE_CHARS = 40
 
 GoldReview = Literal["valid", "invalid", "unclear"]
 _GOLD_REVIEW_VALUES: tuple[str, ...] = get_args(GoldReview)
+
+# Kandydaci na domyślną metodę w kolejności rozstrzygania remisu (prostsza wygrywa).
+# FTS to tylko punkt odniesienia.
+CandidateMethod = Literal["bm25", "vector", "hybrid"]
+CANDIDATE_METHODS: tuple[CandidateMethod, ...] = get_args(CandidateMethod)
+BASELINE_METHOD: CandidateMethod = "bm25"
+PRIMARY_K = 8
+PRIMARY_METRIC: Literal["recall_chunks@8"] = "recall_chunks@8"
 
 # Fragment złotego dokumentu najlepiej pasujący (FTS-OR) do pytania z odpowiedzią.
 _BEST_CHUNK_SQL = f"""
@@ -106,6 +118,53 @@ class RetrievalItem(BaseModel):
     answer: str
 
 
+class ReviewSampleCounts(BaseModel):
+    """Etykiety próbki przeglądu w całym zamrożonym zestawie."""
+
+    model_config = ConfigDict(frozen=True)
+
+    n: int
+    valid: int
+    invalid: int
+    unclear: int
+
+
+class RetrievalDecision(BaseModel):
+    """Decyzja zamrożona po przebiegu dev, przed przebiegiem testowym."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    candidate_method: CandidateMethod
+    primary_metric: Literal["recall_chunks@8"] = PRIMARY_METRIC
+    threshold: float = Field(ge=0, le=1)
+    config_sha256: str
+    dev_run: str
+    frozen_at: str
+
+
+class DecisionOutcome(BaseModel):
+    """Wynik reguły z testu: która metoda ma być domyślna i dlaczego."""
+
+    model_config = ConfigDict(frozen=True)
+
+    default_method: CandidateMethod
+    candidate_confirmed: bool
+    reason: str
+
+
+class DevRunEvidence(BaseModel):
+    """Dane przebiegu potrzebne do zamrożenia decyzji."""
+
+    model_config = ConfigDict(frozen=True)
+
+    run_name: str
+    split: Split
+    config_sha256: str
+    dataset_sha256: str
+    # metoda -> question_id -> (złoty doc_id, trafienie w `PRIMARY_METRIC`)
+    hits: dict[str, dict[str, tuple[str, bool]]]
+
+
 class RetrievalDatasetMetadata(BaseModel):
     """Metadane wczytanego splitu do raportów ewaluacji."""
 
@@ -123,6 +182,11 @@ class RetrievalDatasetMetadata(BaseModel):
     invalid_count: int
     unclear_count: int
     active_count: int
+    review_sample: ReviewSampleCounts
+    # Grupy identycznych pytań w `train.json` według kodu deduplikacji.
+    duplicate_question_groups: int
+    # Hash zestawu bez pola `decision` (patrz `retrieval_dataset_sha256`).
+    dataset_sha256: str
     decision: dict[str, Any] | None
 
 
@@ -754,6 +818,32 @@ def validate_and_freeze_retrieval_dataset(
     )
 
 
+def retrieval_dataset_sha256(raw: Mapping[str, Any]) -> str:
+    """SHA-256 kanonicznego JSON-a zestawu bez pola `decision`.
+
+    Zapis decyzji nie może zmienić hasha, bo przebieg testowy porównuje swój hash
+    konfiguracji z hashem przebiegu dev sprzed zamrożenia. Końce wierszy, BOM
+    i wcięcia pliku też nie mają znaczenia.
+    """
+    canonical = json.dumps(
+        {key: value for key, value in raw.items() if key != "decision"},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _review_sample_counts(items: Sequence[RetrievalEntry]) -> ReviewSampleCounts:
+    labels = [item.gold_review for item in items if item.gold_review is not None]
+    return ReviewSampleCounts(
+        n=len(labels),
+        valid=labels.count("valid"),
+        invalid=labels.count("invalid"),
+        unclear=labels.count("unclear"),
+    )
+
+
 def load_retrieval_dataset_with_metadata(
     path: Path,
     techqa_dir: Path,
@@ -762,7 +852,8 @@ def load_retrieval_dataset_with_metadata(
     manifest: Manifest | None = None,
 ) -> LoadedRetrievalDataset:
     """Wczytuje zamrożony zestaw i zwraca pytania splitu bez pozycji `invalid`."""
-    dataset = _parse_dataset(_read_json(path, "zestawu"), path)
+    raw = _read_json(path, "zestawu")
+    dataset = _parse_dataset(raw, path)
     active_manifest = manifest if manifest is not None else load_manifest()
     records = load_techqa_records(techqa_dir, manifest=active_manifest)
     records_by_id = _validate_dataset(dataset, records, active_manifest)
@@ -793,9 +884,140 @@ def load_retrieval_dataset_with_metadata(
         invalid_count=len(scoped) - len(items),
         unclear_count=sum(1 for item in scoped if item.gold_review == "unclear"),
         active_count=len(items),
+        review_sample=_review_sample_counts(dataset.items),
+        duplicate_question_groups=len(find_duplicate_groups(records)),
+        dataset_sha256=retrieval_dataset_sha256(raw),
         decision=dataset.decision,
     )
     return LoadedRetrievalDataset(metadata=metadata, items=items)
+
+
+def parse_decision(raw: Mapping[str, Any] | None) -> RetrievalDecision | None:
+    """`None` bez decyzji; `DatasetError`, gdy zapisana decyzja jest niepełna."""
+    if raw is None:
+        return None
+    try:
+        return RetrievalDecision.model_validate(raw)
+    except ValidationError as exc:
+        raise DatasetError(f"Nieprawidłowe pole decision w zestawie: {exc}") from exc
+
+
+def select_candidate_method(hit_counts: Mapping[str, int]) -> CandidateMethod:
+    """Kandydat o największej liczbie trafień (ta sama próba dla każdej metody).
+
+    Remis rozstrzyga kolejność `CANDIDATE_METHODS`; pozostałe metody są pomijane.
+    """
+    missing = [method for method in CANDIDATE_METHODS if method not in hit_counts]
+    if missing:
+        raise DatasetError(f"Przebieg dev nie ma metod: {', '.join(missing)}")
+    # `max` zwraca pierwszy z równych elementów.
+    return max(CANDIDATE_METHODS, key=lambda method: hit_counts[method])
+
+
+def apply_decision_rule(
+    decision: RetrievalDecision, test_primary: Mapping[str, float]
+) -> DecisionOutcome:
+    """Reguła na teście; `test_primary` to `PRIMARY_METRIC` każdej metody.
+
+    Domyślna metoda zmienia się na kandydata tylko wtedy, gdy kandydat to nie
+    `bm25`, jest na teście ściśle lepszy od `bm25` i osiąga próg.
+    """
+    candidate = decision.candidate_method
+    if candidate == BASELINE_METHOD:
+        return DecisionOutcome(
+            default_method=BASELINE_METHOD,
+            candidate_confirmed=False,
+            reason="Kandydatem z dev jest bm25, więc domyślna metoda się nie zmienia.",
+        )
+    value = test_primary[candidate]
+    baseline = test_primary[BASELINE_METHOD]
+    failures: list[str] = []
+    if not value > baseline:
+        failures.append(f"nie jest wyższy niż bm25 ({baseline:.4f})")
+    if not value >= decision.threshold:
+        failures.append(f"nie osiąga progu {decision.threshold:.4f}")
+    summary = f"{PRIMARY_METRIC} kandydata {candidate} na teście ({value:.4f})"
+    if failures:
+        return DecisionOutcome(
+            default_method=BASELINE_METHOD,
+            candidate_confirmed=False,
+            reason=f"{summary} {' i '.join(failures)}; zostaje bm25.",
+        )
+    return DecisionOutcome(
+        default_method=candidate,
+        candidate_confirmed=True,
+        reason=(
+            f"{summary} jest wyższy niż bm25 ({baseline:.4f}) i osiąga próg"
+            f" {decision.threshold:.4f}."
+        ),
+    )
+
+
+def freeze_retrieval_decision(
+    dataset_path: Path,
+    *,
+    evidence: DevRunEvidence,
+    threshold: float,
+    now: datetime | None = None,
+) -> RetrievalDecision:
+    """Zapisuje `decision` w zamrożonym zestawie; nie wybiera progu i nie nadpisuje.
+
+    Zmienia wyłącznie pole `decision`, więc `retrieval_dataset_sha256` zostaje.
+    """
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise DatasetError(
+            f"Próg {PRIMARY_METRIC} musi być ułamkiem z przedziału [0, 1]"
+        )
+    raw = _read_json(dataset_path, "zamrożonego zestawu")
+    dataset = _parse_dataset(raw, dataset_path)
+    if dataset.decision is not None:
+        raise DatasetError(
+            f"Plik {dataset_path} ma już zamrożoną decyzję (decision); nie wolno jej"
+            " zmieniać"
+        )
+    if evidence.split != "dev":
+        raise DatasetError(
+            f"Decyzję można zamrozić tylko na przebiegu dev, a {evidence.run_name}"
+            f" dotyczy splitu {evidence.split}"
+        )
+    if evidence.dataset_sha256 != retrieval_dataset_sha256(raw):
+        raise DatasetError(
+            f"Przebieg {evidence.run_name} użył innej wersji zestawu niż {dataset_path}"
+        )
+
+    expected = {
+        item.question_id: item.gold_doc_id
+        for item in dataset.items
+        if item.split == "dev" and item.gold_review != "invalid"
+    }
+    for method, hits in evidence.hits.items():
+        if {key: gold for key, (gold, _) in hits.items()} != expected:
+            raise DatasetError(
+                f"Pytania metody {method} w przebiegu {evidence.run_name} nie"
+                " odpowiadają aktywnym pytaniom dev zestawu"
+            )
+
+    candidate = select_candidate_method(
+        {
+            method: sum(hit for _, hit in hits.values())
+            for method, hits in evidence.hits.items()
+        }
+    )
+    moment = now if now is not None else datetime.now(UTC)
+    decision = RetrievalDecision(
+        candidate_method=candidate,
+        threshold=threshold,
+        config_sha256=evidence.config_sha256,
+        dev_run=evidence.run_name,
+        frozen_at=moment.isoformat(),
+    )
+    raw["decision"] = decision.model_dump(mode="json")
+    dataset_path.write_text(
+        json.dumps(raw, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return decision
 
 
 def load_retrieval_dataset(

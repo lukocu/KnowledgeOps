@@ -12,7 +12,9 @@ from psycopg.types.json import Jsonb
 from app.embeddings import EmbeddingConfig, EmbeddingUnavailableError
 from app.settings import Settings
 
-# Muszą odpowiadać migracji 0007: typ kolumny i parametry indeksu HNSW.
+# Muszą odpowiadać migracji 0007: typ kolumny i parametry indeksu HNSW. Zapytania
+# nie używają indeksu (wyszukiwanie jest dokładne, patrz `app.retrieval`), więc jego
+# parametry nie wchodzą do hasha konfiguracji przebiegu, wbrew komentarzowi w 0007.
 VECTOR_DIMENSIONS = 1024
 HNSW_M = 16
 HNSW_EF_CONSTRUCTION = 64

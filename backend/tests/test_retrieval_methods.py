@@ -7,9 +7,11 @@ from pathlib import Path
 import psycopg
 import pytest
 from psycopg import AsyncConnection
+from pydantic import ValidationError
 
 from app.embeddings import EmbeddingUnavailableError
 from app.retrieval import (
+    _VECTOR_SQL,
     RetrievalMethod,
     RetrievalParams,
     retrieve,
@@ -152,39 +154,51 @@ async def test_vector_skips_vectors_of_outdated_text(
     assert target_id not in {h.chunk_id for h in hits}
 
 
-async def test_vector_query_can_use_hnsw_index_and_sets_are_local(
+async def test_vector_query_cannot_use_hnsw_index(
     corpus: psycopg.Connection, aconn: AsyncConnection
 ) -> None:
-    """Przy wyłączonym sortowaniu plan musi iść przez HNSW także z kluczem remisu."""
+    """Wyszukiwanie jest dokładne także wtedy, gdy planner unika innych ścieżek."""
     for setting in ("enable_seqscan", "enable_bitmapscan", "enable_sort"):
         await aconn.execute(f"SET {setting} = off")
     await aconn.execute("SET max_parallel_workers_per_gather = 0")
 
-    cursor = await aconn.execute(
-        "EXPLAIN (COSTS OFF) SELECT c.id FROM chunk_embeddings e"
-        " JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256"
-        " WHERE e.embedding_config_id = 'bge-m3@1024'"
-        " AND e.chunk_set_id = ANY(%s)"
-        ' ORDER BY e.embedding <=> %s::vector, e.chunk_id COLLATE "C" LIMIT 5',
-        ([CHUNK_SET_ID], str(fake_vector("q"))),
-    )
-    plan = "\n".join(row[0] for row in await cursor.fetchall())
-    hits = await retrieve(
-        aconn,
-        "q",
-        method="vector",
-        chunk_set_id=CHUNK_SET_ID,
-        k=5,
-        embed_query_fn=embed_query_text,
-        params=RetrievalParams(hnsw_ef_search=123),
-    )
-    cursor = await aconn.execute("SHOW hnsw.ef_search")
-    row = await cursor.fetchone()
+    async def explain(statement: str, params: dict[str, object]) -> str:
+        cursor = await aconn.execute("EXPLAIN (COSTS OFF) " + statement, params)
+        return "\n".join(row[0] for row in await cursor.fetchall())
 
-    assert "chunk_embeddings_hnsw_idx" in plan
-    assert len(hits) == 5
-    assert row is not None
-    assert row[0] != "123"
+    params: dict[str, object] = {
+        "embedding": str(fake_vector("q")),
+        "embedding_config_id": "bge-m3@1024",
+        "chunk_set_ids": [CHUNK_SET_ID],
+        "k": 5,
+    }
+    # Kontrola testu: przy tych ustawieniach porządek po samej odległości
+    # idzie przez HNSW.
+    control = await explain(
+        "SELECT c.id FROM chunk_embeddings e"
+        " JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256"
+        " WHERE e.embedding_config_id = %(embedding_config_id)s"
+        " AND e.chunk_set_id = ANY(%(chunk_set_ids)s)"
+        " ORDER BY e.embedding <=> %(embedding)s::vector,"
+        ' e.chunk_id COLLATE "C" LIMIT %(k)s',
+        params,
+    )
+    plan = await explain(_VECTOR_SQL, params)
+
+    assert "chunk_embeddings_hnsw_idx" in control
+    assert "chunk_embeddings_hnsw_idx" not in plan
+
+
+def test_vector_search_mode_is_explicit_in_params() -> None:
+    assert RetrievalParams().model_dump() == {
+        "candidate_depth": 100,
+        "rrf_k": 60,
+        "vector_search": "exact",
+    }
+    with pytest.raises(ValidationError):
+        RetrievalParams.model_validate({"vector_search": "hnsw"})
+    with pytest.raises(ValidationError):
+        RetrievalParams.model_validate({"hnsw_ef_search": 200})
 
 
 async def test_hybrid_is_deterministic_fusion_of_both_lists(

@@ -567,37 +567,37 @@ Runner Recall@k dla pięciu metod z dwiema miarami, przebiegi w Langfuse i rapor
 
 #### Manual
 
-- [x] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0
+- [x] 2.6 Pełny build-embeddings z pokryciem 105 474 i missing = 0 — 3b389f9
 - [x] 2.7 Polecenie search bez zmian dla TRAIN_Q000 — dee4b86
-- [ ] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie
+- [x] 2.8 Zapytanie vector dla TRAIN_Q000 sensowne i szybkie (decyzja użytkownika 2026-11-28: wyszukiwanie dokładne; złoty dokument na 1. miejscu, 444–565 ms, powyżej celu ok. 200 ms)
 
 ### Phase 3: Zamrożony zestaw pytań z przeglądem próbki
 
 #### Automated
 
-- [x] 3.1 Testy próbki, zgodności splitu z S-06 i walidacji zamrożenia przechodzą
-- [x] 3.2 eval-prepare-retrieval tworzy pliki i próbkę 40 dev
-- [x] 3.3 Pełne kontrole backendu przechodzą
+- [x] 3.1 Testy próbki, zgodności splitu z S-06 i walidacji zamrożenia przechodzą — 3b389f9
+- [x] 3.2 eval-prepare-retrieval tworzy pliki i próbkę 40 dev — 3b389f9
+- [x] 3.3 Pełne kontrole backendu przechodzą — 3b389f9
 
 #### Manual
 
-- [x] 3.4 Użytkownik przegląda 40 pozycji próbki (zastąpione: etykiety próbki dodano automatycznie)
-- [x] 3.5 eval-freeze-retrieval zapisuje retrieval-dataset.json z liczbami
+- [x] 3.4 Użytkownik przegląda 40 pozycji próbki (zastąpione: etykiety próbki dodano automatycznie) — 3b389f9
+- [x] 3.5 eval-freeze-retrieval zapisuje retrieval-dataset.json z liczbami — 3b389f9
 
 ### Phase 4: Ewaluacja, decyzja i test
 
 #### Automated
 
-- [ ] 4.1 Testy jednostkowe miar przechodzą
-- [ ] 4.2 Testy runnera i blokady --split test przechodzą
-- [ ] 4.3 Pełne kontrole backendu przechodzą
-- [ ] 4.4 Dwa przebiegi testowe z tym samym hashem dają identyczne wyniki
+- [x] 4.1 Testy jednostkowe miar przechodzą
+- [x] 4.2 Testy runnera i blokady --split test przechodzą
+- [x] 4.3 Pełne kontrole backendu przechodzą
+- [x] 4.4 Dwa przebiegi testowe z tym samym hashem dają identyczne wyniki
 
 #### Manual
 
-- [ ] 4.5 Przebieg dev widoczny w Langfuse z pięcioma eksperymentami
-- [ ] 4.6 Użytkownik zamraża próg po wynikach dev
-- [ ] 4.7 Przebieg testowy i eval-report.md przejrzane przez użytkownika
+- [x] 4.5 Przebieg dev widoczny w Langfuse z pięcioma eksperymentami (sprawdzone automatycznie przez API, bez oglądania w UI: 5 eksperymentów, po 175 pozycji, recall_chunks@8 zgodne z lokalnym zapisem)
+- [x] 4.6 Użytkownik zamraża próg po wynikach dev (decyzja użytkownika 2026-11-28: próg 0,65)
+- [x] 4.7 Przebieg testowy i eval-report.md przejrzane przez użytkownika
 
 ### Phase 5: Domyślne wyszukiwanie i spadek do BM25
 

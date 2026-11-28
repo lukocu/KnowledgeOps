@@ -35,7 +35,7 @@ class JudgeAgreementSummary(BaseModel):
     notes: str | None = None
 
 
-def write_raw_run(path: Path, run: EvalRunArtifact) -> None:
+def write_raw_run(path: Path, run: BaseModel) -> None:
     """Zapisuje kompletny, odtwarzalny zapis przebiegu do pliku JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(run.model_dump_json(indent=2) + "\n", encoding="utf-8")
