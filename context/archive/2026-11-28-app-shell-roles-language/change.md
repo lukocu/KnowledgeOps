@@ -1,10 +1,10 @@
 ---
 change_id: app-shell-roles-language
 title: App shell roles language
-status: implemented
+status: archived
 created: 2026-11-28
 updated: 2026-11-28
-archived_at: null
+archived_at: 2026-11-28T20:22:28Z
 ---
 
 ## Notes
