@@ -3,6 +3,7 @@ blokada testu, kontrole przed startem, decyzja, odtwarzalność i raport."""
 
 import asyncio
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -357,7 +358,9 @@ async def test_langfuse_gets_one_experiment_per_method(harness: _Harness) -> Non
     )
 
     sha = artifact.result.config_sha256
-    names = [f"retrieval-{method}-dev-{sha[:8]}" for method in ALL_METHODS]
+    started = datetime.fromisoformat(artifact.run.started_at)
+    suffix = f"dev-{sha[:8]}-{started.strftime('%Y%m%dT%H%M%SZ')}"
+    names = [f"retrieval-{method}-{suffix}" for method in ALL_METHODS]
     assert [call["run_name"] for call in client.experiment_calls] == names
     assert {call["name"] for call in client.experiment_calls} == {
         "retrieval/techqa-dev"
@@ -380,6 +383,30 @@ async def test_langfuse_gets_one_experiment_per_method(harness: _Harness) -> Non
     assert client.run_scores[names[1]]["recall_docs@1"] == 1.0
     assert set(artifact.run.langfuse) == set(ALL_METHODS)
     assert artifact.run.langfuse["bm25"].experiment_name == names[0]
+
+
+@pytest.mark.anyio
+async def test_results_are_saved_before_a_failing_publication(
+    harness: _Harness,
+) -> None:
+    class _Failing(_FakeLangfuseClient):
+        async def _run_experiment_async(self, **kwargs: Any) -> Any:
+            del kwargs
+            raise RuntimeError("langfuse niedostępny")
+
+    saved: list[RetrievalRunArtifact] = []
+
+    with pytest.raises(RuntimeError, match="langfuse niedostępny"):
+        await harness.run(
+            "dev",
+            use_langfuse=True,
+            langfuse_client=cast(Langfuse, _Failing()),
+            save_computed=saved.append,
+        )
+
+    assert len(saved) == 1
+    assert [method.method for method in saved[0].result.methods] == list(ALL_METHODS)
+    assert (saved[0].run.use_langfuse, saved[0].run.langfuse) == (False, {})
 
 
 @pytest.mark.anyio

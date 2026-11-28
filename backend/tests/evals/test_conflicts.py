@@ -758,3 +758,60 @@ async def test_run_conflicts_eval_with_fake_langfuse_and_report(
     assert "Ograniczenia danych syntetycznych" in md
     for marker in TECHQA_RAW_MARKERS:
         assert marker not in md
+
+
+@pytest.mark.anyio
+async def test_hybrid_run_without_embeddings_records_the_bm25_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("EMBEDDING_BASE_URL", raising=False)
+    methods: list[str] = []
+
+    async def fake_resolve(*args: Any, **kwargs: Any) -> list[str]:
+        del args, kwargs
+        return ["techqa@rev/sections-v1", "synthetic@v1/sections-v1"]
+
+    async def fake_search(*args: Any, **kwargs: Any) -> list[RetrievedChunk]:
+        del args
+        methods.append(kwargs["method"])
+        return []
+
+    monkeypatch.setattr(
+        "app.answering.nodes.resolve_active_chunk_set_ids", fake_resolve
+    )
+    monkeypatch.setattr("app.retrieval.retrieve", fake_search)
+    repro = ChunkSetReproInfo(
+        snapshot_id="techqa@rev",
+        revision="rev",
+        chunk_set_id="techqa@rev/sections-v1",
+        variant="sections-v1",
+        config_sha256="cfg1",
+        state_sha256="state-techqa",
+    )
+    settings = Settings(
+        database_url="postgresql://u:p@127.0.0.1:5433/db",
+        retrieval_method="hybrid",
+    ).model_copy(update={"embedding_base_url": None})
+
+    artifact = await run_conflicts_eval(
+        dataset=load_conflicts_dataset(DATASET_PATH),
+        settings=settings,
+        pool=cast(AsyncPool, _DummyPool()),
+        limit=1,
+        concurrency=1,
+        use_langfuse=False,
+        chat_model=ScriptedChatModel(script=Script()),
+        repro_info=repro,
+        synthetic_repro_info=repro,
+    )
+
+    assert methods and set(methods) == {"bm25"}
+    retrieval = artifact.items[0].retrieval
+    assert retrieval is not None
+    assert (retrieval.method_used, retrieval.fallback_reason) == (
+        "bm25",
+        "embeddings_unavailable",
+    )
+    report = render_conflicts_markdown_report(artifact)
+    assert "spadek do BM25: `1` z `1`" in report
+    assert "**Spadek do BM25**" in report

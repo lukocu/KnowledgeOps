@@ -316,6 +316,7 @@ async def run_retrieval_eval(
     langfuse_client: Langfuse | None = None,
     run_name: str | None = None,
     progress: Callable[[str], None] | None = None,
+    save_computed: Callable[[RetrievalRunArtifact], None] | None = None,
 ) -> RetrievalRunArtifact:
     """Przebieg wszystkich metod na splicie, z którym wczytano `dataset`."""
     selected = normalize_methods(methods)
@@ -385,8 +386,33 @@ async def run_retrieval_eval(
         methods=results,
     )
 
+    def build_artifact(
+        references: dict[str, LangfuseRunRef], *, published: bool
+    ) -> RetrievalRunArtifact:
+        return RetrievalRunArtifact(
+            result=run_result,
+            run=RetrievalRunInfo(
+                run_name=effective_run_name,
+                started_at=started_at.isoformat(),
+                finished_at=datetime.now(UTC).isoformat(),
+                use_langfuse=published,
+                langfuse=references,
+                embedding_latency=embedding_latency,
+                retrieval_latency=retrieval_latency,
+                query_vector_sha256={
+                    question_id: hashlib.sha256(
+                        json.dumps(vector).encode("utf-8")
+                    ).hexdigest()
+                    for question_id, vector in vectors.items()
+                },
+            ),
+        )
+
     references: dict[str, LangfuseRunRef] = {}
     if active_langfuse is not None:
+        # Przed publikacją: błąd Langfuse nie może zgubić policzonych wyników.
+        if save_computed is not None:
+            save_computed(build_artifact({}, published=False))
         report("Zapis eksperymentów w Langfuse")
         references = await publish_retrieval_experiments(
             active_langfuse,
@@ -394,6 +420,7 @@ async def run_retrieval_eval(
             items=items,
             results=results,
             config_sha256=config_sha256,
+            started_at=started_at,
             metadata=_experiment_metadata(run_result),
             dataset_metadata={
                 "snapshot_id": config.snapshot_id,
@@ -402,21 +429,4 @@ async def run_retrieval_eval(
             },
         )
 
-    return RetrievalRunArtifact(
-        result=run_result,
-        run=RetrievalRunInfo(
-            run_name=effective_run_name,
-            started_at=started_at.isoformat(),
-            finished_at=datetime.now(UTC).isoformat(),
-            use_langfuse=active_langfuse is not None,
-            langfuse=references,
-            embedding_latency=embedding_latency,
-            retrieval_latency=retrieval_latency,
-            query_vector_sha256={
-                question_id: hashlib.sha256(
-                    json.dumps(vector).encode("utf-8")
-                ).hexdigest()
-                for question_id, vector in vectors.items()
-            },
-        ),
-    )
+    return build_artifact(references, published=active_langfuse is not None)

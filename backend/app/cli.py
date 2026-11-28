@@ -11,6 +11,7 @@ import psycopg
 from psycopg import AsyncConnection
 
 from app.answering.model import make_chat_model, make_judge_model
+from app.answering.schemas import RetrievalInfo
 from app.auditing.demo_seed import (
     DEMO_AUDITS_PATH,
     DemoSeedReport,
@@ -29,6 +30,7 @@ from app.embeddings_index import (
     Coverage,
     build_embeddings,
     embedding_coverage,
+    missing_vector_warnings,
 )
 from app.evals.agreement import evaluate_judge_agreement
 from app.evals.conflicts import (
@@ -88,6 +90,7 @@ from app.evals.retrieval_runner import (
     read_vector_index_state,
     run_retrieval_eval,
 )
+from app.evals.retrieval_usage import count_fallbacks
 from app.evals.runner import (
     DEFAULT_LANGFUSE_DATASET_NAME,
     EvalRunArtifact,
@@ -159,12 +162,41 @@ def _print_report(report: ImportReport) -> None:
         )
 
 
+def _print_vector_warnings(settings: Settings) -> None:
+    """Kontrola pomocnicza: jej błąd nie zmienia wyniku polecenia."""
+    try:
+        with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+            warnings = missing_vector_warnings(conn, settings)
+    except psycopg.Error as error:
+        print(f"Nie sprawdzono pokrycia wektorów: {type(error).__name__}")
+        return
+    for warning in warnings:
+        print(f"OSTRZEŻENIE: {warning}")
+
+
+def _check_fallbacks(method: str, retrievals: Sequence[RetrievalInfo | None]) -> int:
+    """Kod wyjścia 1, gdy choć jeden przypadek spadł do BM25."""
+    if method == "bm25":
+        return 0
+    fallbacks = count_fallbacks(retrievals)
+    print(f"Spadki do BM25: {fallbacks} z {len(retrievals)}")
+    if not fallbacks:
+        return 0
+    print(
+        f"BŁĄD: przebieg nie opisuje metody {method}, bo embeddingi były"
+        " niedostępne. Wyniki zapisano; sprawdź Ollamę i powtórz przebieg.",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def _import_techqa(data_dir: Path | None) -> int:
     directory = data_dir if data_dir is not None else Settings().techqa_dir
     manifest = load_manifest()
     with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
         report = import_snapshot(conn, directory, manifest, ChunkerConfig())
     _print_report(report)
+    _print_vector_warnings(Settings())
     return 0
 
 
@@ -186,6 +218,7 @@ def _import_synthetic(file: Path | None) -> int:
     with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
         report = import_synthetic_snapshot(conn, path, ChunkerConfig())
     _print_synthetic_report(report)
+    _print_vector_warnings(Settings())
     return 0
 
 
@@ -601,6 +634,12 @@ def _eval_retrieval(
                 conn, embedding_config_id=config_id, chunk_set_id=chunk_set_id
             )
 
+    saved: list[Path] = []
+
+    def save_computed(computed: RetrievalRunArtifact) -> None:
+        saved.append(write_retrieval_raw_run(out_dir, computed))
+        print(f"Wyniki zapisane przed publikacją: {saved[0]}", flush=True)
+
     async def _run() -> RetrievalRunArtifact:
         async with await AsyncConnection.connect(
             settings.database_url, autocommit=True, connect_timeout=5
@@ -620,10 +659,17 @@ def _eval_retrieval(
                 methods=methods,
                 use_langfuse=use_langfuse,
                 progress=lambda message: print(message, flush=True),
+                save_computed=save_computed,
             )
 
     artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
-    _print_retrieval_run_summary(artifact, write_retrieval_raw_run(out_dir, artifact))
+    if saved:
+        # Ten sam plik, uzupełniony o odnośniki Langfuse.
+        path = saved[0]
+        write_raw_run(path, artifact)
+    else:
+        path = write_retrieval_raw_run(out_dir, artifact)
+    _print_retrieval_run_summary(artifact, path)
     return 0
 
 
@@ -756,6 +802,7 @@ def _eval_abstention(
     )
     chat_model = make_chat_model(settings)
     judge_model, judge_info = make_judge_model(settings)
+    _print_vector_warnings(settings)
 
     if not yes:
         confirmed = confirm_eval_run(
@@ -805,7 +852,9 @@ def _eval_abstention(
     )
 
     _print_eval_summary(artifact, raw_path, md_path, audit_json_path, audit_md_path)
-    return 0
+    return _check_fallbacks(
+        artifact.config.retrieval_method, [item.retrieval for item in artifact.items]
+    )
 
 
 def _print_agreement_summary(summary: JudgeAgreementSummary) -> None:
@@ -904,6 +953,7 @@ def _eval_conflicts(
         list(loaded.items[:limit]) if limit is not None else list(loaded.items)
     )
     chat_model = make_chat_model(settings)
+    _print_vector_warnings(settings)
 
     if not yes:
         confirmed = confirm_conflicts_eval_run(
@@ -943,7 +993,9 @@ def _eval_conflicts(
     md_path.write_text(render_conflicts_markdown_report(artifact), encoding="utf-8")
 
     _print_conflicts_summary(artifact, raw_path, md_path)
-    return 0
+    return _check_fallbacks(
+        artifact.config.retrieval_method, [item.retrieval for item in artifact.items]
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -8,6 +8,7 @@ wyszukiwanie wewnątrz zadania mogłoby po cichu zmniejszyć próbę.
 import asyncio
 import time
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from functools import partial
 from typing import Any
 
@@ -38,8 +39,12 @@ def retrieval_dataset_item_id(split: Split, question_id: str) -> str:
     return f"retrieval_{split}_{question_id}"
 
 
-def retrieval_experiment_name(method: str, split: Split, config_sha256: str) -> str:
-    return f"retrieval-{method}-{split}-{config_sha256[:8]}"
+def retrieval_experiment_name(
+    method: str, split: Split, config_sha256: str, started_at: datetime
+) -> str:
+    """Czas UTC rozróżnia powtórzone przebiegi tej samej konfiguracji."""
+    stamp = started_at.strftime("%Y%m%dT%H%M%SZ")
+    return f"retrieval-{method}-{split}-{config_sha256[:8]}-{stamp}"
 
 
 def build_item_evaluations(ranking: QuestionRanking) -> list[Evaluation]:
@@ -207,6 +212,7 @@ async def publish_retrieval_experiments(
     items: Sequence[RetrievalItem],
     results: Sequence[MethodResult],
     config_sha256: str,
+    started_at: datetime,
     metadata: dict[str, Any],
     dataset_metadata: dict[str, Any],
 ) -> dict[str, LangfuseRunRef]:
@@ -225,7 +231,9 @@ async def publish_retrieval_experiments(
             split=split,
             data=data,
             result=result,
-            run_name=retrieval_experiment_name(result.method, split, config_sha256),
+            run_name=retrieval_experiment_name(
+                result.method, split, config_sha256, started_at
+            ),
             metadata={
                 **metadata,
                 "method": result.method,

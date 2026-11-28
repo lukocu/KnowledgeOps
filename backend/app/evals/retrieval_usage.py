@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from typing import Any
 
+from langfuse import Evaluation
+
 from app.answering.schemas import ConfiguredRetrievalMethod, RetrievalInfo
 from app.retrieval import DEFAULT_RETRIEVAL_PARAMS
 
@@ -30,6 +32,16 @@ def count_fallbacks(retrievals: Sequence[RetrievalInfo | None]) -> int:
         1
         for info in retrievals
         if info is not None and info.fallback_reason is not None
+    )
+
+
+def fallback_evaluation(retrievals: Sequence[RetrievalInfo | None]) -> Evaluation:
+    """Ocena przebiegu w Langfuse. Metadane eksperymentu powstają przed
+    wykonaniem, więc liczba spadków może trafić tylko do ocen."""
+    return Evaluation(
+        name="retrieval_fallback_count",
+        value=count_fallbacks(retrievals),
+        comment=f"n={len(retrievals)}",
     )
 
 

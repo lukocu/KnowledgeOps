@@ -1,9 +1,13 @@
 """Metoda wyszukiwania i spadek do BM25 w zapisach ewaluacji S-06 i S-07."""
 
+import pytest
+
 from app.answering.schemas import RetrievalInfo
+from app.cli import _check_fallbacks
 from app.evals.retrieval_usage import (
     count_fallbacks,
     describe_retrieval,
+    fallback_evaluation,
     fallback_warning,
     retrieval_hash_fields,
 )
@@ -45,3 +49,20 @@ def test_report_counts_fallbacks_and_cases_without_retrieval() -> None:
 def test_report_has_no_warning_without_fallback() -> None:
     assert fallback_warning([_HYBRID, None]) == []
     assert describe_retrieval("bm25", None, [None]) == "`bm25`"
+
+
+def test_langfuse_evaluation_carries_the_fallback_count() -> None:
+    evaluation = fallback_evaluation([_HYBRID, _FELL_BACK, None])
+
+    assert (evaluation.name, evaluation.value) == ("retrieval_fallback_count", 1)
+
+
+def test_eval_exit_code_fails_only_for_a_run_with_fallbacks(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _check_fallbacks("bm25", [_FELL_BACK]) == 0
+    assert _check_fallbacks("hybrid", [_HYBRID, None]) == 0
+    assert _check_fallbacks("hybrid", [_HYBRID, _FELL_BACK]) == 1
+    output = capsys.readouterr()
+    assert "Spadki do BM25: 1 z 2" in output.out
+    assert "BŁĄD" in output.err

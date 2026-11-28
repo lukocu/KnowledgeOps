@@ -12,6 +12,7 @@ from app.embeddings_index import (
     EmbeddingBuildError,
     build_embeddings,
     embedding_coverage,
+    missing_vector_warnings,
 )
 from app.techqa.chunking import ChunkerConfig
 from app.techqa.importer import import_snapshot
@@ -273,3 +274,28 @@ def test_connection_without_autocommit_is_rejected(
     with psycopg.connect(temp_database) as transactional:
         with pytest.raises(ValueError, match="autocommit"):
             build_fake_embeddings(transactional, [CHUNK_SET_ID])
+
+
+def test_missing_vector_warnings_name_the_incomplete_set(
+    imported_conn: psycopg.Connection,
+) -> None:
+    settings = fake_settings().model_copy(
+        update={
+            "retrieval_method": "hybrid",
+            "include_synthetic": False,
+            "chunk_set_id": CHUNK_SET_ID,
+        }
+    )
+    total = _chunk_count(imported_conn)
+
+    before = missing_vector_warnings(imported_conn, settings)
+
+    assert len(before) == 1
+    assert f"Brakuje {total} z {total}" in before[0]
+    assert CHUNK_SET_ID in before[0]
+    bm25 = settings.model_copy(update={"retrieval_method": "bm25"})
+    assert missing_vector_warnings(imported_conn, bm25) == []
+
+    build_fake_embeddings(imported_conn, [CHUNK_SET_ID], FakeEmbedder())
+
+    assert missing_vector_warnings(imported_conn, settings) == []

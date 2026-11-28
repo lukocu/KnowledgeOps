@@ -350,3 +350,38 @@ def embedding_coverage(
     assert row is not None
     total, current = int(row[0]), int(row[1])
     return Coverage(total=total, current=current, missing=total - current)
+
+
+def missing_vector_warnings(conn: psycopg.Connection, settings: Settings) -> list[str]:
+    """Ostrzeżenia o aktywnych zestawach z niepełnym pokryciem wektorów.
+
+    Wyszukiwanie pomija fragmenty bez aktualnego wektora bez błędu, więc brak
+    części wektorów inaczej byłby niewidoczny. Niezaimportowany zestaw pomijamy:
+    nie ma w nim czego przeszukiwać.
+    """
+    if settings.retrieval_method == "bm25":
+        return []
+    config_id = EmbeddingConfig.from_settings(settings).config_id
+    active = [settings.effective_chunk_set_id()]
+    if settings.include_synthetic:
+        active.append(settings.effective_synthetic_chunk_set_id())
+    imported = {
+        str(row[0])
+        for row in conn.execute(
+            "SELECT id FROM chunk_sets WHERE id = ANY(%s)", (active,)
+        ).fetchall()
+    }
+    warnings: list[str] = []
+    for chunk_set_id in active:
+        if chunk_set_id not in imported:
+            continue
+        coverage = embedding_coverage(
+            conn, embedding_config_id=config_id, chunk_set_ids=[chunk_set_id]
+        )
+        if coverage.missing:
+            warnings.append(
+                f"Brakuje {coverage.missing} z {coverage.total} wektorów"
+                f" {config_id} w zestawie {chunk_set_id}. Wyszukiwanie"
+                f" {settings.retrieval_method} je pomija. Uruchom build-embeddings."
+            )
+    return warnings

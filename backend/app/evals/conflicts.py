@@ -43,6 +43,7 @@ from app.evals.metrics import (
 )
 from app.evals.retrieval_usage import (
     describe_retrieval,
+    fallback_evaluation,
     fallback_warning,
     retrieval_hash_fields,
 )
@@ -994,7 +995,10 @@ async def run_conflicts_langfuse_experiment(
         else:
             ordered = _collect_ordered()
         summary = aggregate_conflict_run(ordered)
-        return build_conflict_run_evaluations(summary)
+        return [
+            *build_conflict_run_evaluations(summary),
+            fallback_evaluation([execution.retrieval for execution in ordered]),
+        ]
 
     result = await client._run_experiment_async(
         name=dataset_name,

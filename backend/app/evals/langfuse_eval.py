@@ -16,6 +16,7 @@ from app.evals.metrics import (
     aggregate_run,
     score_item,
 )
+from app.evals.retrieval_usage import fallback_evaluation
 from app.observability import flush_traces
 
 RUN_EXPERIMENT_ASYNC_KWARGS: tuple[str, ...] = (
@@ -269,7 +270,10 @@ async def run_langfuse_experiment(
         else:
             ordered = _collect_ordered_executions()
         summary = aggregate_run(ordered)
-        return build_run_evaluations(summary)
+        return [
+            *build_run_evaluations(summary),
+            fallback_evaluation([execution.retrieval for execution in ordered]),
+        ]
 
     result = await client._run_experiment_async(
         name=dataset_name,

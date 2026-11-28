@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
 
+import psycopg
 from fastapi import FastAPI, Response, status
 from pydantic import BaseModel
 
@@ -11,6 +12,7 @@ from app.api import answers, audits, evidence
 from app.auditing.runner import AuditTaskManager
 from app.auditing.store import fail_orphaned_audits
 from app.db import PoolDep, create_pool
+from app.embeddings_index import missing_vector_warnings
 from app.settings import Settings
 
 HEALTH_QUERY_TIMEOUT_S = 2.0
@@ -22,6 +24,15 @@ logger = logging.getLogger(__name__)
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     database: Literal["ok", "unavailable"]
+
+
+def _log_vector_coverage(settings: Settings) -> None:
+    try:
+        with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+            for warning in missing_vector_warnings(conn, settings):
+                logger.warning(warning)
+    except Exception:
+        logger.warning("Nie sprawdzono pokrycia wektorów przy starcie", exc_info=True)
 
 
 @asynccontextmanager
@@ -47,9 +58,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "Nie udało się wyczyścić osieroconych audytów przy starcie",
             exc_info=True,
         )
+    # W tle: kontrola liczy cały korpus i nie może opóźniać startu.
+    coverage_check = asyncio.create_task(
+        asyncio.to_thread(_log_vector_coverage, settings)
+    )
     try:
         yield
     finally:
+        coverage_check.cancel()
         await audit_tasks.shutdown()
         await pool.close()
 

@@ -1,7 +1,7 @@
 ---
 change_id: retrieval-comparison
 title: Retrieval comparison
-status: implemented
+status: impl_reviewed
 created: 2026-11-27
 updated: 2026-11-28
 archived_at: null
@@ -21,3 +21,6 @@ archived_at: null
 - 2026-11-28, na prośbę użytkownika usunięto ramkę ostrzegawczą z początku raportu. Sekcja „Ograniczenia” mówi, że etykiety próbki dodano automatycznie.
 - 2026-11-28, Langfuse sprawdzony przez API (tylko odczyt): 10 eksperymentów (5 dev po 175 pozycji, 5 test po 413), `recall_chunks@8` każdego zgodne z lokalnym zapisem.
 - 2026-11-28, faza 5: przy limicie 5 s `hybrid` spadał do BM25 po wyładowaniu modelu. Zimny start `bge-m3` trwał ok. 14 s (jeden pomiar), a zerwane połączenie przerywało ładowanie w Ollamie. Decyzja użytkownika: dłuższy limit, `embedding_timeout_s` = 20 s. Skutek: pierwsze pytanie po przerwie może przekroczyć cel p95 < 10 s, a z `answer_deadline_s` = 25 s zostaje mało czasu na model czatu.
+- 2026-11-28, przegląd implementacji, zestaw pytań a raport: po przebiegach z `retrieval-dataset.json` usunięto część opisowych metadanych przeglądu próbki, więc hash zestawu i `decision.config_sha256` dotyczą wersji sprzed tej zmiany, a nowy przebieg `--split test` na obecnym pliku nie przejdzie bramki. Identyfikatory pytań, podział, złote dokumenty i etykiety są bez zmian. Przebiegów nie powtarzano.
+- 2026-11-28, zmiany spoza planu: (1) ewaluacje S-06 i S-07 zapisują metodę wyszukiwania i spadki do BM25, a dla metod innych niż BM25 dokładają pola do hasha (76ebd27); (2) naprawa `frontend/package-lock.json`, bo `npm ci` w CI nie przechodził (3340081); (3) backend w Compose bierze adres embeddingów z `EMBEDDING_DOCKER_BASE_URL`, żeby adres hosta z `.env` nie trafiał do kontenera.
+- 2026-11-28, poprawki po przeglądzie: ostrzeżenia o brakujących wektorach (start backendu, importy, `eval-abstention`, `eval-conflicts`); te dwie ewaluacje kończą się kodem 1, gdy choć jeden przypadek spadł do BM25, a liczba spadków trafia do Langfuse jako ocena przebiegu `retrieval_fallback_count` (metadane powstają przed wykonaniem); `eval-retrieval` zapisuje surowy wynik przed publikacją, a nazwa eksperymentu ma dodatkowo czas UTC (zmiana względem planu).
