@@ -3,12 +3,13 @@
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic_core import ErrorDetails
 
 from app.api.audits import CreateAuditRequest
 from app.auditing.rules import aggregate_note_verdict
@@ -17,6 +18,14 @@ from app.evals.dataset import DatasetError, Split
 from app.techqa.importer import Manifest, load_manifest
 
 NOTE_VERDICTS: tuple[NoteVerdict, ...] = get_args(NoteVerdict)
+
+# Struktura zestawu testowego: po tyle samo przypadków na każdą ocenę notatki.
+TEST_ITEMS_PER_NOTE_VERDICT = 6
+TEST_ITEMS_TOTAL = TEST_ITEMS_PER_NOTE_VERDICT * len(NOTE_VERDICTS)
+
+# Pytania i dokumenty pilotażu (docs/pilotaz-audytu-techqa.md); test ich nie używa.
+PILOT_QUESTION_IDS = frozenset({"TRAIN_Q000", "TRAIN_Q001", "TRAIN_Q012"})
+PILOT_DOC_IDS = frozenset({"swg21996508", "swg21675316", "swg21648497"})
 
 _FROZEN_CONFIG = ConfigDict(frozen=True, extra="forbid")
 
@@ -108,11 +117,60 @@ def _read_json(path: Path) -> Any:
         raise DatasetError(f"Nieprawidłowy JSON zestawu {path}: {exc}") from exc
 
 
+def _entry_at(entries: Any, index: int) -> tuple[Any, str | None]:
+    """Element listy z surowego JSON-a i jego `id`, jeśli da się je odczytać."""
+    entry = None
+    if isinstance(entries, list) and index < len(entries):
+        entry = entries[index]
+    entry_id = entry.get("id") if isinstance(entry, dict) else None
+    return entry, entry_id if isinstance(entry_id, str) and entry_id else None
+
+
+def _schema_problem(raw: Any, error: ErrorDetails) -> str:
+    """Opis błędu schematu dla osoby edytującej JSON: przypadek, teza i pole."""
+    location = list(error["loc"])
+    prefix: list[str] = []
+    if len(location) > 1 and location[0] == "items" and isinstance(location[1], int):
+        items = raw.get("items") if isinstance(raw, dict) else None
+        item, item_id = _entry_at(items, location[1])
+        prefix.append(item_id or f"przypadek nr {location[1] + 1} na liście items")
+        location = location[2:]
+        if len(location) > 1 and location[0] == "claims":
+            index = location[1]
+            if isinstance(index, int):
+                claims = item.get("claims") if isinstance(item, dict) else None
+                _, claim_id = _entry_at(claims, index)
+                prefix.append(f"teza {claim_id or f'nr {index + 1}'}")
+                location = location[2:]
+    if location:
+        prefix.append("pole " + ".".join(str(part) for part in location))
+
+    kind = error["type"]
+    if kind == "missing":
+        message = "brak wymaganego pola"
+    elif kind == "extra_forbidden":
+        message = "nieznane pole; usuń je albo popraw nazwę"
+    elif kind == "string_too_short":
+        message = "pole jest puste"
+    elif kind == "too_short":
+        message = "lista nie może być pusta"
+    elif kind == "literal_error":
+        value = error["input"]
+        found = "pole jest puste" if value == "" else f"niedozwolona wartość {value!r}"
+        message = f"{found}; dozwolone: {error.get('ctx', {}).get('expected')}"
+    else:
+        message = error["msg"]
+    return f"{', '.join(prefix)}: {message}" if prefix else message
+
+
 def _parse(raw: Any, path: Path) -> AuditDatasetFile:
     try:
         return AuditDatasetFile.model_validate(raw)
     except ValidationError as exc:
-        raise DatasetError(f"Nieprawidłowy schemat zestawu {path}: {exc}") from exc
+        problems = [_schema_problem(raw, error) for error in exc.errors()]
+        raise DatasetError(
+            f"Nieprawidłowy schemat zestawu {path}:\n- " + "\n- ".join(problems)
+        ) from exc
 
 
 def read_audit_dataset(path: Path) -> AuditDatasetFile:
@@ -176,6 +234,61 @@ def _claim_problems(item: AuditEvalItem) -> list[str]:
     return problems
 
 
+def _shared_between_cases(pairs: Sequence[tuple[str, str]]) -> dict[str, list[str]]:
+    """Z par `(wartość, id przypadku)`: wartości użyte w więcej niż jednym wpisie."""
+    cases: dict[str, list[str]] = {}
+    for value, item_id in pairs:
+        cases.setdefault(value, []).append(item_id)
+    return {value: ids for value, ids in sorted(cases.items()) if len(ids) > 1}
+
+
+def _test_split_problems(items: Sequence[AuditEvalItem]) -> list[str]:
+    """Uzgodniona struktura zestawu testowego (identyczne kopie sprawdza
+    `validate_audit_documents`, bo wymaga to mapy dokumentów z bazy)."""
+    problems: list[str] = []
+    if len(items) != TEST_ITEMS_TOTAL:
+        problems.append(
+            f"Zestaw testowy musi mieć dokładnie {TEST_ITEMS_TOTAL} przypadki, a ma"
+            f" {len(items)}"
+        )
+    for verdict in NOTE_VERDICTS:
+        ids = [item.id for item in items if item.expected_note_verdict == verdict]
+        if len(ids) != TEST_ITEMS_PER_NOTE_VERDICT:
+            problems.append(
+                f"Ocena notatki {verdict!r} wymaga dokładnie"
+                f" {TEST_ITEMS_PER_NOTE_VERDICT} przypadków, a ma {len(ids)}:"
+                f" {', '.join(ids) or 'brak'}"
+            )
+
+    questions: list[tuple[str, str]] = []
+    documents: list[tuple[str, str]] = []
+    for item in items:
+        question_id = item.source_question_id.strip()
+        questions.append((question_id, item.id))
+        if question_id in PILOT_QUESTION_IDS:
+            problems.append(
+                f"{item.id}: source_question_id {question_id} należy do pilotażu"
+            )
+        if any(not doc_id.strip() for doc_id in item.doc_ids):
+            problems.append(f"{item.id}: puste pole w doc_ids")
+        # Powtórzenie w obrębie jednego przypadku zgłasza osobna kontrola.
+        for doc_id in dict.fromkeys(value.strip() for value in item.doc_ids):
+            if not doc_id:
+                continue
+            documents.append((doc_id, item.id))
+            if doc_id in PILOT_DOC_IDS:
+                problems.append(f"{item.id}: dokument {doc_id} należy do pilotażu")
+    for label, pairs in (
+        ("source_question_id", questions),
+        ("dokument", documents),
+    ):
+        problems.extend(
+            f"{', '.join(ids)}: ten sam {label} {value}; każdy przypadek wymaga innego"
+            for value, ids in _shared_between_cases(pairs).items()
+        )
+    return problems
+
+
 def validate_audit_dataset(
     dataset: AuditDatasetFile, *, manifest: Manifest | None = None
 ) -> None:
@@ -207,14 +320,49 @@ def validate_audit_dataset(
                 f"{item.id}: expected_note_verdict={item.expected_note_verdict!r}, a z"
                 f" ocen tez wynika {aggregated!r}"
             )
+    if dataset.split == "test":
+        problems.extend(_test_split_problems(dataset.items))
     if problems:
         raise DatasetError("Błędy zestawu audytu:\n- " + "\n- ".join(problems))
 
 
+def _test_copy_problems(
+    dataset: AuditDatasetFile, canonical_doc_map: Mapping[str, str]
+) -> list[str]:
+    """Identyczna kopia to ten sam dokument: pod innym `doc_id` też jest zakazana."""
+    pilot = {canonical_doc_map.get(doc_id, doc_id) for doc_id in PILOT_DOC_IDS}
+    problems: list[str] = []
+    uses: dict[str, dict[str, str]] = {}  # kanoniczny -> {id przypadku: doc_id}
+    for item in dataset.items:
+        for doc_id in item.doc_ids:
+            canonical = canonical_doc_map.get(doc_id, doc_id)
+            if canonical in pilot and doc_id not in PILOT_DOC_IDS:
+                problems.append(
+                    f"{item.id}: dokument {doc_id} to identyczna kopia dokumentu"
+                    " pilotażu"
+                )
+            uses.setdefault(canonical, {}).setdefault(item.id, doc_id)
+    for cases in uses.values():
+        # Ten sam `doc_id` w dwóch przypadkach zgłasza już kontrola struktury.
+        if len(cases) > 1 and len(set(cases.values())) > 1:
+            listed = ", ".join(
+                f"{item_id} ({doc_id})" for item_id, doc_id in cases.items()
+            )
+            problems.append(f"{listed}: identyczne kopie tego samego dokumentu")
+    return problems
+
+
 def validate_audit_documents(
-    dataset: AuditDatasetFile, known_doc_ids: Collection[str]
+    dataset: AuditDatasetFile,
+    known_doc_ids: Collection[str],
+    *,
+    canonical_doc_map: Mapping[str, str] | None = None,
 ) -> None:
-    """Sprawdza, że przypisane dokumenty są w korpusie migawki zestawu."""
+    """Sprawdza, że przypisane dokumenty są w korpusie migawki zestawu.
+
+    Zestaw testowy wymaga też `canonical_doc_map` (`doc_id` -> dokument kanoniczny),
+    żeby wykryć identyczne kopie dokumentów.
+    """
     known = set(known_doc_ids)
     if not known:
         raise DatasetError(
@@ -229,6 +377,14 @@ def validate_audit_documents(
     ]
     if missing:
         raise DatasetError(f"Dokumentów nie ma w korpusie: {'; '.join(missing)}")
+    if dataset.split != "test":
+        return
+    if canonical_doc_map is None:
+        raise DatasetError(
+            "Zestaw testowy wymaga mapy dokumentów kanonicznych do wykrycia kopii"
+        )
+    if problems := _test_copy_problems(dataset, canonical_doc_map):
+        raise DatasetError("Błędy zestawu audytu:\n- " + "\n- ".join(problems))
 
 
 def _check_date(value: str) -> None:
@@ -246,6 +402,7 @@ def freeze_audit_dataset(
     *,
     approved_at: str,
     known_doc_ids: Collection[str],
+    canonical_doc_map: Mapping[str, str] | None = None,
     manifest: Manifest | None = None,
 ) -> AuditFreezeSummary:
     """Waliduje plik roboczy i zapisuje zamrożony zestaw; nigdy nie nadpisuje.
@@ -262,7 +419,7 @@ def freeze_audit_dataset(
         )
     frozen = draft.model_copy(update={"approved_at": approved_at})
     validate_audit_dataset(frozen, manifest=manifest)
-    validate_audit_documents(frozen, known_doc_ids)
+    validate_audit_documents(frozen, known_doc_ids, canonical_doc_map=canonical_doc_map)
 
     target = (
         target_path

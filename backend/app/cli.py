@@ -41,6 +41,7 @@ from app.evals.audit_dataset import (
     load_audit_dataset,
     read_audit_dataset,
 )
+from app.evals.audit_prepare import AuditPrepareReport, prepare_audit_test_candidates
 from app.evals.audit_runner import (
     AuditRunArtifact,
     AuditScope,
@@ -505,14 +506,44 @@ def _eval_freeze_audit_dataset(
     # tej migawki z manifestem pilnuje walidacja zestawu.
     snapshot_id = read_audit_dataset(input_path).snapshot_id
     with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
-        known_doc_ids, _ = fetch_document_metadata(conn, snapshot_id)
+        canonical_doc_map, _ = fetch_document_metadata(conn, snapshot_id)
     summary = freeze_audit_dataset(
         input_path,
         output_path,
         approved_at=approved_at,
-        known_doc_ids=known_doc_ids.keys(),
+        known_doc_ids=canonical_doc_map.keys(),
+        canonical_doc_map=canonical_doc_map,
     )
     _print_audit_freeze_summary(summary)
+    return 0
+
+
+def _print_audit_prepare_report(report: AuditPrepareReport) -> None:
+    print(f"Migawka: {report.snapshot_id}")
+    print(
+        f"Rekordy train.json: {report.total_records}, po deduplikacji:"
+        f" {report.deduplicated_records}"
+    )
+    print(
+        f"Pytania z odpowiedzią poza pilotażem: {report.eligible_records}, różne"
+        f" dokumenty: {report.eligible_documents}"
+    )
+    print(f"Kandydaci: {report.candidates} (seed {report.seed})")
+    for path in report.backup_paths:
+        print(f"Kopia zapasowa: {path}")
+    print(f"Instrukcja oznaczania: {report.instructions_path}")
+    print(f"Arkusz kandydatów: {report.candidates_path}")
+    print(f"Szablon do wypełnienia: {report.template_path}")
+
+
+def _eval_prepare_audit_test(out_dir: Path, data_dir: Path | None, force: bool) -> int:
+    settings = Settings()
+    directory = data_dir if data_dir is not None else settings.techqa_dir
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        report = prepare_audit_test_candidates(
+            conn, techqa_dir=directory, out_dir=out_dir, overwrite=force
+        )
+    _print_audit_prepare_report(report)
     return 0
 
 
@@ -1314,6 +1345,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
     )
+    audit_preparer = commands.add_parser(
+        "eval-prepare-audit-test",
+        help="losuje kandydatów i tworzy pusty szablon zestawu testowego audytu",
+    )
+    audit_preparer.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("../data/evals"),
+        help="katalog wyjściowy (domyślnie ../data/evals)",
+    )
+    audit_preparer.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
+    )
+    audit_preparer.add_argument(
+        "--force",
+        action="store_true",
+        help="zastępuje zmienione pliki (po zrobieniu kopii zapasowych)",
+    )
     audit_freezer = commands.add_parser(
         "eval-freeze-audit-dataset",
         help="waliduje plik roboczy i zamraża zestaw ewaluacji audytu",
@@ -1715,6 +1767,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _eval_freeze_abstention(
                 args.input_path, args.output_path, args.data_dir
             )
+        if args.command == "eval-prepare-audit-test":
+            return _eval_prepare_audit_test(args.out_dir, args.data_dir, args.force)
         if args.command == "eval-freeze-audit-dataset":
             return _eval_freeze_audit_dataset(
                 args.input_path, args.output_path, args.approved_at

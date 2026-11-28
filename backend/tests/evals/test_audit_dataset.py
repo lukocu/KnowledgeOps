@@ -258,3 +258,177 @@ def test_frozen_dev_dataset_is_valid() -> None:
         "contradiction": 3,
         "insufficient": 3,
     }
+
+
+def _test_payload() -> dict[str, Any]:
+    """24 wymyślone przypadki testowe, po 6 na każdą ocenę notatki."""
+    verdicts = ("full", "partial", "contradiction", "insufficient")
+    claim_verdicts = {
+        "full": ("supported", "supported"),
+        "partial": ("supported", "insufficient"),
+        "contradiction": ("supported", "contradicted"),
+        "insufficient": ("insufficient", "insufficient"),
+    }
+    items = []
+    for number in range(1, 25):
+        item_id = f"T{number:02d}"
+        verdict = verdicts[(number - 1) % len(verdicts)]
+        item = _payload()["items"][0] | {
+            "id": item_id,
+            "source_question_id": f"Q{number}",
+            "doc_ids": [f"doc-{number}"],
+            "expected_note_verdict": verdict,
+        }
+        item["claims"] = [
+            claim | {"id": f"{item_id}-{index}", "expected_verdict": expected}
+            for index, (claim, expected) in enumerate(
+                zip(item["claims"], claim_verdicts[verdict], strict=True)
+            )
+        ]
+        items.append(item)
+    return _payload(split="test", items=items)
+
+
+def _test_documents() -> dict[str, str]:
+    return {f"doc-{number}": f"doc-{number}" for number in range(1, 25)}
+
+
+def _problems(payload: dict[str, Any]) -> str:
+    with pytest.raises(DatasetError) as error:
+        _validate(payload)
+    return str(error.value)
+
+
+def test_valid_test_dataset_passes() -> None:
+    payload = _test_payload()
+
+    _validate(payload)
+    validate_audit_documents(
+        AuditDatasetFile.model_validate(payload),
+        _test_documents(),
+        canonical_doc_map=_test_documents(),
+    )
+
+
+@pytest.mark.parametrize("count", [23, 25])
+def test_test_dataset_requires_24_cases(count: int) -> None:
+    payload = _test_payload()
+    extra = payload["items"][0] | {
+        "id": "T25",
+        "source_question_id": "Q25",
+        "doc_ids": ["doc-25"],
+        "claims": [_claim("T25-0", "Replace the bulb")],
+    }
+    payload["items"] = [*payload["items"], extra][:count]
+
+    assert f"dokładnie 24 przypadki, a ma {count}" in _problems(payload)
+
+
+def test_test_dataset_requires_six_cases_per_note_verdict() -> None:
+    payload = _test_payload()
+    changed = payload["items"][1]  # T02: partial -> full
+    changed["expected_note_verdict"] = "full"
+    for claim in changed["claims"]:
+        claim["expected_verdict"] = "supported"
+
+    message = _problems(payload)
+
+    assert "Ocena notatki 'full' wymaga dokładnie 6 przypadków, a ma 7" in message
+    assert "T02" in message
+    assert "Ocena notatki 'partial' wymaga dokładnie 6 przypadków, a ma 5" in message
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"source_question_id": "Q1"}, "T01, T02: ten sam source_question_id Q1;"),
+        ({"source_question_id": " Q1 "}, "T01, T02: ten sam source_question_id Q1;"),
+        ({"doc_ids": ["doc-1"]}, "T01, T02: ten sam dokument doc-1;"),
+        ({"doc_ids": ["doc-2", "doc-1"]}, "T01, T02: ten sam dokument doc-1;"),
+        ({"doc_ids": [""]}, "T02: puste pole w doc_ids"),
+        *[
+            (
+                {"source_question_id": question_id},
+                f"T02: source_question_id {question_id} należy do pilotażu",
+            )
+            for question_id in ("TRAIN_Q000", "TRAIN_Q001", "TRAIN_Q012")
+        ],
+        *[
+            ({"doc_ids": [doc_id]}, f"T02: dokument {doc_id} należy do pilotażu")
+            for doc_id in ("swg21996508", "swg21675316", "swg21648497")
+        ],
+    ],
+)
+def test_test_dataset_rules_name_the_case(
+    overrides: dict[str, Any], message: str
+) -> None:
+    payload = _test_payload()
+    payload["items"][1] |= overrides
+
+    assert message in _problems(payload)
+
+
+def test_test_dataset_rules_do_not_apply_to_dev() -> None:
+    _validate(_with_item(source_question_id="TRAIN_Q000", doc_ids=["swg21996508"]))
+
+
+@pytest.mark.parametrize(
+    ("copies", "message"),
+    [
+        (
+            {"doc-2": "swg21996508"},
+            "T02: dokument doc-2 to identyczna kopia dokumentu pilotażu",
+        ),
+        (
+            {"doc-2": "doc-1"},
+            r"T01 \(doc-1\), T02 \(doc-2\): identyczne kopie",
+        ),
+    ],
+)
+def test_test_dataset_rejects_identical_copies(
+    copies: dict[str, str], message: str
+) -> None:
+    dataset = AuditDatasetFile.model_validate(_test_payload())
+
+    with pytest.raises(DatasetError, match=message):
+        validate_audit_documents(
+            dataset, _test_documents(), canonical_doc_map=_test_documents() | copies
+        )
+
+
+def test_test_freeze_requires_canonical_map(tmp_path: Path) -> None:
+    draft = _write(tmp_path / "draft.json", _test_payload())
+    target = tmp_path / "frozen.json"
+
+    with pytest.raises(DatasetError, match="mapy dokumentów"):
+        freeze_audit_dataset(
+            draft, target, approved_at="2026-01-02", known_doc_ids=_test_documents()
+        )
+
+    assert not target.exists()
+
+
+@pytest.mark.parametrize(
+    ("claim", "message"),
+    [
+        (
+            {"id": "C1-1", "excerpt": "x", "expected_verdict": "full"},
+            "C1, teza C1-1, pole expected_verdict: niedozwolona wartość 'full'",
+        ),
+        (
+            {"id": "", "excerpt": "x", "expected_verdict": "supported"},
+            "C1, teza nr 1, pole id: pole jest puste",
+        ),
+        (
+            {"id": "C1-1", "excerpt": "x"},
+            "C1, teza C1-1, pole expected_verdict: brak wymaganego pola",
+        ),
+    ],
+)
+def test_schema_error_names_case_claim_and_field(
+    tmp_path: Path, claim: dict[str, str], message: str
+) -> None:
+    draft = _write(tmp_path / "draft.json", _with_item(claims=[claim]))
+
+    with pytest.raises(DatasetError, match=message):
+        load_audit_dataset(draft, split="dev")

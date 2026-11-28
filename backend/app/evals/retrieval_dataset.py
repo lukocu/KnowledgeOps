@@ -379,7 +379,7 @@ def _validate_dataset(
     return answerable
 
 
-def _wrapped_block(text: str) -> list[str]:
+def wrapped_block(text: str) -> list[str]:
     """Blok kodu z zawiniętymi wierszami: treść TechQA nie psuje układu Markdown."""
     wrapped = [
         part
@@ -451,21 +451,21 @@ def _render_review_markdown(
     ]
     for number, (record, gold_doc_id, title, chunk_text) in enumerate(entries, 1):
         lines.extend([f"## {number}/{total}: {record.id}", "", "**Pytanie:**", ""])
-        lines.extend(_wrapped_block(record.question))
+        lines.extend(wrapped_block(record.question))
         lines.extend(["", "**Odpowiedź referencyjna:**", ""])
-        lines.extend(_wrapped_block(record.answer))
+        lines.extend(wrapped_block(record.answer))
         lines.extend(["", f"**Złoty dokument:** `{gold_doc_id}`", ""])
-        lines.extend(_wrapped_block(title))
+        lines.extend(wrapped_block(title))
         lines.extend(["", "**Fragment:**", ""])
         if chunk_text is None:
             lines.append("_Dokument nie ma fragmentów w tym zestawie._")
         else:
-            lines.extend(_wrapped_block(_fragment(chunk_text)))
+            lines.extend(wrapped_block(_fragment(chunk_text)))
         lines.append("")
     return "\n".join(lines)
 
 
-def _backup(path: Path) -> Path:
+def backup_file(path: Path) -> Path:
     """Kopiuje plik pod pierwszą wolną nazwę `<nazwa>.bak<n><rozszerzenie>`."""
     number = 1
     while True:
@@ -622,7 +622,7 @@ def prepare_retrieval_dataset(
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    backup_paths = [_backup(path) for path in existing]
+    backup_paths = [backup_file(path) for path in existing]
     review_markdown_path.write_text(review_markdown, encoding="utf-8")
     template_json_path.write_text(
         json.dumps(template_payload, indent=2, ensure_ascii=False) + "\n",

@@ -327,25 +327,25 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 2.1 Kontrole backendu przechodzą
-- [x] 2.2 Testy db filtra po dokumencie przechodzą
-- [x] 2.3 Testy runnera z atrapą modelu przechodzą
+- [x] 2.1 Kontrole backendu przechodzą — d9fc6d3
+- [x] 2.2 Testy db filtra po dokumencie przechodzą — d9fc6d3
+- [x] 2.3 Testy runnera z atrapą modelu przechodzą — d9fc6d3
 
 #### Manual
 
-- [x] 2.4 Przebieg jednego przypadku daje artefakt i ślad z przypisanym dokumentem
+- [x] 2.4 Przebieg jednego przypadku daje artefakt i ślad z przypisanym dokumentem — d9fc6d3
 
 ### Phase 3: Narzędzia zestawu testowego
 
 #### Automated
 
-- [ ] 3.1 Kontrole backendu przechodzą
-- [ ] 3.2 Testy losowania, wykluczeń i reguł zestawu testowego przechodzą
-- [ ] 3.3 Dwa przygotowania dają identyczne pliki
+- [x] 3.1 Kontrole backendu przechodzą
+- [x] 3.2 Testy losowania, wykluczeń i reguł zestawu testowego przechodzą
+- [x] 3.3 Dwa przygotowania dają identyczne pliki
 
 #### Manual
 
-- [ ] 3.4 Użytkownik potwierdził, że arkusz i szablon wystarczają
+- [x] 3.4 Użytkownik potwierdził, że arkusz i szablon wystarczają
 
 ### Phase 4: Przebiegi deweloperskie i zamrożenie progów
 
