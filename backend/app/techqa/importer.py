@@ -65,6 +65,47 @@ def load_manifest(path: Path = MANIFEST_PATH) -> Manifest:
 
 
 @dataclass(frozen=True)
+class SnapshotSubset:
+    """Podkorpus pełnej migawki, importowany pod własnym identyfikatorem.
+
+    Plik podkorpusu czyta i sprawdza `app.techqa.subset.load_subset`.
+    """
+
+    parent_snapshot_id: str
+    subset_sha256: str
+    doc_ids: frozenset[str]
+
+    @property
+    def snapshot_id(self) -> str:
+        return f"{self.parent_snapshot_id}~sub-{self.subset_sha256[:12]}"
+
+
+@dataclass(frozen=True)
+class _Target:
+    """Migawka zapisywana w bazie: pełna z manifestu albo jej podkorpus."""
+
+    manifest: Manifest
+    subset: SnapshotSubset | None = None
+
+    @property
+    def snapshot_id(self) -> str:
+        if self.subset is None:
+            return self.manifest.snapshot_id
+        return self.subset.snapshot_id
+
+    @property
+    def parent_snapshot_id(self) -> str | None:
+        return None if self.subset is None else self.subset.parent_snapshot_id
+
+    @property
+    def subset_sha256(self) -> str | None:
+        return None if self.subset is None else self.subset.subset_sha256
+
+    def chunk_set_id(self, config: ChunkerConfig) -> str:
+        return f"{self.snapshot_id}/{config.variant}"
+
+
+@dataclass(frozen=True)
 class TrainCheck:
     records: int
     references: int
@@ -182,24 +223,33 @@ def _check_train(train_path: Path, doc_ids: set[str]) -> TrainCheck:
     )
 
 
-def _build_documents(corpus: list[tuple[str, bytes]]) -> list[_Document]:
-    decoded: list[tuple[str, str, str]] = []
+def _build_documents(
+    corpus: list[tuple[str, bytes]], only: frozenset[str] | None = None
+) -> list[_Document]:
+    """Dokumenty korpusu, a z `only` tylko wskazane.
+
+    `canonical_doc_id` zawsze wynika z całego korpusu, więc podkorpus nie może
+    uznać kopii za dokument kanoniczny.
+    """
+    raw_hashes: dict[str, str] = {}
     groups: dict[str, list[str]] = defaultdict(list)
     for doc_id, raw in corpus:
+        raw_sha = hashlib.sha256(raw).hexdigest()
+        raw_hashes[doc_id] = raw_sha
+        groups[raw_sha].append(doc_id)
+    # Korpus jest posortowany po doc_id, więc ids[0] to najmniejszy doc_id grupy.
+    canonical_of = {doc_id: ids[0] for ids in groups.values() for doc_id in ids}
+
+    documents: list[_Document] = []
+    for doc_id, raw in corpus:
+        if only is not None and doc_id not in only:
+            continue
         try:
             raw_text = raw.decode("utf-8")
         except UnicodeDecodeError as exc:
             raise ImportFailure(
                 f"Plik {doc_id}.txt nie jest poprawnym UTF-8: {exc}"
             ) from exc
-        raw_sha = hashlib.sha256(raw).hexdigest()
-        decoded.append((doc_id, raw_text, raw_sha))
-        groups[raw_sha].append(doc_id)
-    # Korpus jest posortowany po doc_id, więc ids[0] to najmniejszy doc_id grupy.
-    canonical_of = {doc_id: ids[0] for ids in groups.values() for doc_id in ids}
-
-    documents: list[_Document] = []
-    for doc_id, raw_text, raw_sha in decoded:
         try:
             parsed = parse_document(raw_text)
         except ValueError as exc:
@@ -211,12 +261,34 @@ def _build_documents(corpus: list[tuple[str, bytes]]) -> list[_Document]:
                 canonical_doc_id=canonical_of[doc_id],
                 title=parsed.title,
                 raw_text=raw_text,
-                raw_sha256=raw_sha,
+                raw_sha256=raw_hashes[doc_id],
                 text=text,
                 text_sha256=_sha(text),
             )
         )
     return documents
+
+
+def _check_subset_documents(documents: list[_Document], subset: SnapshotSubset) -> None:
+    """Każdy dokument z pliku podkorpusu jest w korpusie, a kopie mają oryginał."""
+    found = {document.doc_id for document in documents}
+    if len(documents) != len(subset.doc_ids):
+        missing = sorted(subset.doc_ids - found)
+        raise ImportFailure(
+            f"Liczba dokumentów znalezionych w corpus.zip ({len(documents)}) różni"
+            f" się od liczby w pliku podkorpusu ({len(subset.doc_ids)}); brakuje np."
+            f" {', '.join(missing[:5])}"
+        )
+    orphans = sorted(
+        document.doc_id
+        for document in documents
+        if document.canonical_doc_id not in found
+    )
+    if orphans:
+        raise ImportFailure(
+            f"Podkorpus ma kopie bez dokumentu kanonicznego ({len(orphans)}), np."
+            f" {', '.join(orphans[:5])}"
+        )
 
 
 def _canonical_json(value: Any) -> str:
@@ -228,14 +300,14 @@ def _sha(text: str) -> str:
 
 
 def _insert_chunk_set(
-    conn: psycopg.Connection, manifest: Manifest, config: ChunkerConfig
+    conn: psycopg.Connection, target: _Target, config: ChunkerConfig
 ) -> None:
     conn.execute(
         "INSERT INTO chunk_sets (id, snapshot_id, variant, config, config_sha256,"
         " chunk_count, state_sha256) VALUES (%s, %s, %s, %s, %s, NULL, NULL)",
         (
-            manifest.chunk_set_id(config),
-            manifest.snapshot_id,
+            target.chunk_set_id(config),
+            target.snapshot_id,
             config.variant,
             Jsonb(asdict(config)),
             config.config_sha256(),
@@ -244,22 +316,31 @@ def _insert_chunk_set(
 
 
 def _ensure_snapshot(
-    conn: psycopg.Connection, manifest: Manifest, documents: list[_Document]
+    conn: psycopg.Connection, target: _Target, documents: list[_Document]
 ) -> None:
     """Tworzy migawkę z dokumentami albo sprawdza zgodność istniejącej.
 
     Istniejącej migawki nie zmienia: korzystają z niej inne zestawy fragmentów.
     """
-    snapshot_id = manifest.snapshot_id
+    manifest = target.manifest
+    snapshot_id = target.snapshot_id
     row = conn.execute(
-        "SELECT source, revision, manifest FROM snapshots WHERE id = %s",
+        "SELECT source, revision, manifest, parent_snapshot_id, subset_sha256"
+        " FROM snapshots WHERE id = %s",
         (snapshot_id,),
     ).fetchone()
     if row is None:
         conn.execute(
-            "INSERT INTO snapshots (id, source, revision, manifest)"
-            " VALUES (%s, %s, %s, %s)",
-            (snapshot_id, manifest.source, manifest.revision, Jsonb(manifest.files)),
+            "INSERT INTO snapshots (id, source, revision, manifest,"
+            " parent_snapshot_id, subset_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
+            (
+                snapshot_id,
+                manifest.source,
+                manifest.revision,
+                Jsonb(manifest.files),
+                target.parent_snapshot_id,
+                target.subset_sha256,
+            ),
         )
         with conn.cursor() as cursor, cursor.copy(_COPY_DOCUMENTS) as copy:
             for d in documents:
@@ -280,10 +361,16 @@ def _ensure_snapshot(
         " Niczego nie usunięto. Aby zbudować migawkę od nowa, usuń jej wiersz z"
         " tabeli snapshots (usuwa to też wszystkie jej zestawy fragmentów)."
     )
-    if tuple(row) != (manifest.source, manifest.revision, manifest.files):
+    if tuple(row) != (
+        manifest.source,
+        manifest.revision,
+        manifest.files,
+        target.parent_snapshot_id,
+        target.subset_sha256,
+    ):
         raise ImportFailure(
             f"Migawka {snapshot_id} w bazie ma inne źródło, rewizję lub hashe plików"
-            f" niż manifest.{hint}"
+            f" niż manifest albo inny opis podkorpusu.{hint}"
         )
     stored = {
         found[0]: tuple(found[1:])
@@ -310,7 +397,7 @@ def _ensure_snapshot(
 
 
 def _state_hash(
-    conn: psycopg.Connection, manifest: Manifest, config: ChunkerConfig
+    conn: psycopg.Connection, target: _Target, config: ChunkerConfig
 ) -> str:
     """SHA-256 posortowanych wierszy z bazy (bez znaczników czasu)."""
     digest = hashlib.sha256()
@@ -319,13 +406,16 @@ def _state_hash(
         digest.update(_canonical_json(value).encode("utf-8"))
         digest.update(b"\n")
 
-    feed(["manifest", asdict(manifest)])
+    feed(["manifest", asdict(target.manifest)])
+    # Tylko dla podkorpusu: hash stanu pełnej migawki się nie zmienia.
+    if target.subset is not None:
+        feed(["subset", target.parent_snapshot_id, target.subset_sha256])
     feed(["config", asdict(config)])
     with conn.cursor(name="state_hash_documents") as cursor:
         cursor.execute(
             "SELECT doc_id, canonical_doc_id, title, raw_sha256, text_sha256"
             ' FROM documents WHERE snapshot_id = %s ORDER BY doc_id COLLATE "C"',
-            (manifest.snapshot_id,),
+            (target.snapshot_id,),
         )
         for row in cursor:
             feed(["document", *row])
@@ -334,7 +424,7 @@ def _state_hash(
             "SELECT id, doc_id, ordinal, headings, start_offset, end_offset,"
             " text_sha256 FROM chunks WHERE chunk_set_id = %s"
             ' ORDER BY id COLLATE "C"',
-            (manifest.chunk_set_id(config),),
+            (target.chunk_set_id(config),),
         )
         for row in cursor:
             feed(["chunk", *row])
@@ -346,18 +436,27 @@ def import_snapshot(
     data_dir: Path,
     manifest: Manifest,
     config: ChunkerConfig,
+    subset: SnapshotSubset | None = None,
 ) -> ImportReport:
     """Weryfikuje migawkę i buduje jeden zestaw fragmentów jedną transakcją.
 
     Migawka i dokumenty powstają przy pierwszym imporcie. Później import zastępuje
-    tylko zestaw wariantu z `config`; pozostałe zestawy zostają.
+    tylko zestaw wariantu z `config`; pozostałe zestawy zostają. Z `subset` powstaje
+    osobna migawka tylko z dokumentami podkorpusu; pliki są weryfikowane w całości.
     """
+    target = _Target(manifest, subset)
+    if subset is not None and subset.parent_snapshot_id != manifest.snapshot_id:
+        raise ImportFailure(
+            f"Podkorpus dotyczy migawki {subset.parent_snapshot_id}, a manifest"
+            f" opisuje {manifest.snapshot_id}"
+        )
     timings: dict[str, float] = {}
 
     started = time.perf_counter()
     _verify_files(data_dir, manifest)
     corpus = _read_corpus(data_dir / "corpus.zip")
-    if len(corpus) != manifest.expected_documents:
+    # Dla podkorpusu liczbę dokumentów sprawdza `_check_subset_documents`.
+    if subset is None and len(corpus) != manifest.expected_documents:
         raise ImportFailure(
             f"Liczba dokumentów w corpus.zip ({len(corpus)}) różni się od"
             f" oczekiwanej ({manifest.expected_documents})"
@@ -366,9 +465,12 @@ def import_snapshot(
     timings["weryfikacja"] = time.perf_counter() - started
 
     started = time.perf_counter()
-    documents = _build_documents(corpus)
+    files = len(corpus)
+    documents = _build_documents(corpus, None if subset is None else subset.doc_ids)
     del corpus
-    chunk_set_id = manifest.chunk_set_id(config)
+    if subset is not None:
+        _check_subset_documents(documents, subset)
+    chunk_set_id = target.chunk_set_id(config)
     chunks_by_doc: dict[str, list[Chunk]] = {}
     duplicates: dict[str, list[str]] = defaultdict(list)
     for document in documents:
@@ -392,12 +494,12 @@ def import_snapshot(
         # 2.
         conn.execute("SET LOCAL work_mem = '64MB'")
         # 3. migawka i dokumenty (wspólne dla wszystkich zestawów)
-        _ensure_snapshot(conn, manifest, documents)
+        _ensure_snapshot(conn, target, documents)
         # 4. usunięcie poprzedniego stanu tylko tego zestawu
         conn.execute("DELETE FROM chunks WHERE chunk_set_id = %s", (chunk_set_id,))
         conn.execute("DELETE FROM chunk_sets WHERE id = %s", (chunk_set_id,))
         # 5.
-        _insert_chunk_set(conn, manifest, config)
+        _insert_chunk_set(conn, target, config)
         # 6.
         with conn.cursor() as cursor, cursor.copy(_COPY_CHUNKS) as copy:
             for doc_id, chunks in chunks_by_doc.items():
@@ -406,7 +508,7 @@ def import_snapshot(
                         (
                             f"{chunk_set_id}/{doc_id}/{chunk.ordinal}",
                             chunk_set_id,
-                            manifest.snapshot_id,
+                            target.snapshot_id,
                             doc_id,
                             chunk.ordinal,
                             list(chunk.headings),
@@ -419,7 +521,7 @@ def import_snapshot(
         timings["zapis"] = time.perf_counter() - started
         # 7.
         started = time.perf_counter()
-        state_sha256 = _state_hash(conn, manifest, config)
+        state_sha256 = _state_hash(conn, target, config)
         timings["hash stanu"] = time.perf_counter() - started
         # 8.
         count_row = conn.execute(
@@ -444,9 +546,9 @@ def import_snapshot(
         comparison = "różny"
 
     return ImportReport(
-        snapshot_id=manifest.snapshot_id,
+        snapshot_id=target.snapshot_id,
         chunk_set_id=chunk_set_id,
-        files=len(documents),
+        files=files,
         documents=len(documents),
         canonical_documents=len(chunks_by_doc),
         duplicate_groups=sorted(

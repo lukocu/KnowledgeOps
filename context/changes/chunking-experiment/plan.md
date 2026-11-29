@@ -653,27 +653,27 @@ Operator buduje warianty, uruchamia dev, zamraża decyzję, uruchamia test zwyci
 
 #### Automated
 
-- [x] 1.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [x] 1.2 Test przypiętego hasha `sections-v1` przechodzi
-- [x] 1.3 Test importu drugiego wariantu bez naruszenia pierwszego przechodzi (`pytest -m db`)
+- [x] 1.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest` — eb8c28b
+- [x] 1.2 Test przypiętego hasha `sections-v1` przechodzi — eb8c28b
+- [x] 1.3 Test importu drugiego wariantu bez naruszenia pierwszego przechodzi (`pytest -m db`) — eb8c28b
 
 #### Manual
 
-- [x] 1.4 `import-techqa --chunker chars-v1` na pełnej migawce w lokalnej bazie zostawia `sections-v1` z tym samym `state_sha256` co przed importem
+- [x] 1.4 `import-techqa --chunker chars-v1` na pełnej migawce w lokalnej bazie zostawia `sections-v1` z tym samym `state_sha256` co przed importem — eb8c28b
 
 ### Phase 2: Podkorpus i baza eksperymentu
 
 #### Automated
 
-- [ ] 2.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [ ] 2.2 `eval-prepare-chunking-subset` uruchomione dwa razy z tym samym ziarnem daje identyczny `subset_sha256`
-- [ ] 2.3 Test importu podkorpusu na mini-migawce przechodzi (`pytest -m db`)
-- [ ] 2.4 Test wspólnych statystyk BM25 przechodzi i jego wynik jest zapisany w `runbook.md`
+- [x] 2.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
+- [x] 2.2 `eval-prepare-chunking-subset` uruchomione dwa razy z tym samym ziarnem daje identyczny `subset_sha256`
+- [x] 2.3 Test importu podkorpusu na mini-migawce przechodzi (`pytest -m db`)
+- [x] 2.4 Test wspólnych statystyk BM25 przechodzi i jego wynik jest zapisany w `runbook.md`
 
 #### Manual
 
-- [ ] 2.5 `backend/evals/chunking/subset.json` ma około 6000 dokumentów, zawiera wszystkie złote dokumenty i liczności każdej grupy
-- [ ] 2.6 `eval-retrieval --split dev --chunk-set <podkorpus>/sections-v1` w bazie eksperymentu kończy się powodzeniem po zbudowaniu embeddingów
+- [x] 2.5 `backend/evals/chunking/subset.json` ma około 6000 dokumentów, zawiera wszystkie złote dokumenty i liczności każdej grupy
+- [x] 2.6 `eval-retrieval --split dev --chunk-set <podkorpus>/sections-v1` w bazie eksperymentu kończy się powodzeniem po zbudowaniu embeddingów
 
 ### Phase 3: Warianty z LLM
 

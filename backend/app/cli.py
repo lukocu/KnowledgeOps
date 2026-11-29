@@ -134,6 +134,7 @@ from app.evals.runner import (
     run_abstention_eval,
 )
 from app.evals.sampling import export_manual_audit, sample_for_manual_audit
+from app.evals.snapshot_scope import read_subset_scope
 from app.migrations import MIGRATIONS_DIR, apply_migrations
 from app.retrieval import DEFAULT_RETRIEVAL_PARAMS, get_chunk_set_repro_info
 from app.settings import Settings
@@ -145,6 +146,15 @@ from app.synthetic.importer import (
 from app.techqa.chunking import CHUNKER_VARIANTS, ChunkerConfig, ChunkerVariant
 from app.techqa.importer import ImportReport, import_snapshot, load_manifest
 from app.techqa.search import Method, SearchHit, search_chunks
+from app.techqa.subset import (
+    DEFAULT_SUBSET_NEIGHBORS,
+    DEFAULT_SUBSET_PATH,
+    DEFAULT_SUBSET_SEED,
+    DEFAULT_SUBSET_SIZE,
+    SubsetFile,
+    load_subset,
+    prepare_chunking_subset,
+)
 
 
 def _migrate() -> int:
@@ -158,6 +168,14 @@ def _migrate() -> int:
     else:
         print("Schemat aktualny")
     return 0
+
+
+def _settings_for_chunk_set(chunk_set: str | None) -> Settings:
+    """Ustawienia z zestawem z flagi; bez flagi działa `CHUNK_SET_ID` lub domyślny."""
+    settings = Settings()
+    if chunk_set is None:
+        return settings
+    return settings.model_copy(update={"chunk_set_id": chunk_set})
 
 
 def _print_report(report: ImportReport) -> None:
@@ -224,12 +242,17 @@ def _check_fallbacks(method: str, retrievals: Sequence[RetrievalInfo | None]) ->
     return 1
 
 
-def _import_techqa(data_dir: Path | None, chunker: ChunkerVariant) -> int:
+def _import_techqa(
+    data_dir: Path | None, chunker: ChunkerVariant, subset_path: Path | None
+) -> int:
     directory = data_dir if data_dir is not None else Settings().techqa_dir
     manifest = load_manifest()
+    subset = (
+        None if subset_path is None else load_subset(subset_path).to_snapshot_subset()
+    )
     with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
         config = ChunkerConfig(variant=chunker)
-        report = import_snapshot(conn, directory, manifest, config)
+        report = import_snapshot(conn, directory, manifest, config, subset)
     _print_report(report)
     _print_vector_warnings(Settings())
     return 0
@@ -883,6 +906,52 @@ def _eval_freeze_retrieval(
     return 0
 
 
+def _print_subset(subset: SubsetFile, path: Path) -> None:
+    counts = subset.counts
+    print(f"Zapisano podkorpus: {path}")
+    print(f"Migawka nadrzędna: {subset.parent_snapshot_id}")
+    print(f"Sąsiedzi BM25 z zestawu: {subset.parameters.neighbors_chunk_set_id}")
+    print(
+        f"Dokumenty: {len(subset.doc_ids)} (złote: {counts.gold}, sąsiedzi BM25:"
+        f" {counts.neighbors}, losowe: {counts.random}), pytania: {counts.questions}"
+    )
+    if len(subset.doc_ids) != subset.parameters.size:
+        print(
+            f"OSTRZEŻENIE: liczba dokumentów różni się od --size"
+            f" {subset.parameters.size} (złote dokumenty i sąsiedzi wchodzą zawsze)."
+        )
+    print(f"subset_sha256: {subset.subset_sha256}")
+    print(f"Migawka podkorpusu: {subset.to_snapshot_subset().snapshot_id}")
+
+
+def _eval_prepare_chunking_subset(
+    out_path: Path,
+    size: int,
+    neighbors: int,
+    seed: int,
+    data_dir: Path | None,
+    force: bool,
+) -> int:
+    settings = Settings()
+    directory = data_dir if data_dir is not None else settings.techqa_dir
+    manifest = load_manifest()
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        subset = prepare_chunking_subset(
+            conn,
+            techqa_dir=directory,
+            out_path=out_path,
+            # Sąsiedzi zawsze z punktu odniesienia na pełnej migawce.
+            chunk_set_id=manifest.chunk_set_id(ChunkerConfig()),
+            size=size,
+            neighbors=neighbors,
+            seed=seed,
+            manifest=manifest,
+            overwrite=force,
+        )
+    _print_subset(subset, out_path)
+    return 0
+
+
 _DEFAULT_EVAL_DIR = Path("../data/evals")
 _DEFAULT_RETRIEVAL_REPORT_PATH = _DEFAULT_EVAL_DIR / "retrieval-eval-report.md"
 _DEFAULT_AUDIT_REPORT_PATH = _DEFAULT_EVAL_DIR / "audit-eval-report.md"
@@ -931,8 +1000,9 @@ def _eval_retrieval(
     out_dir: Path,
     data_dir: Path | None,
     no_langfuse: bool,
+    chunk_set: str | None,
 ) -> int:
-    settings = Settings()
+    settings = _settings_for_chunk_set(chunk_set)
     use_langfuse = not no_langfuse
     ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
     directory = data_dir if data_dir is not None else settings.techqa_dir
@@ -970,10 +1040,21 @@ def _eval_retrieval(
         async with await AsyncConnection.connect(
             settings.database_url, autocommit=True, connect_timeout=5
         ) as conn:
+            repro_info = await get_chunk_set_repro_info(conn, chunk_set_id)
+            subset_scope = (
+                None
+                if repro_info.snapshot_id == loaded.metadata.snapshot_id
+                else await read_subset_scope(
+                    conn,
+                    repro_info.snapshot_id,
+                    [item.gold_doc_id for item in loaded.items],
+                )
+            )
             return await run_retrieval_eval(
                 dataset=loaded,
                 settings=settings,
-                repro_info=await get_chunk_set_repro_info(conn, chunk_set_id),
+                repro_info=repro_info,
+                subset_scope=subset_scope,
                 retrieve_fn=make_retrieve_fn(
                     conn,
                     chunk_set_id=chunk_set_id,
@@ -1115,8 +1196,9 @@ def _eval_abstention(
     report_out: Path | None,
     no_langfuse: bool,
     yes: bool,
+    chunk_set: str | None,
 ) -> int:
-    settings = Settings()
+    settings = _settings_for_chunk_set(chunk_set)
     use_langfuse = not no_langfuse
     ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
 
@@ -1347,6 +1429,51 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=CHUNKER_VARIANTS,
         default=ChunkerConfig.variant,
         help="wariant chunkera; import buduje tylko jego zestaw fragmentów",
+    )
+    importer.add_argument(
+        "--subset",
+        type=Path,
+        default=None,
+        help="plik podkorpusu; importuje go jako osobną migawkę",
+    )
+    subset_preparer = commands.add_parser(
+        "eval-prepare-chunking-subset",
+        help="wyznacza zamrożony podkorpus eksperymentu z chunkingiem",
+    )
+    subset_preparer.add_argument(
+        "--out",
+        type=Path,
+        default=DEFAULT_SUBSET_PATH,
+        help=f"docelowy plik (domyślnie {DEFAULT_SUBSET_PATH.as_posix()})",
+    )
+    subset_preparer.add_argument(
+        "--size",
+        type=int,
+        default=DEFAULT_SUBSET_SIZE,
+        help=f"docelowa liczba dokumentów (domyślnie {DEFAULT_SUBSET_SIZE})",
+    )
+    subset_preparer.add_argument(
+        "--neighbors",
+        type=int,
+        default=DEFAULT_SUBSET_NEIGHBORS,
+        help=f"dokumenty BM25 na pytanie (domyślnie {DEFAULT_SUBSET_NEIGHBORS})",
+    )
+    subset_preparer.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SUBSET_SEED,
+        help=f"ziarno losowego dopełnienia (domyślnie {DEFAULT_SUBSET_SEED})",
+    )
+    subset_preparer.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="katalog z danymi TechQA (domyślnie TECHQA_DIR)",
+    )
+    subset_preparer.add_argument(
+        "--force",
+        action="store_true",
+        help="zastępuje istniejący (zamrożony) plik podkorpusu",
     )
     synthetic = commands.add_parser(
         "import-synthetic-conflicts",
@@ -1708,6 +1835,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="zamrożony zestaw pytań",
     )
     retrieval_eval.add_argument(
+        "--chunk-set",
+        default=None,
+        help="id zestawu fragmentów (domyślnie CHUNK_SET_ID albo aktywny TechQA)",
+    )
+    retrieval_eval.add_argument(
         "--out-dir",
         type=Path,
         default=_DEFAULT_EVAL_DIR,
@@ -1812,6 +1944,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         default=Path("evals/abstention-dataset.json"),
         help="ścieżka do zamrożonego pliku etykiet JSON",
+    )
+    evaluator.add_argument(
+        "--chunk-set",
+        default=None,
+        help="id zestawu fragmentów (domyślnie CHUNK_SET_ID albo aktywny TechQA)",
     )
     evaluator.add_argument(
         "--split",
@@ -1927,7 +2064,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "migrate":
             return _migrate()
         if args.command == "import-techqa":
-            return _import_techqa(args.data_dir, args.chunker)
+            return _import_techqa(args.data_dir, args.chunker, args.subset)
+        if args.command == "eval-prepare-chunking-subset":
+            return _eval_prepare_chunking_subset(
+                args.out,
+                args.size,
+                args.neighbors,
+                args.seed,
+                args.data_dir,
+                args.force,
+            )
         if args.command == "search":
             return _search(
                 args.query,
@@ -2002,6 +2148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.out_dir,
                 args.data_dir,
                 args.no_langfuse,
+                args.chunk_set,
             )
         if args.command == "eval-freeze-retrieval-decision":
             return _eval_freeze_retrieval_decision(
@@ -2034,6 +2181,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.report_out,
                 args.no_langfuse,
                 args.yes,
+                args.chunk_set,
             )
         if args.command == "eval-judge-agreement":
             return _eval_judge_agreement(

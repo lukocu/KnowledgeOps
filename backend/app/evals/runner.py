@@ -39,6 +39,7 @@ from app.evals.metrics import (
 )
 from app.evals.prompts import prompt_versions as eval_prompt_versions
 from app.evals.retrieval_usage import retrieval_hash_fields
+from app.evals.snapshot_scope import check_snapshot_scope, read_subset_scope
 from app.observability import get_langfuse_client, make_trace_handler, run_config
 from app.retrieval import ChunkSetReproInfo, get_chunk_set_repro_info
 from app.settings import Settings
@@ -497,6 +498,26 @@ async def run_abstention_eval(
             active_repro = await get_chunk_set_repro_info(conn, chunk_set_id)
     else:
         active_repro = repro_info
+
+    if active_repro.snapshot_id != dataset.metadata.snapshot_id:
+        # Podkorpus: przed pierwszym wywołaniem LLM sprawdzamy migawkę nadrzędną
+        # i złote dokumenty całego splitu, także przy `limit`.
+        gold_doc_ids = {
+            item.canonical_doc_id
+            for item in dataset.items
+            if item.verified_label == "answerable_in_corpus"
+            and item.canonical_doc_id is not None
+        }
+        async with pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
+            scope = await read_subset_scope(
+                conn, active_repro.snapshot_id, gold_doc_ids
+            )
+        check_snapshot_scope(
+            dataset_snapshot_id=dataset.metadata.snapshot_id,
+            chunk_set_snapshot_id=active_repro.snapshot_id,
+            scope=scope,
+            gold_doc_ids=gold_doc_ids,
+        )
 
     active_chat_model = (
         chat_model if chat_model is not None else make_chat_model(settings)

@@ -8,7 +8,7 @@ przerywa przebieg: ewaluacja nie degraduje się po cichu do innej metody.
 import hashlib
 import json
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, get_args
@@ -39,6 +39,7 @@ from app.evals.retrieval_dataset import (
 from app.evals.retrieval_langfuse import publish_retrieval_experiments
 from app.evals.retrieval_metrics import KS, aggregate_rankings, score_ranking
 from app.evals.runner import ensure_langfuse_ready
+from app.evals.snapshot_scope import SubsetScope, check_snapshot_scope
 from app.retrieval import (
     DEFAULT_RETRIEVAL_PARAMS,
     ChunkSetReproInfo,
@@ -146,14 +147,18 @@ def build_retrieval_run_config(
     embedding_config: EmbeddingConfig,
     params: RetrievalParams,
     methods: Sequence[RetrievalMethod],
+    subset_scope: SubsetScope | None = None,
+    gold_doc_ids: Collection[str] = (),
 ) -> RetrievalRunConfig:
-    if dataset.snapshot_id != repro_info.snapshot_id:
-        raise DatasetError(
-            f"Zestaw pytań dotyczy migawki {dataset.snapshot_id}, a zestaw"
-            f" fragmentów migawki {repro_info.snapshot_id}"
-        )
+    check_snapshot_scope(
+        dataset_snapshot_id=dataset.snapshot_id,
+        chunk_set_snapshot_id=repro_info.snapshot_id,
+        scope=subset_scope,
+        gold_doc_ids=gold_doc_ids,
+    )
     return RetrievalRunConfig(
-        snapshot_id=dataset.snapshot_id,
+        # Przeszukiwana migawka: dla podkorpusu inna niż w zestawie pytań.
+        snapshot_id=repro_info.snapshot_id,
         train_json_sha256=dataset.train_json_sha256,
         dataset_sha256=dataset.dataset_sha256,
         chunk_set_id=repro_info.chunk_set_id,
@@ -317,6 +322,7 @@ async def run_retrieval_eval(
     run_name: str | None = None,
     progress: Callable[[str], None] | None = None,
     save_computed: Callable[[RetrievalRunArtifact], None] | None = None,
+    subset_scope: SubsetScope | None = None,
 ) -> RetrievalRunArtifact:
     """Przebieg wszystkich metod na splicie, z którym wczytano `dataset`."""
     selected = normalize_methods(methods)
@@ -335,6 +341,8 @@ async def run_retrieval_eval(
         embedding_config=EmbeddingConfig.from_settings(settings),
         params=params,
         methods=selected,
+        subset_scope=subset_scope,
+        gold_doc_ids={item.gold_doc_id for item in items},
     )
     config_sha256 = config.config_sha256()
     # Przed jakimkolwiek wyszukiwaniem na pytaniach testowych.
@@ -423,7 +431,9 @@ async def run_retrieval_eval(
             started_at=started_at,
             metadata=_experiment_metadata(run_result),
             dataset_metadata={
-                "snapshot_id": config.snapshot_id,
+                # Zbiór pytań w Langfuse jest wspólny dla pełnej migawki
+                # i podkorpusów.
+                "snapshot_id": dataset.metadata.snapshot_id,
                 "train_json_sha256": config.train_json_sha256,
                 "dataset_sha256": config.dataset_sha256,
             },
