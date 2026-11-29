@@ -41,12 +41,23 @@ from app.evals.audit_dataset import (
     load_audit_dataset,
     read_audit_dataset,
 )
+from app.evals.audit_decision import (
+    DEFAULT_AUDIT_DECISION_PATH,
+    adopt_unrecorded_test_run,
+    check_audit_test_dataset,
+    freeze_audit_thresholds,
+    load_audit_decision,
+    require_audit_decision,
+)
 from app.evals.audit_prepare import AuditPrepareReport, prepare_audit_test_candidates
+from app.evals.audit_report import render_audit_report
 from app.evals.audit_runner import (
     AuditRunArtifact,
     AuditScope,
-    assert_audit_split_allowed,
+    audit_run_evidence,
     confirm_audit_eval_run,
+    load_audit_run,
+    load_audit_test_runs,
     read_searchable_doc_ids,
     run_audit_eval,
     select_audit_items,
@@ -592,13 +603,24 @@ def _eval_audit(
     no_langfuse: bool,
     yes: bool,
 ) -> int:
+    decision_path = DEFAULT_AUDIT_DECISION_PATH
     # Przed wczytaniem ustawień i zestawu oraz przed utworzeniem modelu.
-    assert_audit_split_allowed(split)
+    if split == "test":
+        require_audit_decision(decision_path)
     settings = Settings()
     use_langfuse = not no_langfuse
     ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
     loaded = load_audit_dataset(default_audit_dataset_path(split), split=split)
     items = select_audit_items(loaded, limit)
+    if split == "test":
+        previous = load_audit_test_runs(_DEFAULT_EVAL_DIR)
+        decision = adopt_unrecorded_test_run(
+            decision_path, [audit_run_evidence(run) for run in previous]
+        )
+        # Przed pytaniem o koszt; hash konfiguracji sprawdza runner.
+        check_audit_test_dataset(
+            decision, scope=scope, dataset_sha256=loaded.dataset_sha256
+        )
     chat_model = make_chat_model(settings)
     _print_vector_warnings(settings)
 
@@ -647,12 +669,16 @@ def _eval_audit(
                 use_langfuse=use_langfuse,
                 progress=lambda message: print(message, flush=True),
                 save_fn=save,
+                decision_path=decision_path,
             )
 
     artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
     # Ten sam plik, uzupełniony o odnośnik Langfuse.
     path = write_audit_run(_DEFAULT_EVAL_DIR, artifact)
     _print_audit_run_summary(artifact, path)
+    if split == "test":
+        official = require_audit_decision(decision_path).official_test_run
+        print(f"Rozstrzygający przebieg testowy: {official or 'jeszcze brak'}")
     if "bm25_fallback" in artifact.invalid_reasons:
         print(
             "BŁĄD: przebieg jest nieważny, bo embeddingi były niedostępne. Wyniki"
@@ -666,6 +692,51 @@ def _eval_audit(
             file=sys.stderr,
         )
         return 1
+    return 0
+
+
+def _eval_freeze_audit_thresholds(
+    claim_threshold: float, note_threshold: float, dev_run: str, runs_dir: Path
+) -> int:
+    artifact = load_audit_run(runs_dir, dev_run)
+    dev_dataset = load_audit_dataset(default_audit_dataset_path("dev"), split="dev")
+    decision = freeze_audit_thresholds(
+        DEFAULT_AUDIT_DECISION_PATH,
+        claim_threshold=claim_threshold,
+        note_threshold=note_threshold,
+        evidence=audit_run_evidence(artifact),
+        dev_dataset=dev_dataset,
+    )
+    metrics = artifact.evaluation.metrics
+    print(f"Zapisano decyzję w {DEFAULT_AUDIT_DECISION_PATH}")
+    for label, agreement, threshold in (
+        ("tez", metrics.claim_agreement, decision.claim_threshold),
+        ("notatek", metrics.note_agreement, decision.note_threshold),
+    ):
+        print(
+            f"Próg zgodności {label}: {threshold} (w przebiegu dev:"
+            f" {agreement.correct}/{agreement.total})"
+        )
+    print(f"Hash konfiguracji: {decision.config_sha256}")
+    print(f"Przebieg dev: {decision.dev_run}, zamrożono: {decision.frozen_at}")
+    return 0
+
+
+def _eval_report_audit(
+    run_names: list[str], runs_dir: Path, out_path: Path, notes: list[str]
+) -> int:
+    runs = {name: load_audit_run(runs_dir, name) for name in run_names}
+    # Test obejmuje wszystkie zapisy z katalogu, także te spoza listy.
+    for run in load_audit_test_runs(runs_dir):
+        runs.setdefault(run.run_name, run)
+    report = render_audit_report(
+        list(runs.values()),
+        decision=load_audit_decision(DEFAULT_AUDIT_DECISION_PATH),
+        notes=notes,
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(report, encoding="utf-8", newline="\n")
+    print(f"Raport Markdown: {out_path}")
     return 0
 
 
@@ -763,6 +834,7 @@ def _eval_freeze_retrieval(
 
 _DEFAULT_EVAL_DIR = Path("../data/evals")
 _DEFAULT_RETRIEVAL_REPORT_PATH = _DEFAULT_EVAL_DIR / "retrieval-eval-report.md"
+_DEFAULT_AUDIT_REPORT_PATH = _DEFAULT_EVAL_DIR / "audit-eval-report.md"
 # Pierwsze zapytanie ładuje model w Ollamie i może przekroczyć limit aplikacji.
 _EVAL_EMBEDDING_TIMEOUT_S = 120.0
 
@@ -1397,7 +1469,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--split",
         choices=("dev", "test"),
         required=True,
-        help="test jest zablokowany do czasu zamrożenia progów",
+        help="test wymaga zamrożonych progów i tej samej konfiguracji",
     )
     audit_eval.add_argument(
         "--scope",
@@ -1420,6 +1492,66 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--yes",
         action="store_true",
         help="pomija bramkę potwierdzenia kosztu przed startem",
+    )
+    audit_thresholds = commands.add_parser(
+        "eval-freeze-audit-thresholds",
+        help="zapisuje progi zgodności audytu podane przez użytkownika",
+    )
+    audit_thresholds.add_argument(
+        "--claim-threshold",
+        type=float,
+        required=True,
+        help="próg zgodności tez jako ułamek od 0 do 1, ustalony przez człowieka",
+    )
+    audit_thresholds.add_argument(
+        "--note-threshold",
+        type=float,
+        required=True,
+        help="próg zgodności notatek jako ułamek od 0 do 1, ustalony przez człowieka",
+    )
+    audit_thresholds.add_argument(
+        "--dev-run",
+        required=True,
+        help="nazwa ważnego przebiegu dev assigned-docs (bez .json)",
+    )
+    audit_thresholds.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=_DEFAULT_EVAL_DIR,
+        help="katalog surowych zapisów (domyślnie ../data/evals)",
+    )
+    audit_reporter = commands.add_parser(
+        "eval-report-audit",
+        help="generuje raport Markdown z surowych zapisów ewaluacji audytu",
+    )
+    audit_reporter.add_argument(
+        "--run",
+        dest="run_names",
+        action="append",
+        required=True,
+        help=(
+            "nazwa przebiegu (bez .json); można powtórzyć. Przebiegi testowe z"
+            " katalogu dochodzą zawsze"
+        ),
+    )
+    audit_reporter.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=_DEFAULT_EVAL_DIR,
+        help="katalog surowych zapisów (domyślnie ../data/evals)",
+    )
+    audit_reporter.add_argument(
+        "--out",
+        type=Path,
+        default=_DEFAULT_AUDIT_REPORT_PATH,
+        help="docelowy plik raportu (domyślnie ../data/evals/audit-eval-report.md)",
+    )
+    audit_reporter.add_argument(
+        "--note",
+        dest="notes",
+        action="append",
+        default=[],
+        help="uwaga użytkownika do raportu (bez treści TechQA); można powtórzyć",
     )
     retrieval_preparer = commands.add_parser(
         "eval-prepare-retrieval",
@@ -1776,6 +1908,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "eval-audit":
             return _eval_audit(
                 args.split, args.scope, args.limit, args.no_langfuse, args.yes
+            )
+        if args.command == "eval-freeze-audit-thresholds":
+            return _eval_freeze_audit_thresholds(
+                args.claim_threshold,
+                args.note_threshold,
+                args.dev_run,
+                args.runs_dir,
+            )
+        if args.command == "eval-report-audit":
+            return _eval_report_audit(
+                args.run_names, args.runs_dir, args.out, args.notes
             )
         if args.command == "eval-prepare-retrieval":
             return _eval_prepare_retrieval(

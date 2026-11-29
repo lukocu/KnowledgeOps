@@ -31,13 +31,18 @@ from app.evals.audit_dataset import (
     LoadedAuditDataset,
     audit_dataset_sha256,
 )
-from app.evals.audit_runner import (
+from app.evals.audit_decision import (
+    AuditDecision,
     AuditGateError,
+    load_audit_decision,
+)
+from app.evals.audit_runner import (
     AuditPreflightError,
     AuditRunArtifact,
     AuditScope,
     build_audit_run_config,
     confirm_audit_eval_run,
+    load_audit_test_runs,
     run_audit_eval,
     write_audit_run,
 )
@@ -416,7 +421,7 @@ async def test_limit_runs_first_cases_and_marks_run_invalid(
 
 @pytest.mark.parametrize("limit", [None, 1])
 async def test_test_split_is_rejected_before_any_model_call(
-    search: FakeSearch, limit: int | None
+    search: FakeSearch, tmp_path: Path, limit: int | None
 ) -> None:
     model = FakeAuditModel()
     embedder = FakeEmbedder()
@@ -427,6 +432,7 @@ async def test_test_split_is_rejected_before_any_model_call(
             model=model,
             embedder=embedder,
             limit=limit,
+            decision_path=tmp_path / "audit-decision.json",
         )
 
     assert model.calls == []
@@ -434,14 +440,165 @@ async def test_test_split_is_rejected_before_any_model_call(
     assert search.calls == []
 
 
+def _write_decision(directory: Path, config_sha256: str | None = None) -> Path:
+    """Decyzja z wymyślonymi progami dla domyślnej konfiguracji testów."""
+    path = directory / "audit-decision.json"
+    decision = AuditDecision(
+        claim_threshold=0.5,
+        note_threshold=0.5,
+        config_sha256=config_sha256
+        or build_audit_run_config(_settings(), _repro()).config_sha256(),
+        dev_run="audit-dev-invented",
+        dev_dataset_sha256="d" * 64,
+        frozen_at="2026-11-29T10:00:00+00:00",
+    )
+    path.write_text(decision.model_dump_json(), encoding="utf-8")
+    return path
+
+
+def _official(path: Path) -> tuple[str | None, str | None]:
+    decision = load_audit_decision(path)
+    assert decision is not None
+    return decision.official_test_run, decision.test_dataset_sha256
+
+
+@pytest.mark.parametrize(
+    ("config_sha256", "scope", "message"),
+    [
+        ("0" * 64, "assigned-docs", "Hash konfiguracji"),
+        (None, "full-corpus", "full-corpus"),
+    ],
+)
+async def test_gate_rejects_test_run_before_preflight(
+    search: FakeSearch,
+    tmp_path: Path,
+    config_sha256: str | None,
+    scope: AuditScope,
+    message: str,
+) -> None:
+    path = _write_decision(tmp_path, config_sha256)
+    frozen = path.read_bytes()
+    model = FakeAuditModel()
+    embedder = FakeEmbedder()
+
+    with pytest.raises(AuditGateError, match=message):
+        await _run(
+            _dataset(_item("C1"), split="test"),
+            model=model,
+            embedder=embedder,
+            scope=scope,
+            decision_path=path,
+        )
+
+    assert model.calls == []
+    assert embedder.queries == []
+    assert search.calls == []
+    assert path.read_bytes() == frozen
+
+
+async def test_first_valid_assigned_run_is_recorded_once_and_locks_dataset(
+    search: FakeSearch, tmp_path: Path
+) -> None:
+    path = _write_decision(tmp_path)
+    dataset = _dataset(_item("C1"), _item("C2"), split="test")
+
+    # Przebieg nieważny (spadek do BM25) nie rozstrzyga.
+    invalid = await _run(
+        dataset,
+        embedder=FakeEmbedder(broken=True),
+        decision_path=path,
+        run_name="invalid-run",
+    )
+    assert not invalid.valid
+    assert _official(path) == (None, None)
+
+    await _run(dataset, decision_path=path, run_name="first-run")
+    assert _official(path) == ("first-run", dataset.dataset_sha256)
+    recorded = path.read_bytes()
+
+    await _run(dataset, decision_path=path, run_name="second-run")
+    await _run(dataset, decision_path=path, scope="full-corpus")
+    assert path.read_bytes() == recorded
+
+    model = FakeAuditModel()
+    with pytest.raises(AuditGateError, match="zmienił się"):
+        await _run(
+            _dataset(_item("C1"), _item("C3"), split="test"),
+            model=model,
+            decision_path=path,
+        )
+    assert model.calls == []
+    assert path.read_bytes() == recorded
+
+
+async def test_publication_failure_after_all_cases_keeps_official_run(
+    search: FakeSearch, tmp_path: Path
+) -> None:
+    class _FailingAfterTasks(_FakeLangfuseClient):
+        async def _run_experiment_async(self, **kwargs: Any) -> Any:
+            await super()._run_experiment_async(**kwargs)
+            raise RuntimeError("publikacja nieudana")
+
+    path = _write_decision(tmp_path)
+    dataset = _dataset(_item("C1"), split="test")
+
+    with pytest.raises(RuntimeError, match="publikacja nieudana"):
+        await _run(
+            dataset,
+            use_langfuse=True,
+            langfuse_client=cast(Langfuse, _FailingAfterTasks()),
+            decision_path=path,
+            run_name="published-late",
+        )
+
+    assert _official(path) == ("published-late", dataset.dataset_sha256)
+
+
+async def test_dev_run_does_not_touch_decision(
+    search: FakeSearch, tmp_path: Path
+) -> None:
+    path = _write_decision(tmp_path, "0" * 64)
+    frozen = path.read_bytes()
+
+    artifact = await _run(_dataset(_item("C1")), decision_path=path)
+
+    assert artifact.valid
+    assert path.read_bytes() == frozen
+
+
+async def test_test_run_files_are_loaded_without_preparation_files(
+    search: FakeSearch, tmp_path: Path
+) -> None:
+    artifact = await _run(_dataset(_item("C1")))
+    names = [
+        "audit-test-assigned-docs-20260101T000000Z",
+        "audit-test-full-corpus-20260101T000100Z",
+    ]
+    for name in names:
+        write_audit_run(
+            tmp_path,
+            artifact.model_copy(update={"run_name": name, "split": "test"}),
+        )
+    write_audit_run(tmp_path, artifact)
+    for other in ("audit-test-template.json", "audit-test-draft.json"):
+        (tmp_path / other).write_text("not a run", encoding="utf-8")
+
+    assert [run.run_name for run in load_audit_test_runs(tmp_path)] == names
+
+
 def test_cli_rejects_test_split_before_settings_and_model(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     def forbidden(*_: Any, **__: Any) -> Any:
         raise AssertionError("przebieg testowy nie może dojść do tego miejsca")
 
     for name in ("Settings", "load_audit_dataset", "make_chat_model"):
         monkeypatch.setattr(cli, name, forbidden)
+    monkeypatch.setattr(
+        cli, "DEFAULT_AUDIT_DECISION_PATH", tmp_path / "audit-decision.json"
+    )
 
     code = cli.main(
         ["eval-audit", "--split", "test", "--scope", "assigned-docs", "--yes"]

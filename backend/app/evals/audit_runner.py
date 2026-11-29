@@ -1,9 +1,10 @@
 """Runner ewaluacji audytu: prawdziwy graf audytu, przypadek po przypadku.
 
-Kolejność: blokada splitu testowego, konfiguracja i jej hash, kontrole przed startem
-(dokumenty, model czatu, embeddingi), wykonanie po jednym przypadku. Zapis przebiegu
-powstaje po każdym przypadku, zanim jego wynik trafi do eksperymentu Langfuse.
-Zapis zawiera cytaty z dokumentów, więc należy tylko do `data/evals/`.
+Kolejność: blokada splitu testowego (progi i zestaw), konfiguracja i jej hash (dla
+testu zgodny z decyzją), kontrole przed startem (dokumenty, model czatu, embeddingi),
+wykonanie po jednym przypadku. Zapis przebiegu powstaje po każdym przypadku, zanim
+jego wynik trafi do eksperymentu Langfuse. Zapis zawiera cytaty z dokumentów, więc
+należy tylko do `data/evals/`.
 """
 
 import asyncio
@@ -14,14 +15,14 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 from urllib.parse import urlsplit
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from langfuse import Langfuse
 from psycopg import AsyncConnection
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.answering.schemas import ConfiguredRetrievalMethod, RetrievalInfo
 from app.auditing.graph import (
@@ -34,6 +35,15 @@ from app.auditing.prompts import prompt_versions
 from app.auditing.schemas import CaseContext, NoteVerdict
 from app.embeddings import EmbeddingConfig
 from app.evals.audit_dataset import AuditEvalItem, LoadedAuditDataset
+from app.evals.audit_decision import (
+    DEFAULT_AUDIT_DECISION_PATH,
+    AuditRunEvidence,
+    check_audit_test_config,
+    check_audit_test_dataset,
+    record_official_test_run,
+    require_audit_decision,
+)
+from app.evals.audit_decision import AuditScope as AuditScope
 from app.evals.audit_langfuse import (
     AuditLangfuseRef,
     AuditRunSummary,
@@ -61,7 +71,6 @@ from app.retrieval import (
 )
 from app.settings import Settings
 
-AuditScope = Literal["assigned-docs", "full-corpus"]
 InvalidReason = Literal["limit", "bm25_fallback", "incomplete"]
 
 _DEFAULT_PROVIDER_HOST = "api.openai.com"
@@ -80,10 +89,6 @@ WHERE d.snapshot_id = %(snapshot_id)s AND d.doc_id = ANY(%(doc_ids)s)
       WHERE c.chunk_set_id = %(chunk_set_id)s AND c.doc_id = d.canonical_doc_id
   )
 """
-
-
-class AuditGateError(RuntimeError):
-    """Przebieg testowy bez zamrożonych progów."""
 
 
 class AuditPreflightError(RuntimeError):
@@ -190,15 +195,6 @@ class AuditRunArtifact(BaseModel):
     valid: bool
     invalid_reasons: list[InvalidReason]
     langfuse: AuditLangfuseRef | None = None
-
-
-def assert_audit_split_allowed(split: Split) -> None:
-    """Split testowy jest zablokowany: nie ma jeszcze decyzji o progach."""
-    if split != "dev":
-        raise AuditGateError(
-            "Przebieg testowy wymaga zamrożonych progów, a decyzji o progach jeszcze"
-            " nie ma. Dostępny jest tylko --split dev."
-        )
 
 
 def chat_provider_host(settings: Settings) -> str:
@@ -472,6 +468,51 @@ def write_audit_run(out_dir: Path, artifact: AuditRunArtifact) -> Path:
     return path
 
 
+def load_audit_run(runs_dir: Path, run_name: str) -> AuditRunArtifact:
+    """Wczytuje zapis przebiegu; nazwa pliku musi odpowiadać nazwie przebiegu."""
+    path = runs_dir / f"{run_name}.json"
+    if not path.is_file():
+        raise DatasetError(f"Brak zapisu przebiegu {path}")
+    try:
+        artifact = AuditRunArtifact.model_validate_json(
+            path.read_text(encoding="utf-8")
+        )
+    except (ValidationError, UnicodeDecodeError) as exc:
+        raise DatasetError(f"Nieprawidłowy zapis przebiegu {path}: {exc}") from exc
+    if artifact.run_name != run_name:
+        raise DatasetError(
+            f"Plik {path} opisuje przebieg {artifact.run_name}, a nie {run_name}"
+        )
+    return artifact
+
+
+def load_audit_test_runs(runs_dir: Path) -> list[AuditRunArtifact]:
+    """Wszystkie zapisy przebiegów testowych z katalogu, także nieważne.
+
+    Wzorzec nazw obejmuje zakres, więc pomija pliki przygotowania zestawu testowego
+    (`audit-test-template.json` i pokrewne). Uszkodzony zapis zatrzymuje odczyt,
+    zamiast po cichu zniknąć.
+    """
+    names = sorted(
+        path.stem
+        for scope in get_args(AuditScope)
+        for path in runs_dir.glob(f"audit-test-{scope}-*.json")
+    )
+    return [load_audit_run(runs_dir, name) for name in names]
+
+
+def audit_run_evidence(artifact: AuditRunArtifact) -> AuditRunEvidence:
+    return AuditRunEvidence(
+        run_name=artifact.run_name,
+        split=artifact.split,
+        scope=artifact.scope,
+        valid=artifact.valid,
+        config_sha256=artifact.config_sha256,
+        dataset_sha256=artifact.dataset_sha256,
+        started_at=artifact.started_at,
+    )
+
+
 def select_audit_items(
     dataset: LoadedAuditDataset, limit: int | None
 ) -> list[AuditEvalItem]:
@@ -569,12 +610,19 @@ async def run_audit_eval(
     run_name: str | None = None,
     progress: Callable[[str], None] | None = None,
     save_fn: Callable[[AuditRunArtifact], None] | None = None,
+    decision_path: Path = DEFAULT_AUDIT_DECISION_PATH,
 ) -> AuditRunArtifact:
     """Przebieg audytów po jednym. `searchable_docs` daje `read_searchable_doc_ids`
-    i jest potrzebne tylko w zakresie `assigned-docs`."""
+    i jest potrzebne tylko w zakresie `assigned-docs`. `decision_path` dotyczy tylko
+    splitu testowego: pierwszy ważny przebieg `assigned-docs` zostaje tam zapisany."""
     split = dataset.dataset.split
     # Przed jakimkolwiek wywołaniem modelu.
-    assert_audit_split_allowed(split)
+    decision = None
+    if split == "test":
+        decision = require_audit_decision(decision_path)
+        check_audit_test_dataset(
+            decision, scope=scope, dataset_sha256=dataset.dataset_sha256
+        )
     items = select_audit_items(dataset, limit)
     active_langfuse = ensure_langfuse_ready(
         settings, use_langfuse=use_langfuse, langfuse_client=langfuse_client
@@ -598,6 +646,9 @@ async def run_audit_eval(
             )
 
     config = build_audit_run_config(settings, repro_info)
+    if decision is not None:
+        # Także przed kontrolą wstępną modelu i embeddingów.
+        check_audit_test_config(decision, config.config_sha256())
     await run_audit_preflight(
         chat_model=chat_model, embed_query_fn=embed_query_fn, settings=settings
     )
@@ -661,47 +712,62 @@ async def run_audit_eval(
             save_fn(build_artifact())
         return record
 
-    if active_langfuse is None:
-        for item in items:
-            await execute(item)
-        return build_artifact()
-
-    async def execute_for_langfuse(item: AuditEvalItem) -> AuditTaskResult:
-        record = await execute(item)
-        return AuditTaskResult(
-            execution=record.execution,
-            fallback_calls=record.fallback_calls,
-            output=record.model_dump(mode="json"),
-        )
-
-    def summarize() -> AuditRunSummary:
+    def record_if_official() -> None:
+        if split != "test" or scope != "assigned-docs" or len(records) != len(items):
+            return
         artifact = build_artifact()
-        return AuditRunSummary(
-            metrics=artifact.evaluation.metrics,
-            fallback_count=artifact.fallback_count,
-            valid=artifact.valid,
+        if artifact.valid:
+            record_official_test_run(decision_path, audit_run_evidence(artifact))
+
+    async def publish(client: Langfuse) -> AuditLangfuseRef:
+        async def execute_for_langfuse(item: AuditEvalItem) -> AuditTaskResult:
+            record = await execute(item)
+            return AuditTaskResult(
+                execution=record.execution,
+                fallback_calls=record.fallback_calls,
+                output=record.model_dump(mode="json"),
+            )
+
+        def summarize() -> AuditRunSummary:
+            artifact = build_artifact()
+            return AuditRunSummary(
+                metrics=artifact.evaluation.metrics,
+                fallback_count=artifact.fallback_count,
+                valid=artifact.valid,
+            )
+
+        return await run_audit_langfuse_experiment(
+            client=client,
+            split=split,
+            run_name=effective_run_name,
+            items=items,
+            execute_fn=execute_for_langfuse,
+            summary_fn=summarize,
+            metadata={
+                "split": split,
+                "scope": scope,
+                "limit": limit,
+                "config_sha256": config.config_sha256(),
+                "dataset_sha256": dataset.dataset_sha256,
+                "git_commit": git_commit,
+                **config.model_dump(mode="json"),
+            },
+            dataset_metadata={
+                "snapshot_id": dataset.dataset.snapshot_id,
+                "dataset_sha256": dataset.dataset_sha256,
+                "label_origin": dataset.dataset.label_origin,
+            },
         )
 
-    reference = await run_audit_langfuse_experiment(
-        client=active_langfuse,
-        split=split,
-        run_name=effective_run_name,
-        items=items,
-        execute_fn=execute_for_langfuse,
-        summary_fn=summarize,
-        metadata={
-            "split": split,
-            "scope": scope,
-            "limit": limit,
-            "config_sha256": config.config_sha256(),
-            "dataset_sha256": dataset.dataset_sha256,
-            "git_commit": git_commit,
-            **config.model_dump(mode="json"),
-        },
-        dataset_metadata={
-            "snapshot_id": dataset.dataset.snapshot_id,
-            "dataset_sha256": dataset.dataset_sha256,
-            "label_origin": dataset.dataset.label_origin,
-        },
-    )
+    reference: AuditLangfuseRef | None = None
+    try:
+        if active_langfuse is None:
+            for item in items:
+                await execute(item)
+        else:
+            reference = await publish(active_langfuse)
+    finally:
+        # Poza zadaniem eksperymentu, bo SDK połyka jego błędy. Błąd publikacji po
+        # wykonaniu wszystkich audytów nie odbiera przebiegowi pierwszeństwa.
+        record_if_official()
     return build_artifact(reference)

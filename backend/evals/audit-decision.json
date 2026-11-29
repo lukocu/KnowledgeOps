@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "claim_threshold": 0.85,
+  "note_threshold": 0.9,
+  "config_sha256": "489cd1d2df0f5820cab66965b33df6b73ae7be808ee3c60a87db27f5c6fdd6e5",
+  "dev_run": "audit-dev-assigned-docs-20261129T000029Z",
+  "dev_dataset_sha256": "09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312",
+  "frozen_at": "2026-11-29T11:52:43.821858+00:00",
+  "official_test_run": null,
+  "test_dataset_sha256": null
+}

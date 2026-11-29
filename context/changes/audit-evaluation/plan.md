@@ -339,25 +339,25 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 3.1 Kontrole backendu przechodzą
-- [x] 3.2 Testy losowania, wykluczeń i reguł zestawu testowego przechodzą
-- [x] 3.3 Dwa przygotowania dają identyczne pliki
+- [x] 3.1 Kontrole backendu przechodzą — 4cb88a5
+- [x] 3.2 Testy losowania, wykluczeń i reguł zestawu testowego przechodzą — 4cb88a5
+- [x] 3.3 Dwa przygotowania dają identyczne pliki — 4cb88a5
 
 #### Manual
 
-- [x] 3.4 Użytkownik potwierdził, że arkusz i szablon wystarczają
+- [x] 3.4 Użytkownik potwierdził, że arkusz i szablon wystarczają — 4cb88a5
 
 ### Phase 4: Przebiegi deweloperskie i zamrożenie progów
 
 #### Automated
 
-- [ ] 4.1 Kontrole backendu przechodzą
-- [ ] 4.2 Testy decyzji o progach przechodzą
-- [ ] 4.3 Ważne przebiegi dev w obu zakresach i raport są gotowe
+- [x] 4.1 Kontrole backendu przechodzą
+- [x] 4.2 Testy decyzji o progach przechodzą
+- [x] 4.3 Ważne przebiegi dev w obu zakresach i raport są gotowe
 
 #### Manual
 
-- [ ] 4.4 Użytkownik wybrał i zamroził oba progi
+- [x] 4.4 Użytkownik wybrał i zamroził oba progi
 
 ### Phase 5: Test niezależny i raport końcowy
 
