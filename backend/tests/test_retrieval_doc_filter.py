@@ -28,12 +28,13 @@ ALL_METHODS: list[RetrievalMethod] = ["bm25", "vector", "hybrid", "fts_and", "ft
 OTHER_DOC_ID = "multiline_title"
 QUERY = "restart server"
 
-# SHA-256 tekstów zapytań sprzed dodania filtra: aplikacja ma wysyłać te same.
+# SHA-256 tekstów zapytań bez filtra: dodanie filtra nie zmienia zapytań aplikacji.
+# BM25 i wektory zmieniły się w S-12 (migracja 0009: search_text, search_sha256).
 UNFILTERED_SQL_SHA256 = {
-    "_BM25_SQL": "8b393ce7e8df4baff9b97c36266f2e28a9d59582aa55b141222b46b2b22200c5",
+    "_BM25_SQL": "5ee10e487b127cdc67994ff30a5d35968a596580bc1de801a6b86480d6b88a2a",
     "_FTS_AND_SQL": "b45dcaaa5d65292cc841cc360043317d0a08fa65ceea9f253a17401b67e49ec9",
     "_FTS_OR_SQL": "8cfde27fe180b14550dd91bd8c5c43db3f47a9921535d206b2561a1d93b46d1b",
-    "_VECTOR_SQL": "588b94acc0f597813fcafd747737fc3614c5f87a6b54e54e75a847cffea7b7b0",
+    "_VECTOR_SQL": "e948558a41fc7065c3327f5e238cf061d3ffe22953a48211c05271a871d941d9",
 }
 
 

@@ -14,7 +14,13 @@ from typing import Any, Literal
 import psycopg
 from psycopg.types.json import Jsonb
 
-from app.techqa.chunking import Chunk, ChunkerConfig, chunk_document
+from app.techqa.chunking import (
+    Chunk,
+    ChunkBuilder,
+    ChunkerConfig,
+    SourceDocument,
+    chunk_document,
+)
 from app.techqa.normalize import normalize_body
 from app.techqa.parse import parse_document
 
@@ -29,7 +35,8 @@ _COPY_DOCUMENTS = (
 )
 _COPY_CHUNKS = (
     "COPY chunks (id, chunk_set_id, snapshot_id, doc_id, ordinal, headings,"
-    " start_offset, end_offset, text, text_sha256) FROM STDIN"
+    " start_offset, end_offset, text, text_sha256, context, search_sha256)"
+    " FROM STDIN"
 )
 
 Comparison = Literal["pierwszy import", "identyczny", "różny"]
@@ -140,6 +147,20 @@ class _Document:
     raw_sha256: str
     text: str
     text_sha256: str
+
+
+@dataclass(frozen=True)
+class PreparedImport:
+    """Zweryfikowane dokumenty i fragmenty gotowe do zapisu przez `write_import`."""
+
+    target: _Target
+    config: ChunkerConfig
+    files: int
+    documents: list[_Document]
+    chunks_by_doc: dict[str, list[Chunk]]
+    duplicates: dict[str, list[str]]
+    train: TrainCheck
+    timings: dict[str, float]
 
 
 def _sha256_file(path: Path) -> str:
@@ -309,7 +330,7 @@ def _insert_chunk_set(
             target.chunk_set_id(config),
             target.snapshot_id,
             config.variant,
-            Jsonb(asdict(config)),
+            Jsonb(config.to_dict()),
             config.config_sha256(),
         ),
     )
@@ -410,7 +431,7 @@ def _state_hash(
     # Tylko dla podkorpusu: hash stanu pełnej migawki się nie zmienia.
     if target.subset is not None:
         feed(["subset", target.parent_snapshot_id, target.subset_sha256])
-    feed(["config", asdict(config)])
+    feed(["config", config.to_dict()])
     with conn.cursor(name="state_hash_documents") as cursor:
         cursor.execute(
             "SELECT doc_id, canonical_doc_id, title, raw_sha256, text_sha256"
@@ -422,28 +443,36 @@ def _state_hash(
     with conn.cursor(name="state_hash_chunks") as cursor:
         cursor.execute(
             "SELECT id, doc_id, ordinal, headings, start_offset, end_offset,"
-            " text_sha256 FROM chunks WHERE chunk_set_id = %s"
+            " text_sha256, search_sha256 FROM chunks WHERE chunk_set_id = %s"
             ' ORDER BY id COLLATE "C"',
             (target.chunk_set_id(config),),
         )
-        for row in cursor:
-            feed(["chunk", *row])
+        for *chunk_values, search_sha256 in cursor:
+            # `search_sha256` wchodzi tylko, gdy różni się od `text_sha256`, więc
+            # hash stanu zestawów bez kontekstu zostaje bez zmian.
+            if search_sha256 != chunk_values[-1]:
+                chunk_values.append(search_sha256)
+            feed(["chunk", *chunk_values])
     return digest.hexdigest()
 
 
-def import_snapshot(
-    conn: psycopg.Connection,
+def prepare_import(
     data_dir: Path,
     manifest: Manifest,
     config: ChunkerConfig,
     subset: SnapshotSubset | None = None,
-) -> ImportReport:
-    """Weryfikuje migawkę i buduje jeden zestaw fragmentów jedną transakcją.
+    build_chunks: ChunkBuilder | None = None,
+) -> PreparedImport:
+    """Weryfikuje pliki i dzieli dokumenty na fragmenty; nie używa bazy.
 
-    Migawka i dokumenty powstają przy pierwszym imporcie. Później import zastępuje
-    tylko zestaw wariantu z `config`; pozostałe zestawy zostają. Z `subset` powstaje
-    osobna migawka tylko z dokumentami podkorpusu; pliki są weryfikowane w całości.
+    Z `subset` powstaje osobna migawka tylko z dokumentami podkorpusu; pliki są
+    weryfikowane w całości. Warianty z LLM wymagają `build_chunks`. Wywołania modelu
+    dzieją się tutaj, więc długa budowa nie trzyma transakcji ani połączenia.
     """
+    if config.uses_llm and build_chunks is None:
+        raise ImportFailure(
+            f"Wariant {config.variant} wymaga budowy z modelem (build_chunks)"
+        )
     target = _Target(manifest, subset)
     if subset is not None and subset.parent_snapshot_id != manifest.snapshot_id:
         raise ImportFailure(
@@ -470,16 +499,51 @@ def import_snapshot(
     del corpus
     if subset is not None:
         _check_subset_documents(documents, subset)
-    chunk_set_id = target.chunk_set_id(config)
-    chunks_by_doc: dict[str, list[Chunk]] = {}
+    canonical: list[_Document] = []
     duplicates: dict[str, list[str]] = defaultdict(list)
     for document in documents:
         if document.doc_id == document.canonical_doc_id:
-            chunks_by_doc[document.doc_id] = chunk_document(document.text, config)
+            canonical.append(document)
         else:
             duplicates[document.canonical_doc_id].append(document.doc_id)
-    per_document = [len(chunks) for chunks in chunks_by_doc.values()]
+    if build_chunks is not None and config.uses_llm:
+        built = build_chunks(
+            [SourceDocument(d.doc_id, d.title, d.text) for d in canonical], config
+        )
+        if built.keys() != {d.doc_id for d in canonical}:
+            raise ImportFailure(
+                "Budowa fragmentów nie zwróciła wyniku dla każdego dokumentu"
+            )
+        chunks_by_doc = {d.doc_id: built[d.doc_id] for d in canonical}
+    else:
+        chunks_by_doc = {d.doc_id: chunk_document(d.text, config) for d in canonical}
     timings["normalizacja i chunking"] = time.perf_counter() - started
+
+    return PreparedImport(
+        target=target,
+        config=config,
+        files=files,
+        documents=documents,
+        chunks_by_doc=chunks_by_doc,
+        duplicates=dict(duplicates),
+        train=train,
+        timings=timings,
+    )
+
+
+def write_import(conn: psycopg.Connection, prepared: PreparedImport) -> ImportReport:
+    """Zapisuje przygotowany zestaw fragmentów jedną transakcją.
+
+    Migawka i dokumenty powstają przy pierwszym imporcie. Później import zastępuje
+    tylko zestaw wariantu z konfiguracji; pozostałe zestawy zostają.
+    """
+    target = prepared.target
+    config = prepared.config
+    documents = prepared.documents
+    chunks_by_doc = prepared.chunks_by_doc
+    timings = dict(prepared.timings)
+    chunk_set_id = target.chunk_set_id(config)
+    per_document = [len(chunks) for chunks in chunks_by_doc.values()]
 
     started = time.perf_counter()
     with conn.transaction():
@@ -516,6 +580,8 @@ def import_snapshot(
                             chunk.end,
                             chunk.text,
                             _sha(chunk.text),
+                            chunk.context,
+                            _sha(chunk.search_text),
                         )
                     )
         timings["zapis"] = time.perf_counter() - started
@@ -548,11 +614,12 @@ def import_snapshot(
     return ImportReport(
         snapshot_id=target.snapshot_id,
         chunk_set_id=chunk_set_id,
-        files=files,
+        files=prepared.files,
         documents=len(documents),
         canonical_documents=len(chunks_by_doc),
         duplicate_groups=sorted(
-            (canonical, sorted(copies)) for canonical, copies in duplicates.items()
+            (canonical, sorted(copies))
+            for canonical, copies in prepared.duplicates.items()
         ),
         chunks=chunk_count,
         chunks_median_per_document=float(statistics.median(per_document))
@@ -562,8 +629,22 @@ def import_snapshot(
         documents_without_chunks=sorted(
             doc_id for doc_id, chunks in chunks_by_doc.items() if not chunks
         ),
-        train=train,
+        train=prepared.train,
         timings=timings,
         state_sha256=state_sha256,
         comparison=comparison,
     )
+
+
+def import_snapshot(
+    conn: psycopg.Connection,
+    data_dir: Path,
+    manifest: Manifest,
+    config: ChunkerConfig,
+    subset: SnapshotSubset | None = None,
+    build_chunks: ChunkBuilder | None = None,
+) -> ImportReport:
+    """Weryfikuje migawkę i buduje jeden zestaw fragmentów: `prepare_import`,
+    a potem `write_import`."""
+    prepared = prepare_import(data_dir, manifest, config, subset, build_chunks)
+    return write_import(conn, prepared)

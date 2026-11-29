@@ -11,8 +11,10 @@ SNIPPET_CHARS = 200
 
 Method = Literal["bm25", "fts"]
 
+# Dopasowanie idzie po `search_text` (przy wariancie z kontekstem LLM to kontekst
+# i tekst), także w kolumnie `tsv`; wyniki zwracają sam `text`.
 # Kanoniczny warunek i kolejność BM25; współdzielone z `app.retrieval` (wariant async).
-BM25_WHERE = "chunk_set_id = ANY(%(chunk_set_ids)s) AND text ||| %(query)s"
+BM25_WHERE = "chunk_set_id = ANY(%(chunk_set_ids)s) AND search_text ||| %(query)s"
 BM25_ORDER_BY = 'pdb.score(id) DESC, id COLLATE "C"'
 
 _BM25_SQL = f"""

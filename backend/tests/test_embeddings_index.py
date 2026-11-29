@@ -46,7 +46,7 @@ def _chunk_count(conn: psycopg.Connection) -> int:
 def _distinct_texts(conn: psycopg.Connection) -> int:
     return _scalar(
         conn,
-        "SELECT count(DISTINCT text_sha256) FROM chunks WHERE chunk_set_id = %s",
+        "SELECT count(DISTINCT search_sha256) FROM chunks WHERE chunk_set_id = %s",
         CHUNK_SET_ID,
     )
 
@@ -139,8 +139,8 @@ def test_changed_text_gets_new_vector(imported_conn: psycopg.Connection) -> None
         "SELECT embedding::text FROM chunk_embeddings WHERE chunk_id = %s", (chunk_id,)
     ).fetchone()
     imported_conn.execute(
-        "UPDATE chunks SET text = 'zupełnie nowa treść', text_sha256 = 'nowy-hash'"
-        " WHERE id = %s",
+        "UPDATE chunks SET text = 'zupełnie nowa treść',"
+        " search_sha256 = 'nowy-hash' WHERE id = %s",
         (chunk_id,),
     )
     assert _coverage(imported_conn).missing == 1
@@ -151,7 +151,8 @@ def test_changed_text_gets_new_vector(imported_conn: psycopg.Connection) -> None
     assert embedder.texts == ["zupełnie nowa treść"]
     assert (report.embedded, report.reused) == (1, 0)
     new = imported_conn.execute(
-        "SELECT embedding::text, text_sha256 FROM chunk_embeddings WHERE chunk_id = %s",
+        "SELECT embedding::text, search_sha256 FROM chunk_embeddings"
+        " WHERE chunk_id = %s",
         (chunk_id,),
     ).fetchone()
     assert old is not None and new is not None
@@ -165,9 +166,10 @@ def test_swapped_texts_reuse_vectors_before_they_are_overwritten(
 ) -> None:
     build_fake_embeddings(imported_conn, [CHUNK_SET_ID])
     rows = imported_conn.execute(
-        "SELECT DISTINCT ON (text_sha256) id, text, text_sha256 FROM chunks"
-        " WHERE chunk_set_id = %s AND text_sha256 IN (SELECT text_sha256 FROM chunks"
-        " GROUP BY text_sha256 HAVING count(*) = 1)",
+        "SELECT DISTINCT ON (search_sha256) id, text, search_sha256 FROM chunks"
+        " WHERE chunk_set_id = %s AND search_sha256 IN"
+        " (SELECT search_sha256 FROM chunks GROUP BY search_sha256"
+        " HAVING count(*) = 1)",
         (CHUNK_SET_ID,),
     ).fetchall()
     (first_id, first_text, first_sha), (second_id, second_text, second_sha) = rows[:2]
@@ -176,7 +178,7 @@ def test_swapped_texts_reuse_vectors_before_they_are_overwritten(
         (second_id, first_text, first_sha),
     ):
         imported_conn.execute(
-            "UPDATE chunks SET text = %s, text_sha256 = %s WHERE id = %s",
+            "UPDATE chunks SET text = %s, search_sha256 = %s WHERE id = %s",
             (text, sha, chunk_id),
         )
 

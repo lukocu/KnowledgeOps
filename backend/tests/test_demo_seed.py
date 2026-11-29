@@ -114,8 +114,9 @@ def _seed_pilot_corpus(
             for chunk in chunk_document(text, config):
                 conn.execute(
                     "INSERT INTO chunks (id, chunk_set_id, snapshot_id, doc_id,"
-                    " ordinal, headings, start_offset, end_offset, text, text_sha256)"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    " ordinal, headings, start_offset, end_offset, text, text_sha256,"
+                    " search_sha256)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         f"{PILOT_CHUNK_SET_ID}/{doc_id}/{chunk.ordinal}",
                         PILOT_CHUNK_SET_ID,
@@ -127,6 +128,7 @@ def _seed_pilot_corpus(
                         chunk.end,
                         chunk.text,
                         _sha(chunk.text),
+                        _sha(chunk.search_text),
                     ),
                 )
                 chunk_count += 1

@@ -1,4 +1,6 @@
 import dataclasses
+import hashlib
+import json
 from pathlib import Path
 
 import psycopg
@@ -7,6 +9,7 @@ import pytest
 from app.techqa import importer
 from app.techqa.chunking import ChunkerConfig
 from app.techqa.importer import IMPORT_LOCK_KEY, ImportFailure, import_snapshot
+from app.techqa.llm_chunking import llm_chunker_config
 from tests.techqa.helpers import (
     CHUNK_SET_ID,
     OTHER_REVISION,
@@ -379,10 +382,70 @@ def test_mismatched_snapshot_is_rejected_without_deleting(
     assert _count(conn, "documents") == manifest.expected_documents
 
 
-def test_unsupported_variant_writes_nothing(
+def test_llm_variant_without_builder_writes_nothing(
     conn: psycopg.Connection, tmp_path: Path
 ) -> None:
     data_dir, manifest = build_snapshot(tmp_path)
-    with pytest.raises(ValueError, match="nie jest jeszcze obsługiwany"):
-        import_snapshot(conn, data_dir, manifest, ChunkerConfig(variant="topics-v1"))
+    config = llm_chunker_config("topics-v1", "model-testowy")
+    with pytest.raises(ImportFailure, match="wymaga budowy z modelem"):
+        import_snapshot(conn, data_dir, manifest, config)
     _assert_empty(conn)
+
+
+def test_incomplete_builder_result_writes_nothing(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    data_dir, manifest = build_snapshot(tmp_path)
+    config = llm_chunker_config("topics-v1", "model-testowy")
+    with pytest.raises(ImportFailure, match="każdego dokumentu"):
+        import_snapshot(
+            conn, data_dir, manifest, config, build_chunks=lambda documents, _: {}
+        )
+    _assert_empty(conn)
+
+
+def test_state_hash_without_context_ignores_search_columns(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    """Hash stanu zestawu bez kontekstu liczy te same pola co przed migracją 0009,
+    więc zapisane wcześniej hashe (np. w `subset.json`) zostają aktualne."""
+    data_dir, manifest = build_snapshot(tmp_path)
+    config = ChunkerConfig()
+    report = import_snapshot(conn, data_dir, manifest, config)
+    digest = hashlib.sha256()
+
+    def feed(value: object) -> None:
+        line = json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+        digest.update(line.encode("utf-8") + b"\n")
+
+    feed(["manifest", dataclasses.asdict(manifest)])
+    feed(
+        [
+            "config",
+            {
+                "variant": "sections-v1",
+                "max_chars": 1500,
+                "overlap_chars": 150,
+                "heading_pattern": config.heading_pattern,
+                "normalizer": config.normalizer,
+            },
+        ]
+    )
+    for row in conn.execute(
+        "SELECT doc_id, canonical_doc_id, title, raw_sha256, text_sha256"
+        ' FROM documents ORDER BY doc_id COLLATE "C"'
+    ).fetchall():
+        feed(["document", *row])
+    for row in conn.execute(
+        "SELECT id, doc_id, ordinal, headings, start_offset, end_offset,"
+        ' text_sha256 FROM chunks ORDER BY id COLLATE "C"'
+    ).fetchall():
+        feed(["chunk", *row])
+
+    assert report.state_sha256 == digest.hexdigest()
+    assert conn.execute(
+        "SELECT count(*) FROM chunks WHERE context IS NOT NULL"
+        " OR search_text <> text OR search_sha256 <> text_sha256"
+    ).fetchone() == (0,)

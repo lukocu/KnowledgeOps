@@ -10,6 +10,7 @@ from app.techqa.chunking import (
     ChunkerVariant,
     chunk_document,
 )
+from app.techqa.llm_chunking import llm_chunker_config
 from app.techqa.normalize import NORMALIZER_VERSION, normalize_body
 from app.techqa.parse import parse_document
 from tests.techqa.helpers import check_chunk_invariants, fixture_paths, read_fixture
@@ -273,9 +274,36 @@ def test_separators_v1_ignores_section_headings() -> None:
 
 
 @pytest.mark.parametrize("variant", ["context-v1", "topics-v1"])
-def test_variant_not_yet_supported_is_rejected(variant: ChunkerVariant) -> None:
-    with pytest.raises(ValueError, match=f"{variant} nie jest jeszcze obsługiwany"):
-        chunk_document("tekst", ChunkerConfig(variant=variant))
+def test_llm_variant_requires_model_build(variant: ChunkerVariant) -> None:
+    with pytest.raises(ValueError, match=f"{variant} wymaga pól"):
+        ChunkerConfig(variant=variant)
+    config = llm_chunker_config(variant, "model-testowy")
+    with pytest.raises(ValueError, match=f"{variant} wymaga budowy z modelem"):
+        chunk_document("tekst", config)
+
+
+def test_llm_fields_are_only_in_llm_config_json() -> None:
+    llm_fields = {
+        "llm_model",
+        "prompt_version",
+        "base_variant",
+        "context_window_chars",
+        "max_document_chars",
+    }
+    assert not llm_fields & ChunkerConfig().to_dict().keys()
+    context = llm_chunker_config("context-v1", "model-a").to_dict()
+    assert llm_fields <= context.keys()
+    assert (context["base_variant"], context["context_window_chars"]) == (
+        "sections-v1",
+        12_000,
+    )
+    assert context["max_document_chars"] == 24_000
+    assert (
+        llm_chunker_config("context-v1", "model-a").config_sha256()
+        != llm_chunker_config("context-v1", "model-b").config_sha256()
+    )
+    with pytest.raises(ValueError, match="nie przyjmuje pól LLM"):
+        ChunkerConfig(llm_model="model-a")
 
 
 def test_unknown_variant_is_rejected() -> None:

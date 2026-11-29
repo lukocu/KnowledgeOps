@@ -30,13 +30,15 @@ VALUES (%s, %s, %s)
 ON CONFLICT (id) DO NOTHING
 """
 
+# Kodowany jest `chunks.search_text` (z ewentualnym kontekstem z LLM), więc ważność
+# i ponowne użycie wektora wyznacza `search_sha256`.
 # Fragmenty bez aktualnego wektora: brak wiersza albo wektor innego tekstu.
 _PENDING_SQL = """
-SELECT c.id, c.text_sha256
+SELECT c.id, c.search_sha256
 FROM chunks c
 LEFT JOIN chunk_embeddings e
   ON e.embedding_config_id = %(config_id)s AND e.chunk_id = c.id
- AND e.text_sha256 = c.text_sha256 AND e.chunk_set_id = c.chunk_set_id
+ AND e.search_sha256 = c.search_sha256 AND e.chunk_set_id = c.chunk_set_id
 WHERE c.chunk_set_id = ANY(%(chunk_set_ids)s) AND e.chunk_id IS NULL
 ORDER BY c.id COLLATE "C"
 """
@@ -46,7 +48,7 @@ SELECT count(*), count(e.chunk_id)
 FROM chunks c
 LEFT JOIN chunk_embeddings e
   ON e.embedding_config_id = %(config_id)s AND e.chunk_id = c.id
- AND e.text_sha256 = c.text_sha256 AND e.chunk_set_id = c.chunk_set_id
+ AND e.search_sha256 = c.search_sha256 AND e.chunk_set_id = c.chunk_set_id
 WHERE c.chunk_set_id = ANY(%(chunk_set_ids)s)
 """
 
@@ -54,48 +56,48 @@ WHERE c.chunk_set_id = ANY(%(chunk_set_ids)s)
 # (np. po przesunięciu numerów fragmentów) nie może zgubić potrzebnego wektora.
 _CREATE_REUSE_SQL = f"""
 CREATE TEMP TABLE embedding_reuse (
-    text_sha256 text PRIMARY KEY,
+    search_sha256 text PRIMARY KEY,
     embedding vector({VECTOR_DIMENSIONS}) NOT NULL
 )
 """
 
 _FILL_REUSE_SQL = """
-INSERT INTO embedding_reuse (text_sha256, embedding)
-SELECT DISTINCT ON (text_sha256) text_sha256, embedding
+INSERT INTO embedding_reuse (search_sha256, embedding)
+SELECT DISTINCT ON (search_sha256) search_sha256, embedding
 FROM chunk_embeddings
-WHERE embedding_config_id = %(config_id)s AND text_sha256 = ANY(%(hashes)s)
-ORDER BY text_sha256, chunk_id COLLATE "C"
+WHERE embedding_config_id = %(config_id)s AND search_sha256 = ANY(%(hashes)s)
+ORDER BY search_sha256, chunk_id COLLATE "C"
 """
 
 _ON_CONFLICT = """
 ON CONFLICT (embedding_config_id, chunk_id) DO UPDATE SET
     chunk_set_id = EXCLUDED.chunk_set_id,
-    text_sha256 = EXCLUDED.text_sha256,
+    search_sha256 = EXCLUDED.search_sha256,
     embedding = EXCLUDED.embedding,
     embedded_at = now()
 """
 
 _REUSE_SQL = f"""
 INSERT INTO chunk_embeddings
-    (embedding_config_id, chunk_id, chunk_set_id, text_sha256, embedding)
-SELECT %(config_id)s, c.id, c.chunk_set_id, c.text_sha256, r.embedding
+    (embedding_config_id, chunk_id, chunk_set_id, search_sha256, embedding)
+SELECT %(config_id)s, c.id, c.chunk_set_id, c.search_sha256, r.embedding
 FROM chunks c
-JOIN embedding_reuse r ON r.text_sha256 = c.text_sha256
+JOIN embedding_reuse r ON r.search_sha256 = c.search_sha256
 WHERE c.id = ANY(%(chunk_ids)s)
 {_ON_CONFLICT}
 """
 
 _TEXTS_SQL = """
-SELECT text_sha256, text FROM chunks WHERE id = ANY(%(chunk_ids)s)
+SELECT search_sha256, search_text FROM chunks WHERE id = ANY(%(chunk_ids)s)
 """
 
-# Warunek na text_sha256: wektor trafia tylko do fragmentu o zakodowanym tekście.
+# Warunek na search_sha256: wektor trafia tylko do fragmentu o zakodowanym tekście.
 _INSERT_SQL = f"""
 INSERT INTO chunk_embeddings
-    (embedding_config_id, chunk_id, chunk_set_id, text_sha256, embedding)
-SELECT %(config_id)s, c.id, c.chunk_set_id, c.text_sha256, %(embedding)s::vector
+    (embedding_config_id, chunk_id, chunk_set_id, search_sha256, embedding)
+SELECT %(config_id)s, c.id, c.chunk_set_id, c.search_sha256, %(embedding)s::vector
 FROM chunks c
-WHERE c.id = %(chunk_id)s AND c.text_sha256 = %(text_sha256)s
+WHERE c.id = %(chunk_id)s AND c.search_sha256 = %(search_sha256)s
 {_ON_CONFLICT}
 """
 
@@ -244,7 +246,7 @@ def build_embeddings(
         reusable = {
             row[0]
             for row in conn.execute(
-                "SELECT text_sha256 FROM embedding_reuse"
+                "SELECT search_sha256 FROM embedding_reuse"
             ).fetchall()
         }
 
@@ -303,7 +305,7 @@ def build_embeddings(
                     {
                         "config_id": config.config_id,
                         "chunk_id": chunk_id,
-                        "text_sha256": sha,
+                        "search_sha256": sha,
                         "embedding": literal,
                     }
                     for chunk_id in to_embed[sha]

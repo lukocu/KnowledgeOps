@@ -130,7 +130,7 @@ _FTS_OR_SQL = _fts_sql(FTS_OR_TSQUERY)
 # samym `embedding <=> q`, więc `+ 0` sprawia, że planner nie może go użyć. Wartość
 # i porządek się nie zmieniają; `chunk_id` rozstrzyga remisy. Odległość jest liczona
 # raz na wiersz, a `score` dopiero dla k najlepszych.
-# Złączenie po `text_sha256` pomija wektory nieaktualnego tekstu.
+# Złączenie po `search_sha256` pomija wektory nieaktualnego tekstu wyszukiwania.
 def _vector_sql(doc_filter: str = "") -> str:
     return _with_documents(
         f"""
@@ -140,7 +140,7 @@ def _vector_sql(doc_filter: str = "") -> str:
         SELECT c.id, c.snapshot_id, c.doc_id, c.headings, c.text,
                (e.embedding <=> %(embedding)s::vector) + 0 AS distance
         FROM chunk_embeddings e
-        JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256
+        JOIN chunks c ON c.id = e.chunk_id AND c.search_sha256 = e.search_sha256
         WHERE e.embedding_config_id = %(embedding_config_id)s
           AND e.chunk_set_id = ANY(%(chunk_set_ids)s){doc_filter}
         ORDER BY distance, e.chunk_id COLLATE "C"

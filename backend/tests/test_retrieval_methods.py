@@ -138,7 +138,7 @@ async def test_vector_skips_vectors_of_outdated_text(
     texts = _chunk_texts(corpus, CHUNK_SET_ID)
     target_id = sorted(texts)[0]
     corpus.execute(
-        "UPDATE chunks SET text_sha256 = 'zmieniony' WHERE id = %s", (target_id,)
+        "UPDATE chunks SET search_sha256 = 'zmieniony' WHERE id = %s", (target_id,)
     )
 
     hits = await retrieve(
@@ -176,7 +176,7 @@ async def test_vector_query_cannot_use_hnsw_index(
     # idzie przez HNSW.
     control = await explain(
         "SELECT c.id FROM chunk_embeddings e"
-        " JOIN chunks c ON c.id = e.chunk_id AND c.text_sha256 = e.text_sha256"
+        " JOIN chunks c ON c.id = e.chunk_id AND c.search_sha256 = e.search_sha256"
         " WHERE e.embedding_config_id = %(embedding_config_id)s"
         " AND e.chunk_set_id = ANY(%(chunk_set_ids)s)"
         " ORDER BY e.embedding <=> %(embedding)s::vector,"

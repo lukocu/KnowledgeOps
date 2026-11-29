@@ -665,31 +665,31 @@ Operator buduje warianty, uruchamia dev, zamraża decyzję, uruchamia test zwyci
 
 #### Automated
 
-- [x] 2.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [x] 2.2 `eval-prepare-chunking-subset` uruchomione dwa razy z tym samym ziarnem daje identyczny `subset_sha256`
-- [x] 2.3 Test importu podkorpusu na mini-migawce przechodzi (`pytest -m db`)
-- [x] 2.4 Test wspólnych statystyk BM25 przechodzi i jego wynik jest zapisany w `runbook.md`
+- [x] 2.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest` — 6dd1590
+- [x] 2.2 `eval-prepare-chunking-subset` uruchomione dwa razy z tym samym ziarnem daje identyczny `subset_sha256` — 6dd1590
+- [x] 2.3 Test importu podkorpusu na mini-migawce przechodzi (`pytest -m db`) — 6dd1590
+- [x] 2.4 Test wspólnych statystyk BM25 przechodzi i jego wynik jest zapisany w `runbook.md` — 6dd1590
 
 #### Manual
 
-- [x] 2.5 `backend/evals/chunking/subset.json` ma około 6000 dokumentów, zawiera wszystkie złote dokumenty i liczności każdej grupy
-- [x] 2.6 `eval-retrieval --split dev --chunk-set <podkorpus>/sections-v1` w bazie eksperymentu kończy się powodzeniem po zbudowaniu embeddingów
+- [x] 2.5 `backend/evals/chunking/subset.json` ma około 6000 dokumentów, zawiera wszystkie złote dokumenty i liczności każdej grupy — 6dd1590
+- [x] 2.6 `eval-retrieval --split dev --chunk-set <podkorpus>/sections-v1` w bazie eksperymentu kończy się powodzeniem po zbudowaniu embeddingów — 6dd1590
 
 ### Phase 3: Warianty z LLM
 
 #### Automated
 
-- [ ] 3.1 Migracja 0009 stosuje się na czystej bazie i na bazie z danymi: `cd backend; uv run python -m app.cli migrate`
-- [ ] 3.2 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [ ] 3.3 Test, że cytat z `context` jest odrzucany przez `quote_check`, przechodzi
-- [ ] 3.4 Test ponownej budowy z pamięci podręcznej (ten sam `state_sha256`, zero wywołań) przechodzi
-- [ ] 3.5 Kontrakt API bez zmian: `cd backend; uv run python scripts/export_openapi.py` nie zmienia `backend/openapi.json`
+- [x] 3.1 Migracja 0009 stosuje się na czystej bazie i na bazie z danymi: `cd backend; uv run python -m app.cli migrate`
+- [x] 3.2 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
+- [x] 3.3 Test, że cytat z `context` jest odrzucany przez `quote_check`, przechodzi
+- [x] 3.4 Test ponownej budowy z pamięci podręcznej (ten sam `state_sha256`, zero wywołań) przechodzi
+- [x] 3.5 Kontrakt API bez zmian: `cd backend; uv run python scripts/export_openapi.py` nie zmienia `backend/openapi.json`
 
 #### Manual
 
-- [ ] 3.6 Po migracji głównej bazy ponowny `eval-retrieval --split dev` dla `sections-v1` daje część deterministyczną identyczną z przebiegiem `retrieval-dev-bca18e93-20261128T134301Z` (`eval-compare-retrieval`)
-- [ ] 3.7 Kilkanaście kontekstów z `context-v1` przejrzanych ręcznie: opisują położenie fragmentu w dokumencie i nie dodają faktów spoza dokumentu
-- [ ] 3.8 Kilka dokumentów z `topics-v1` przejrzanych ręcznie: granice leżą na zmianach tematu
+- [x] 3.6 Po migracji głównej bazy ponowny `eval-retrieval --split dev` dla `sections-v1` daje część deterministyczną identyczną z przebiegiem `retrieval-dev-bca18e93-20261128T134301Z` (`eval-compare-retrieval`)
+- [x] 3.7 Kilkanaście kontekstów z `context-v1` przejrzanych ręcznie: opisują położenie fragmentu w dokumencie i nie dodają faktów spoza dokumentu
+- [x] 3.8 Kilka dokumentów z `topics-v1` przejrzanych ręcznie: granice leżą na zmianach tematu
 
 ### Phase 4: Harness eksperymentu
 

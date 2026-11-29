@@ -7,7 +7,7 @@ i idempotentny; kasuje wyłącznie własny zestaw fragmentów w migawce `synthet
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -97,7 +97,7 @@ def _state_hash(
         digest.update(b"\n")
 
     feed(["snapshot", SYNTHETIC_SNAPSHOT_ID])
-    feed(["config", asdict(config)])
+    feed(["config", config.to_dict()])
     for row in conn.execute(
         "SELECT doc_id, title, is_synthetic, doc_date, product_version, audience,"
         " raw_sha256, text_sha256 FROM documents WHERE snapshot_id = %s"
@@ -228,7 +228,7 @@ def import_synthetic_snapshot(
                 chunk_set_id,
                 SYNTHETIC_SNAPSHOT_ID,
                 config.variant,
-                Jsonb(asdict(config)),
+                Jsonb(config.to_dict()),
                 config.config_sha256(),
             ),
         )
@@ -237,8 +237,9 @@ def import_synthetic_snapshot(
             for chunk in chunks:
                 conn.execute(
                     "INSERT INTO chunks (id, chunk_set_id, snapshot_id, doc_id,"
-                    " ordinal, headings, start_offset, end_offset, text, text_sha256)"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    " ordinal, headings, start_offset, end_offset, text, text_sha256,"
+                    " search_sha256)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         f"{chunk_set_id}/{doc.doc_id}/{chunk.ordinal}",
                         chunk_set_id,
@@ -250,6 +251,7 @@ def import_synthetic_snapshot(
                         chunk.end,
                         chunk.text,
                         _sha(chunk.text),
+                        _sha(chunk.search_text),
                     ),
                 )
                 chunk_count += 1

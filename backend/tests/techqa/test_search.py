@@ -45,9 +45,9 @@ def test_other_chunk_set_is_not_returned(
     )
     imported_conn.execute(
         "INSERT INTO chunks (id, chunk_set_id, snapshot_id, doc_id, ordinal, headings,"
-        " start_offset, end_offset, text, text_sha256)"
+        " start_offset, end_offset, text, text_sha256, search_sha256)"
         " SELECT id || '-other', %s, snapshot_id, doc_id, ordinal, headings,"
-        " start_offset, end_offset, text, text_sha256"
+        " start_offset, end_offset, text, text_sha256, search_sha256"
         " FROM chunks WHERE chunk_set_id = %s",
         (OTHER_CHUNK_SET_ID, CHUNK_SET_ID),
     )

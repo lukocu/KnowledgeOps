@@ -143,8 +143,25 @@ from app.synthetic.importer import (
     SyntheticImportReport,
     import_synthetic_snapshot,
 )
-from app.techqa.chunking import CHUNKER_VARIANTS, ChunkerConfig, ChunkerVariant
-from app.techqa.importer import ImportReport, import_snapshot, load_manifest
+from app.techqa.chunking import (
+    CHUNKER_VARIANTS,
+    LLM_VARIANTS,
+    ChunkerConfig,
+    ChunkerVariant,
+)
+from app.techqa.importer import (
+    ImportReport,
+    load_manifest,
+    prepare_import,
+    write_import,
+)
+from app.techqa.llm_chunking import (
+    DEFAULT_CACHE_DIR,
+    DEFAULT_CONCURRENCY,
+    DEFAULT_LLM_TIMEOUT_S,
+    LlmChunkBuilder,
+    llm_chunker_config,
+)
 from app.techqa.search import Method, SearchHit, search_chunks
 from app.techqa.subset import (
     DEFAULT_SUBSET_NEIGHBORS,
@@ -242,17 +259,74 @@ def _check_fallbacks(method: str, retrievals: Sequence[RetrievalInfo | None]) ->
     return 1
 
 
+# Co ile ukończonych zapytań do modelu wypisać postęp budowy.
+_LLM_PROGRESS_EVERY = 200
+
+
+def _print_llm_progress(done: int, total: int) -> None:
+    if done == total or done % _LLM_PROGRESS_EVERY == 0:
+        print(f"  odpowiedzi modelu: {done}/{total}", flush=True)
+
+
+def _llm_builder(
+    settings: Settings, cache_dir: Path, concurrency: int, timeout_s: float
+) -> LlmChunkBuilder:
+    model = make_chat_model(settings.model_copy(update={"chat_timeout_s": timeout_s}))
+    return LlmChunkBuilder(
+        model,
+        cache_dir=cache_dir,
+        concurrency=concurrency,
+        timeout_s=timeout_s,
+        progress=_print_llm_progress,
+    )
+
+
+def _print_llm_usage(builder: LlmChunkBuilder, config: ChunkerConfig) -> None:
+    usage = builder.usage
+    print(f"Model: {config.llm_model}, wersja promptu: {config.prompt_version}")
+    print(
+        f"Wywołania modelu: {usage.calls}, trafienia pamięci podręcznej:"
+        f" {usage.cache_hits}, fallbacki: {usage.fallbacks}"
+    )
+    print(f"Tokeny: wejście {usage.input_tokens}, wyjście {usage.output_tokens}")
+    if usage.calls_without_usage:
+        print(
+            f"OSTRZEŻENIE: {usage.calls_without_usage} odpowiedzi bez danych o"
+            " tokenach; sumy są zaniżone."
+        )
+    print(f"Pamięć podręczna: {builder.cache_path(config)}")
+    print(f"Zużycie (wszystkie uruchomienia): {builder.usage_path(config)}")
+
+
 def _import_techqa(
-    data_dir: Path | None, chunker: ChunkerVariant, subset_path: Path | None
+    data_dir: Path | None,
+    chunker: ChunkerVariant,
+    subset_path: Path | None,
+    llm_cache_dir: Path,
+    llm_concurrency: int,
+    llm_timeout_s: float,
 ) -> int:
-    directory = data_dir if data_dir is not None else Settings().techqa_dir
+    settings = Settings()
+    directory = data_dir if data_dir is not None else settings.techqa_dir
     manifest = load_manifest()
     subset = (
         None if subset_path is None else load_subset(subset_path).to_snapshot_subset()
     )
-    with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
+    builder: LlmChunkBuilder | None = None
+    if chunker in LLM_VARIANTS:
+        builder = _llm_builder(settings, llm_cache_dir, llm_concurrency, llm_timeout_s)
+        config = llm_chunker_config(chunker, settings.chat_model)
+        # Baza bez dostępu albo migracji ma wyjść na jaw przed wydaniem tokenów.
+        with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+            conn.execute("SELECT search_sha256 FROM chunks LIMIT 0")
+    else:
         config = ChunkerConfig(variant=chunker)
-        report = import_snapshot(conn, directory, manifest, config, subset)
+    # Połączenie do zapisu powstaje dopiero po (długich) wywołaniach modelu.
+    prepared = prepare_import(directory, manifest, config, subset, builder)
+    if builder is not None:
+        _print_llm_usage(builder, config)
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        report = write_import(conn, prepared)
     _print_report(report)
     _print_vector_warnings(Settings())
     return 0
@@ -1436,6 +1510,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="plik podkorpusu; importuje go jako osobną migawkę",
     )
+    importer.add_argument(
+        "--llm-concurrency",
+        type=int,
+        default=DEFAULT_CONCURRENCY,
+        help="warianty z LLM: liczba równoległych wywołań (domyślnie %(default)s)",
+    )
+    importer.add_argument(
+        "--llm-timeout",
+        type=float,
+        default=DEFAULT_LLM_TIMEOUT_S,
+        help="warianty z LLM: limit jednego wywołania w s (domyślnie %(default)s)",
+    )
+    importer.add_argument(
+        "--llm-cache-dir",
+        type=Path,
+        default=DEFAULT_CACHE_DIR,
+        help="warianty z LLM: pamięć podręczna i zużycie (domyślnie %(default)s)",
+    )
     subset_preparer = commands.add_parser(
         "eval-prepare-chunking-subset",
         help="wyznacza zamrożony podkorpus eksperymentu z chunkingiem",
@@ -2064,7 +2156,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "migrate":
             return _migrate()
         if args.command == "import-techqa":
-            return _import_techqa(args.data_dir, args.chunker, args.subset)
+            return _import_techqa(
+                args.data_dir,
+                args.chunker,
+                args.subset,
+                args.llm_cache_dir,
+                args.llm_concurrency,
+                args.llm_timeout,
+            )
         if args.command == "eval-prepare-chunking-subset":
             return _eval_prepare_chunking_subset(
                 args.out,

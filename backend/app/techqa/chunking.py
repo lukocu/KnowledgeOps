@@ -1,7 +1,8 @@
 """Chunker: fragmenty do `max_chars` z offsetami; strategię wybiera `variant`.
 
 `sections-v1` dzieli wzdłuż sekcji TechQA, `chars-v1` oknami znakowymi,
-a `separators-v1` rekurencyjnie po separatorach, bez sekcji.
+a `separators-v1` rekurencyjnie po separatorach, bez sekcji. Warianty z LLM
+(`context-v1`, `topics-v1`) buduje `app.techqa.llm_chunking`.
 """
 
 import hashlib
@@ -9,9 +10,10 @@ import io
 import json
 import re
 import sys
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 from app.techqa.normalize import NORMALIZER_VERSION, normalize_body
 from app.techqa.parse import parse_document
@@ -22,6 +24,17 @@ ChunkerVariant = Literal[
     "sections-v1", "chars-v1", "separators-v1", "context-v1", "topics-v1"
 ]
 CHUNKER_VARIANTS: tuple[ChunkerVariant, ...] = get_args(ChunkerVariant)
+LLM_VARIANTS: tuple[ChunkerVariant, ...] = ("context-v1", "topics-v1")
+
+# Pola konfiguracji używane tylko przez warianty z LLM. Dla pozostałych nie wchodzą
+# do JSON, więc ich hashe konfiguracji i stanu się nie zmieniają.
+_LLM_FIELDS = (
+    "llm_model",
+    "prompt_version",
+    "base_variant",
+    "context_window_chars",
+    "max_document_chars",
+)
 
 _SECTION_SEPARATORS = ("\n\n", "\n")
 _RECURSIVE_SEPARATORS = ("\n\n", "\n", ". ", " ")
@@ -34,6 +47,12 @@ class ChunkerConfig:
     overlap_chars: int = 150
     heading_pattern: str = DEFAULT_HEADING_PATTERN
     normalizer: str = NORMALIZER_VERSION
+    # Tylko warianty z LLM; wartości ustawia `llm_chunking.llm_chunker_config`.
+    llm_model: str | None = None
+    prompt_version: str | None = None
+    base_variant: ChunkerVariant | None = None
+    context_window_chars: int | None = None
+    max_document_chars: int | None = None
 
     def __post_init__(self) -> None:
         if self.variant not in CHUNKER_VARIANTS:
@@ -44,10 +63,30 @@ class ChunkerConfig:
             raise ValueError(
                 "overlap_chars musi mieścić się w przedziale [0, max_chars)"
             )
+        values = [getattr(self, name) for name in _LLM_FIELDS]
+        if self.uses_llm:
+            if not all(values):
+                raise ValueError(
+                    f"wariant {self.variant} wymaga pól: {', '.join(_LLM_FIELDS)}"
+                )
+        elif any(value is not None for value in values):
+            raise ValueError(f"wariant {self.variant} nie przyjmuje pól LLM")
+
+    @property
+    def uses_llm(self) -> bool:
+        return self.variant in LLM_VARIANTS
+
+    def to_dict(self) -> dict[str, Any]:
+        """Konfiguracja do zapisu i hashy; bez pól LLM dla wariantów bez LLM."""
+        data = asdict(self)
+        if not self.uses_llm:
+            for name in _LLM_FIELDS:
+                del data[name]
+        return data
 
     def config_sha256(self) -> str:
         canonical = json.dumps(
-            asdict(self), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            self.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=False
         )
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -59,6 +98,30 @@ class Chunk:
     start: int
     end: int
     text: str
+    # Kontekst z LLM: służy tylko wyszukiwaniu, nie jest częścią dowodu ani cytatu.
+    context: str | None = None
+
+    @property
+    def search_text(self) -> str:
+        """Tekst dla BM25, FTS i wektorów; jak kolumna `chunks.search_text`."""
+        if self.context is None:
+            return self.text
+        return f"{self.context}\n\n{self.text}"
+
+
+@dataclass(frozen=True)
+class SourceDocument:
+    """Dokument kanoniczny przekazywany budowie zestawu, ze znormalizowaną treścią."""
+
+    doc_id: str
+    title: str
+    text: str
+
+
+# Budowa fragmentów wariantu z LLM: doc_id -> fragmenty dokumentu.
+ChunkBuilder = Callable[
+    [Sequence[SourceDocument], ChunkerConfig], dict[str, list[Chunk]]
+]
 
 
 Span = tuple[int, int]
@@ -303,12 +366,38 @@ def chunk_document(text: str, config: ChunkerConfig) -> list[Chunk]:
         pieces = [(span, ()) for span in _separator_spans(text, config)]
     else:
         raise ValueError(
-            f"wariant chunkera {config.variant} nie jest jeszcze obsługiwany"
+            f"wariant chunkera {config.variant} wymaga budowy z modelem"
+            " (app.techqa.llm_chunking)"
         )
+    return _to_chunks(text, pieces)
+
+
+def _to_chunks(text: str, pieces: Sequence[Piece]) -> list[Chunk]:
     return [
         Chunk(ordinal=i, headings=headings, start=a, end=b, text=text[a:b])
         for i, ((a, b), headings) in enumerate(pieces)
     ]
+
+
+def chunk_segments(
+    text: str, segments: Sequence[Piece], config: ChunkerConfig
+) -> list[Chunk]:
+    """Fragmenty z gotowych segmentów dokumentu (zakres, nagłówki).
+
+    Segment jest przycinany z białych znaków, a pusty pomijany. Dłuższy niż
+    `max_chars` dzieli rekurencyjny splitter `separators-v1`; jego części dziedziczą
+    nagłówki, a nakładanie nie wychodzi poza segment.
+    """
+    pieces: list[Piece] = []
+    for (start, end), headings in segments:
+        span = _trim(text, start, end)
+        if span is None:
+            continue
+        pieces.extend(
+            (part, headings)
+            for part in _split_range(text, *span, _RECURSIVE_SEPARATORS, config)
+        )
+    return _to_chunks(text, pieces)
 
 
 def main(argv: list[str]) -> int:
