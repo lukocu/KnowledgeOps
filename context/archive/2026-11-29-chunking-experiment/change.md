@@ -1,10 +1,10 @@
 ---
 change_id: chunking-experiment
 title: Chunking experiment
-status: impl_reviewed
+status: archived
 created: 2026-11-29
 updated: 2026-11-29
-archived_at: null
+archived_at: 2026-11-29T23:12:53Z
 ---
 
 ## Notes
