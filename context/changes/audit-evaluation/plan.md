@@ -285,6 +285,14 @@ Zamrożenie 24 spraw użytkownika, przebiegi testowe i opublikowany raport. Faza
 - **Bez zmian.** Zestaw, plik decyzji, progi, zapisy przebiegów, liczby i wynik „niespełnione”.
 - **Skutek.** Wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami, więc kryterium PRD o takim teście nie jest sprawdzone.
 
+### 2026-11-29: oświadczenie o autorstwie etykiet testowych (po wpisie wyżej)
+
+- **Oświadczenie.** Po testach i po poprawce F1 użytkownik oświadczył, że sprawy, tezy i etykiety w szablonie testowym napisał człowiek bez AI.
+- **Sprzeczność.** `label_origin` szablonu i zamrożonego zestawu mówi coś przeciwnego. Nie wyjaśniono, skąd wzięło się to zdanie. Oświadczenia nie zweryfikowano. Zapis sesji implementacji tego nie rozstrzyga.
+- **Zmiana wpisu wyżej.** Zdania ze „Stanu według danych”, „Czego to dotyczy” i „Skutku” opisują tylko to, co wynika z metadanych. Obecny stan to sporne autorstwo. Raport podaje oba źródła i został wygenerowany ponownie z tych samych zapisów.
+- **Pozycja 5.4.** Zostaje odznaczona. Oświadczenie nie mówi, kto dokładnie był autorem i czy nie oglądał wyników audytu.
+- **Skutek.** Wyniku testu nie należy przedstawiać jako potwierdzonej zgodności z niezależnymi ludzkimi etykietami. Zestaw, decyzja, progi, liczby i wynik „niespełnione” bez zmian. Opis commita 9a40fc6 podaje tylko wersję z metadanych.
+
 ## Testing Strategy
 
 ### Unit Tests:

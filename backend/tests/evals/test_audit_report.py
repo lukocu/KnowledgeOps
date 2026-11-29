@@ -105,10 +105,11 @@ def test_verdict_comes_from_official_run(claim_threshold: float, outcome: str) -
     # Nieznany zestaw nie dostaje cudzego opisu ani deklaracji o ręcznych etykietach.
     assert "raport ich nie opisuje; zobacz pole `label_origin` zestawu." in report
     assert "asystent AI" not in report
+    assert "sporne" not in report
     assert "ręczne" not in report
 
 
-def test_frozen_test_dataset_labels_are_described_as_ai_authored() -> None:
+def test_frozen_test_dataset_label_authorship_is_reported_as_disputed() -> None:
     frozen = load_audit_dataset(Path("evals/audit-test-dataset.json"), split="test")
     run = artifact("audit-test-assigned-docs-1", split="test").model_copy(
         update={"dataset_sha256": frozen.dataset_sha256}
@@ -119,9 +120,11 @@ def test_frozen_test_dataset_labels_are_described_as_ai_authored() -> None:
     limitations = report.split("\n## Ograniczenia\n")[1]
 
     assert "authored by an AI assistant" in frozen.dataset.label_origin
+    assert "źródła są sprzeczne" in section
     assert "napisał asystent AI na prośbę użytkownika" in section
-    assert "człowiek nie oznaczył ich niezależnie" in section
-    assert "- Etykiety testowe napisał asystent AI" in limitations
+    assert "napisał je człowiek bez AI" in section
+    assert "oświadczenia nie zweryfikowano" in section
+    assert "- Autorstwo etykiet testowych jest sporne" in limitations
 
 
 def test_report_rejects_official_run_that_was_not_first() -> None:

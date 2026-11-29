@@ -584,7 +584,7 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 
 ## Test
 
-Pochodzenie etykiet (zestaw `5a0a66e94b15`): według `label_origin` zestawu sprawy, tezy i etykiety napisał asystent AI na prośbę użytkownika, z przypisanych dokumentów, bez zaglądania do wyników audytu i dev; człowiek nie oznaczył ich niezależnie. To nie jest test na niezależnych ludzkich etykietach.
+Pochodzenie etykiet (zestaw `5a0a66e94b15`): źródła są sprzeczne. Według `label_origin` zestawu sprawy, tezy i etykiety napisał asystent AI na prośbę użytkownika i człowiek nie oznaczył ich niezależnie. Według oświadczenia użytkownika z 2026-11-29, złożonego po testach, napisał je człowiek bez AI. Pochodzenia zdania w `label_origin` nie wyjaśniono, a oświadczenia nie zweryfikowano.
 
 ### Rozrzut między przebiegami
 
@@ -1191,7 +1191,7 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 
 ## Ograniczenia
 
-- Etykiety testowe napisał asystent AI i człowiek nie oznaczył ich niezależnie, więc wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami.
+- Autorstwo etykiet testowych jest sporne, więc wyniku testu nie należy traktować jako potwierdzonej zgodności z niezależnymi ludzkimi etykietami.
 - Pilotaż (dev) to tylko 3 sprawy źródłowe w skorelowanych wariantach, więc przypadki dev nie są niezależne.
 - Próba jest mała, więc p95 czasu jest bliskie maksimum.
 - Zakres `assigned-docs` nie mierzy błędów wyszukiwania w korpusie.

@@ -33,15 +33,16 @@ _DEV_LABEL_ORIGIN = "z opisów pilotażu, zatwierdzone przez właściciela proje
 # Opis testu jest przypisany do hasha zestawu, żeby nie przeszedł na inny zestaw.
 _TEST_LABEL_ORIGINS: dict[str, str] = {
     "5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3": (
-        "według `label_origin` zestawu sprawy, tezy i etykiety napisał asystent AI"
-        " na prośbę użytkownika, z przypisanych dokumentów, bez zaglądania do"
-        " wyników audytu i dev; człowiek nie oznaczył ich niezależnie. To nie jest"
-        " test na niezależnych ludzkich etykietach"
+        "źródła są sprzeczne. Według `label_origin` zestawu sprawy, tezy i etykiety"
+        " napisał asystent AI na prośbę użytkownika i człowiek nie oznaczył ich"
+        " niezależnie. Według oświadczenia użytkownika z 2026-11-29, złożonego po"
+        " testach, napisał je człowiek bez AI. Pochodzenia zdania w `label_origin`"
+        " nie wyjaśniono, a oświadczenia nie zweryfikowano"
     ),
 }
-_AI_LABELS_LIMITATION = (
-    "Etykiety testowe napisał asystent AI i człowiek nie oznaczył ich niezależnie,"
-    " więc wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami."
+_DISPUTED_LABELS_LIMITATION = (
+    "Autorstwo etykiet testowych jest sporne, więc wyniku testu nie należy"
+    " traktować jako potwierdzonej zgodności z niezależnymi ludzkimi etykietami."
 )
 _UNKNOWN_TEST_LABEL_ORIGIN = (
     "raport ich nie opisuje; zobacz pole `label_origin` zestawu"
@@ -567,9 +568,9 @@ def render_audit_report(
     lines.extend(_split_section("dev", runs))
     lines.extend(_split_section("test", runs))
     limitations = list(LIMITATIONS)
-    # Wszystkie opisane w `_TEST_LABEL_ORIGINS` zestawy mają etykiety od AI.
+    # Każdy zestaw opisany w `_TEST_LABEL_ORIGINS` ma sporne autorstwo etykiet.
     if any(r.split == "test" and r.dataset_sha256 in _TEST_LABEL_ORIGINS for r in runs):
-        limitations.insert(0, _AI_LABELS_LIMITATION)
+        limitations.insert(0, _DISPUTED_LABELS_LIMITATION)
     lines.extend(["## Ograniczenia", "", *(f"- {text}" for text in limitations), ""])
     if notes:
         lines.extend(["## Uwagi użytkownika", "", *(f"- {note}" for note in notes), ""])
