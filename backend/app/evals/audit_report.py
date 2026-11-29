@@ -29,10 +29,23 @@ from app.evals.report import _fmt_ms, _fmt_pct
 SCOPES: tuple[AuditScope, ...] = get_args(AuditScope)
 
 # Stałe opisy: `label_origin` z zapisu to wolny tekst, więc nie trafia do raportu.
-_LABEL_ORIGINS: dict[Split, str] = {
-    "dev": "z opisów pilotażu, zatwierdzone przez właściciela projektu",
-    "test": "ręczne, utworzone przez użytkownika",
+_DEV_LABEL_ORIGIN = "z opisów pilotażu, zatwierdzone przez właściciela projektu"
+# Opis testu jest przypisany do hasha zestawu, żeby nie przeszedł na inny zestaw.
+_TEST_LABEL_ORIGINS: dict[str, str] = {
+    "5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3": (
+        "według `label_origin` zestawu sprawy, tezy i etykiety napisał asystent AI"
+        " na prośbę użytkownika, z przypisanych dokumentów, bez zaglądania do"
+        " wyników audytu i dev; człowiek nie oznaczył ich niezależnie. To nie jest"
+        " test na niezależnych ludzkich etykietach"
+    ),
 }
+_AI_LABELS_LIMITATION = (
+    "Etykiety testowe napisał asystent AI i człowiek nie oznaczył ich niezależnie,"
+    " więc wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami."
+)
+_UNKNOWN_TEST_LABEL_ORIGIN = (
+    "raport ich nie opisuje; zobacz pole `label_origin` zestawu"
+)
 _SPLIT_TITLES: dict[Split, str] = {"dev": "Dev", "test": "Test"}
 _OUTCOME_LABELS = {"missing": "brak", "error": "błąd"}
 
@@ -478,6 +491,16 @@ def _review_section(run: AuditRunArtifact) -> list[str]:
     ]
 
 
+def _label_origins(split: Split, runs: Sequence[AuditRunArtifact]) -> list[str]:
+    if split == "dev":
+        return [f"Pochodzenie etykiet: {_DEV_LABEL_ORIGIN}.", ""]
+    lines: list[str] = []
+    for sha256 in sorted({run.dataset_sha256 for run in runs}):
+        origin = _TEST_LABEL_ORIGINS.get(sha256, _UNKNOWN_TEST_LABEL_ORIGIN)
+        lines.extend([f"Pochodzenie etykiet (zestaw `{sha256[:12]}`): {origin}.", ""])
+    return lines
+
+
 def _split_section(split: Split, runs: Sequence[AuditRunArtifact]) -> list[str]:
     title = _SPLIT_TITLES[split]
     selected = sorted(
@@ -489,8 +512,7 @@ def _split_section(split: Split, runs: Sequence[AuditRunArtifact]) -> list[str]:
     lines = [
         f"## {title}",
         "",
-        f"Pochodzenie etykiet: {_LABEL_ORIGINS[split]}.",
-        "",
+        *_label_origins(split, selected),
         *_spread_section(selected),
         "### Przebiegi",
         "",
@@ -544,7 +566,11 @@ def render_audit_report(
     lines.extend(_decision_section(decision, runs))
     lines.extend(_split_section("dev", runs))
     lines.extend(_split_section("test", runs))
-    lines.extend(["## Ograniczenia", "", *(f"- {text}" for text in LIMITATIONS), ""])
+    limitations = list(LIMITATIONS)
+    # Wszystkie opisane w `_TEST_LABEL_ORIGINS` zestawy mają etykiety od AI.
+    if any(r.split == "test" and r.dataset_sha256 in _TEST_LABEL_ORIGINS for r in runs):
+        limitations.insert(0, _AI_LABELS_LIMITATION)
+    lines.extend(["## Ograniczenia", "", *(f"- {text}" for text in limitations), ""])
     if notes:
         lines.extend(["## Uwagi użytkownika", "", *(f"- {note}" for note in notes), ""])
     return "\n".join(lines)

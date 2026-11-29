@@ -85,6 +85,9 @@ Najmniejsza i największa wartość z ważnych przebiegów.
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2131 ms |
 | Czas: p95 | 3320 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -167,6 +170,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2126 ms |
 | Czas: p95 | 2301 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -249,6 +255,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 1910 ms |
 | Czas: p95 | 2134 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -332,6 +341,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2727 ms |
 | Czas: p95 | 3300 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -414,6 +426,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2526 ms |
 | Czas: p95 | 2743 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -498,6 +513,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2588 ms |
 | Czas: p95 | 2854 ms |
 | Hash zestawu | `09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312` |
@@ -566,7 +584,7 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 
 ## Test
 
-Pochodzenie etykiet: ręczne, utworzone przez użytkownika.
+Pochodzenie etykiet (zestaw `5a0a66e94b15`): według `label_origin` zestawu sprawy, tezy i etykiety napisał asystent AI na prośbę użytkownika, z przypisanych dokumentów, bez zaglądania do wyników audytu i dev; człowiek nie oznaczył ich niezależnie. To nie jest test na niezależnych ludzkich etykietach.
 
 ### Rozrzut między przebiegami
 
@@ -628,6 +646,9 @@ Najmniejsza i największa wartość z ważnych przebiegów.
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2403 ms |
 | Czas: p95 | 2657 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -720,6 +741,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2403 ms |
 | Czas: p95 | 2673 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -810,6 +834,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2429 ms |
 | Czas: p95 | 2810 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -898,6 +925,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 3047 ms |
 | Czas: p95 | 3850 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -986,6 +1016,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 3108 ms |
 | Czas: p95 | 3390 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -1079,6 +1112,9 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 | Tezy wzorcowe jako `błąd` | 0 |
 | Notatki jako `błąd` | 0 |
 | Spadki do BM25 | 0 |
+| Brakujące wektory | brak danych |
+| Commit git | `brak danych` |
+| Niezatwierdzone zmiany | brak danych |
 | Czas: mediana | 2957 ms |
 | Czas: p95 | 3702 ms |
 | Hash zestawu | `5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3` |
@@ -1155,6 +1191,7 @@ Precyzja tez liczy tylko tezy dopasowane (bez nadmiarowych).
 
 ## Ograniczenia
 
+- Etykiety testowe napisał asystent AI i człowiek nie oznaczył ich niezależnie, więc wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami.
 - Pilotaż (dev) to tylko 3 sprawy źródłowe w skorelowanych wariantach, więc przypadki dev nie są niezależne.
 - Próba jest mała, więc p95 czasu jest bliskie maksimum.
 - Zakres `assigned-docs` nie mierzy błędów wyszukiwania w korpusie.

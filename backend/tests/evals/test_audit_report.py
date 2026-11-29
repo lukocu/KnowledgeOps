@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from app import cli
+from app.evals.audit_dataset import load_audit_dataset
 from app.evals.audit_decision import AuditDecision
 from app.evals.audit_report import LIMITATIONS, render_audit_report
 from app.evals.audit_runner import AuditRunArtifact, write_audit_run
@@ -101,7 +102,26 @@ def test_verdict_comes_from_official_run(claim_threshold: float, outcome: str) -
 
     assert f"**Wynik reguły progowej: {outcome}.**" in report
     assert "## Dev" in report
-    assert "Pochodzenie etykiet: ręczne, utworzone przez użytkownika." in report
+    # Nieznany zestaw nie dostaje cudzego opisu ani deklaracji o ręcznych etykietach.
+    assert "raport ich nie opisuje; zobacz pole `label_origin` zestawu." in report
+    assert "asystent AI" not in report
+    assert "ręczne" not in report
+
+
+def test_frozen_test_dataset_labels_are_described_as_ai_authored() -> None:
+    frozen = load_audit_dataset(Path("evals/audit-test-dataset.json"), split="test")
+    run = artifact("audit-test-assigned-docs-1", split="test").model_copy(
+        update={"dataset_sha256": frozen.dataset_sha256}
+    )
+
+    report = render_audit_report([run])
+    section = _section(report, "Test", "Ograniczenia")
+    limitations = report.split("\n## Ograniczenia\n")[1]
+
+    assert "authored by an AI assistant" in frozen.dataset.label_origin
+    assert "napisał asystent AI na prośbę użytkownika" in section
+    assert "człowiek nie oznaczył ich niezależnie" in section
+    assert "- Etykiety testowe napisał asystent AI" in limitations
 
 
 def test_report_rejects_official_run_that_was_not_first() -> None:

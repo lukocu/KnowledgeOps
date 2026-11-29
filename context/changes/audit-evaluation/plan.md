@@ -274,6 +274,17 @@ Zamrożenie 24 spraw użytkownika, przebiegi testowe i opublikowany raport. Faza
 
 ---
 
+## Odstępstwa od planu
+
+### 2026-11-29: pochodzenie etykiet testowych (F1 z przeglądu implementacji)
+
+- **Stan według danych.** `label_origin` zamrożonego zestawu testowego mówi, że sprawy, tezy i etykiety napisał asystent AI na prośbę użytkownika, z przypisanych dokumentów, bez zaglądania do wyników audytu i dev, i że człowiek nie oznaczył ich niezależnie. To opis z metadanych; repozytorium go nie weryfikuje.
+- **Czego to dotyczy.** Nie są spełnione założenia „Etykiety testowe są ręczne, bo tworzy je użytkownik”, kontrakt fazy 5 („`label_origin` opisuje etykiety ręczne”) i zakaz tworzenia spraw i etykiet testowych przez model lub agenta.
+- **Pozycja 5.4.** Była zaznaczona w commicie fazy 5, a teraz jest odznaczona, bo przeczą jej metadane. Podczas triage padła odpowiedź „Samodzielnie”, niezgodna z metadanymi; późniejsza decyzja to poprawić dokumentację zgodnie z metadanymi.
+- **Błędne wcześniejsze opisy.** Pierwsza wersja raportu i pierwotny opis commita fazy 5 mówiły o ręcznych etykietach. Raport został poprawiony i wygenerowany ponownie z tych samych zapisów. Za zgodą użytkownika przepisano lokalną historię: opis commita fazy 5 poprawiono bez zmian plików (9a96742 → 9a40fc6), przez co zmieniły się też numery dwóch następnych commitów (8bc4571 → 5e6cfe1, 7cf782c → b3ad42b). Pliki w commitach sprzed poprawki, w tym pierwsza wersja raportu, zostają w historii.
+- **Bez zmian.** Zestaw, plik decyzji, progi, zapisy przebiegów, liczby i wynik „niespełnione”.
+- **Skutek.** Wynik testu nie mierzy zgodności z niezależnymi ludzkimi etykietami, więc kryterium PRD o takim teście nie jest sprawdzone.
+
 ## Testing Strategy
 
 ### Unit Tests:
@@ -363,11 +374,11 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 5.1 Zamrożony zestaw testowy przechodzi walidację — 9a96742
-- [x] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany — 9a96742
-- [x] 5.3 Kontrole backendu przechodzą — 9a96742
+- [x] 5.1 Zamrożony zestaw testowy przechodzi walidację — 9a40fc6
+- [x] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany — 9a40fc6
+- [x] 5.3 Kontrole backendu przechodzą — 9a40fc6
 
 #### Manual
 
-- [x] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu — 9a96742
-- [x] 5.5 Użytkownik zaakceptował raport końcowy — 9a96742
+- [ ] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu
+- [x] 5.5 Użytkownik zaakceptował raport końcowy — 9a40fc6
