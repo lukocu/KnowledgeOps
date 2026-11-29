@@ -221,10 +221,10 @@ Progi są spełnione, gdy w rozstrzygającym przebiegu zgodność tez jest co na
 
 ### Raport
 
-Raport końcowy S-11 (zastąp nazwy przebiegami z `data/evals/`, powtarzając `--run`):
+Raport końcowy S-11 jest w [archiwum zmiany](../context/archive/2026-11-28-audit-evaluation/eval-report.md); nie nadpisuj go. Przykład zapisuje nowy raport w domyślnym pliku lokalnym (zastąp nazwy przebiegami z `data/evals/`, powtarzając `--run`):
 
 ```powershell
-Invoke-EvalCli eval-report-audit --run <PRZEBIEG_DEV_1> --run <PRZEBIEG_DEV_2> --run <PRZEBIEG_TEST> --out ../context/changes/audit-evaluation/eval-report.md --note "Uwaga użytkownika"
+Invoke-EvalCli eval-report-audit --run <PRZEBIEG_DEV_1> --run <PRZEBIEG_DEV_2> --run <PRZEBIEG_TEST> --note "Uwaga użytkownika"
 ```
 
 | Flaga | Domyślnie | Znaczenie |
