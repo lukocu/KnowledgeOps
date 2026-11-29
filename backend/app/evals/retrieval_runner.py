@@ -19,6 +19,7 @@ from psycopg import AsyncConnection
 
 from app.embeddings import EmbeddingConfig
 from app.embeddings_index import Coverage, embedding_coverage
+from app.evals.chunking_decision import ChunkingDecision
 from app.evals.dataset import DatasetError, Split
 from app.evals.metrics import percentile
 from app.evals.retrieval_artifact import (
@@ -323,6 +324,7 @@ async def run_retrieval_eval(
     progress: Callable[[str], None] | None = None,
     save_computed: Callable[[RetrievalRunArtifact], None] | None = None,
     subset_scope: SubsetScope | None = None,
+    chunking_decision: ChunkingDecision | None = None,
 ) -> RetrievalRunArtifact:
     """Przebieg wszystkich metod na splicie, z którym wczytano `dataset`."""
     selected = normalize_methods(methods)
@@ -347,7 +349,13 @@ async def run_retrieval_eval(
     config_sha256 = config.config_sha256()
     # Przed jakimkolwiek wyszukiwaniem na pytaniach testowych.
     if split == "test":
-        assert_test_run_allowed(dataset.metadata, config_sha256)
+        if chunking_decision is None:
+            assert_test_run_allowed(dataset.metadata, config_sha256)
+        elif not chunking_decision.allows(config_sha256, config.dataset_sha256):
+            raise RetrievalGateError(
+                f"Hash konfiguracji przebiegu ({config_sha256}) albo zestaw pytań"
+                " nie jest dozwolony przez decyzję S-12"
+            )
 
     active_langfuse = ensure_langfuse_ready(
         settings, use_langfuse=use_langfuse, langfuse_client=langfuse_client

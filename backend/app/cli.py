@@ -66,6 +66,13 @@ from app.evals.audit_runner import (
     select_audit_items,
     write_audit_run,
 )
+from app.evals.chunking_decision import DEFAULT_CHUNKING_DECISION_PATH, load_decision
+from app.evals.chunking_report import (
+    DEFAULT_PRICES_PATH,
+    freeze_from_runs,
+    load_databases,
+    render_report,
+)
 from app.evals.conflicts import (
     DEFAULT_CONFLICTS_DATASET_PATH,
     DEFAULT_CONFLICTS_LANGFUSE_DATASET_NAME,
@@ -1033,7 +1040,9 @@ _DEFAULT_AUDIT_REPORT_PATH = _DEFAULT_EVAL_DIR / "audit-eval-report.md"
 _EVAL_EMBEDDING_TIMEOUT_S = 120.0
 
 
-def _print_retrieval_run_summary(artifact: RetrievalRunArtifact, path: Path) -> None:
+def _print_retrieval_run_summary(
+    artifact: RetrievalRunArtifact, path: Path, *, s04_rule: bool = True
+) -> None:
     result = artifact.result
     print(f"Przebieg: {artifact.run.run_name} (split {result.split})")
     print(f"Hash konfiguracji: {result.config_sha256}")
@@ -1056,7 +1065,7 @@ def _print_retrieval_run_summary(artifact: RetrievalRunArtifact, path: Path) -> 
         )
     print(f"Surowy JSON: {path}")
     decision = parse_decision(result.dataset.decision)
-    if result.split == "test" and decision is not None:
+    if s04_rule and result.split == "test" and decision is not None:
         outcome = apply_decision_rule(
             decision,
             {
@@ -1075,7 +1084,9 @@ def _eval_retrieval(
     data_dir: Path | None,
     no_langfuse: bool,
     chunk_set: str | None,
+    decision_path: Path | None = None,
 ) -> int:
+    chunking_decision = load_decision(decision_path) if decision_path else None
     settings = _settings_for_chunk_set(chunk_set)
     use_langfuse = not no_langfuse
     ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
@@ -1141,6 +1152,7 @@ def _eval_retrieval(
                 use_langfuse=use_langfuse,
                 progress=lambda message: print(message, flush=True),
                 save_computed=save_computed,
+                chunking_decision=chunking_decision,
             )
 
     artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
@@ -1150,7 +1162,7 @@ def _eval_retrieval(
         write_raw_run(path, artifact)
     else:
         path = write_retrieval_raw_run(out_dir, artifact)
-    _print_retrieval_run_summary(artifact, path)
+    _print_retrieval_run_summary(artifact, path, s04_rule=chunking_decision is None)
     return 0
 
 
@@ -1175,6 +1187,52 @@ def _eval_freeze_retrieval_decision(
     print(f"Próg {PRIMARY_METRIC}: {decision.threshold}")
     print(f"Hash konfiguracji: {decision.config_sha256}")
     print(f"Przebieg dev: {decision.dev_run}, zamrożono: {decision.frozen_at}")
+    return 0
+
+
+def _eval_freeze_chunking_decision(
+    out_path: Path,
+    retrieval_paths: list[Path],
+    answer_paths: list[Path],
+    databases_path: Path,
+    subset_path: Path,
+) -> int:
+    decision = freeze_from_runs(
+        out_path,
+        retrieval_paths=retrieval_paths,
+        answer_paths=answer_paths,
+        databases=load_databases(databases_path),
+        subset_path=subset_path,
+    )
+    print(f"Zapisano decyzję: {out_path}")
+    for run in decision.dev_runs:
+        print(
+            f"  {run.chunk_set_id}: recall_docs@8 {run.hits}/{run.n}, cytaty"
+            f" {run.citation_support:.3f}, budżet {run.budget_hits}/{run.n},"
+            f" tokeny odpowiedzi/pytanie {run.mean_tokens:.1f}"
+        )
+    print(f"Zwycięzca: {decision.winner_chunk_set_id}")
+    return 0
+
+
+def _eval_report_chunking(
+    decision_path: Path,
+    databases_path: Path,
+    prices_path: Path,
+    out_path: Path,
+    test_paths: list[Path],
+    facts_path: Path | None,
+) -> int:
+    render_report(
+        decision_path,
+        databases=load_databases(databases_path),
+        prices_path=prices_path,
+        out=out_path,
+        test_paths=test_paths,
+        facts_path=facts_path,
+    )
+    print(f"Raport Markdown: {out_path}")
+    print(f"Raport JSON: {out_path.with_suffix('.json')}")
     return 0
 
 
@@ -1932,6 +1990,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="id zestawu fragmentów (domyślnie CHUNK_SET_ID albo aktywny TechQA)",
     )
     retrieval_eval.add_argument(
+        "--decision",
+        type=Path,
+        default=None,
+        help="decyzja S-12; przy --split test zastępuje bramkę decyzji S-04",
+    )
+    retrieval_eval.add_argument(
         "--out-dir",
         type=Path,
         default=_DEFAULT_EVAL_DIR,
@@ -1947,6 +2011,74 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--no-langfuse",
         action="store_true",
         help="uruchamia lokalnie bez zapisu eksperymentów w Langfuse Cloud",
+    )
+    chunking_freezer = commands.add_parser(
+        "eval-freeze-chunking-decision",
+        help="zamraża zwycięzcę eksperymentu z chunkingiem z przebiegów dev",
+    )
+    chunking_freezer.add_argument(
+        "--dev-run",
+        action="append",
+        type=Path,
+        required=True,
+        help="surowy JSON eval-retrieval dev; po jednym na wariant",
+    )
+    chunking_freezer.add_argument(
+        "--answer-run",
+        action="append",
+        type=Path,
+        required=True,
+        help="surowy JSON eval-abstention dev, w kolejności --dev-run",
+    )
+    chunking_freezer.add_argument(
+        "--databases",
+        type=Path,
+        required=True,
+        help="JSON poza repozytorium: id zestawu -> adres bazy wariantu",
+    )
+    chunking_freezer.add_argument(
+        "--subset", type=Path, default=DEFAULT_SUBSET_PATH, help="plik podkorpusu"
+    )
+    chunking_freezer.add_argument(
+        "--out",
+        type=Path,
+        default=DEFAULT_CHUNKING_DECISION_PATH,
+        help="plik decyzji; istniejącego polecenie nie zastąpi",
+    )
+    chunking_reporter = commands.add_parser(
+        "eval-report-chunking",
+        help="generuje tabelę porównawczą wariantów chunkingu (Markdown i JSON)",
+    )
+    chunking_reporter.add_argument(
+        "--decision", type=Path, required=True, help="zamrożona decyzja S-12"
+    )
+    chunking_reporter.add_argument(
+        "--databases",
+        type=Path,
+        required=True,
+        help="JSON poza repozytorium: id zestawu -> adres bazy wariantu",
+    )
+    chunking_reporter.add_argument(
+        "--prices",
+        type=Path,
+        default=DEFAULT_PRICES_PATH,
+        help="cennik modeli",
+    )
+    chunking_reporter.add_argument(
+        "--test-run",
+        action="append",
+        type=Path,
+        default=[],
+        help="surowy JSON eval-retrieval test; można powtórzyć",
+    )
+    chunking_reporter.add_argument(
+        "--build-facts",
+        type=Path,
+        default=None,
+        help="JSON: id zestawu -> usage_path i embedding_seconds",
+    )
+    chunking_reporter.add_argument(
+        "--out", type=Path, required=True, help="docelowy plik Markdown"
     )
     decision_freezer = commands.add_parser(
         "eval-freeze-retrieval-decision",
@@ -2248,6 +2380,24 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.data_dir,
                 args.no_langfuse,
                 args.chunk_set,
+                args.decision,
+            )
+        if args.command == "eval-freeze-chunking-decision":
+            return _eval_freeze_chunking_decision(
+                args.out,
+                args.dev_run,
+                args.answer_run,
+                args.databases,
+                args.subset,
+            )
+        if args.command == "eval-report-chunking":
+            return _eval_report_chunking(
+                args.decision,
+                args.databases,
+                args.prices,
+                args.out,
+                args.test_run,
+                args.build_facts,
             )
         if args.command == "eval-freeze-retrieval-decision":
             return _eval_freeze_retrieval_decision(

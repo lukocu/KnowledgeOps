@@ -86,6 +86,9 @@ class EvalItemExecution(BaseModel):
     reference_judge: ReferenceJudgeResult | None = None
     cited_chunk_texts: dict[str, str] = Field(default_factory=dict)
     usage: TokenUsage | None = None
+    # Starsze artefakty zawierają tylko łączną wartość `usage`.
+    chat_usage: TokenUsage | None = None
+    judge_usage: TokenUsage | None = None
     # `None`, gdy graf przerwano przed końcem wyszukiwania (i w starych zapisach).
     retrieval: RetrievalInfo | None = None
 

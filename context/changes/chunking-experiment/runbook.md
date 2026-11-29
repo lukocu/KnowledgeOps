@@ -175,6 +175,47 @@ Invoke-EvalCli eval-abstention --split dev --chunk-set $chunkSet
 - `eval-retrieval --split test` na podkorpusie odrzuca bramka S-04, bo hash konfiguracji jest inny. Decyzja S-12 i jej bramka powstają w fazie 4.
 - Powtarzalność sprawdza `eval-compare-retrieval` na dwóch surowych zapisach z `../data/evals/`.
 
+## Faza 4: decyzja i raport
+
+### `databases.json`
+
+Każdy wariant ma osobną bazę, więc oba polecenia dostają `--databases`: JSON, który mapuje pełne id zestawu na adres jego bazy. Plik zawiera hasło, dlatego trzymaj go w `data/evals/` (poza repozytorium). Polecenia działają w kontenerze, więc adres hosta to `host.docker.internal`:
+
+```json
+{
+  "<id zestawu sections-v1>": "postgresql://<użytkownik>:<hasło>@host.docker.internal:5433/knowledgeops_chunking_sections_v1",
+  "<id zestawu chars-v1>": "postgresql://<użytkownik>:<hasło>@host.docker.internal:5433/knowledgeops_chunking_chars_v1"
+}
+```
+
+### Zamrożenie decyzji i raport
+
+`--dev-run` i `--answer-run` powtarza się raz na wariant, w tej samej kolejności. Oba przyjmują ścieżki do surowych plików JSON.
+
+```powershell
+Invoke-EvalCli eval-freeze-chunking-decision --dev-run ../data/evals/<retrieval sections>.json --answer-run ../data/evals/<abstention sections>.json --dev-run ../data/evals/<retrieval chars>.json --answer-run ../data/evals/<abstention chars>.json --databases ../data/evals/databases.json
+```
+
+```powershell
+Invoke-EvalCli eval-report-chunking --decision evals/chunking/decision.json --databases ../data/evals/databases.json --build-facts ../data/evals/build-facts.json --out ../data/evals/chunking-report.md
+```
+
+- Decyzję zamraża się raz. **Przy próbie (krok 4.4) dodaj do obu poleceń inną ścieżkę:** `--out ../data/evals/decision-proba.json` przy zamrażaniu i `--decision ../data/evals/decision-proba.json` przy raporcie. Domyślny plik `evals/chunking/decision.json` powstaje dopiero w fazie 5, z przebiegów wszystkich wariantów.
+- Zamrożenie odrzuca przebiegi odpowiedzi z `--limit`, ze spadkiem do BM25, z inną konfiguracją niż pozostałe oraz bez ocen cytatów. Potrzebne są przebiegi `eval-abstention` wykonane kodem fazy 4: starsze nie rozdzielają tokenów odpowiedzi i sędziego.
+- Tokeny w regule wyboru (ostatnie rozstrzygnięcie remisu) to średnia tokenów odpowiedzi na pytanie, bez sędziego. Pytanie bez trafień nie woła modelu i liczy się jako 0; pytanie bez danych o tokenach nie wchodzi do średniej.
+- Koszt na pytanie jest podany osobno dla odpowiedzi i sędziego. Choć jedno pytanie bez danych o tokenach daje „brak danych”, a model spoza `prices.json` daje „brak ceny”.
+- W `evals/chunking/prices.json` operator wpisuje dla każdego modelu `input_usd_per_1m`, `output_usd_per_1m`, `source_url` i `checked_at` (także dla modelu sędziego). Teraz plik jest pusty (`{}`).
+- Opcjonalny `--build-facts` mapuje pełne id zestawu na `usage_path` (tylko warianty z LLM, np. `../data/chunking-cache/context-v1/build-usage.json`) i `embedding_seconds` (czas z `build-embeddings`). Model i fallbacki są czytane z `build-usage.json`. Bez tych danych raport pokazuje „brak danych”.
+- Raport zapisuje obok Markdown plik JSON z długościami fragmentów. Czyta pliki przebiegów ze ścieżek zapisanych w decyzji, więc nie przenoś ich po zamrożeniu.
+
+### Test
+
+```powershell
+Invoke-EvalCli eval-retrieval --split test --chunk-set $chunkSet --decision evals/chunking/decision.json
+```
+
+Z `--decision` bramka przepuszcza tylko hash zwycięzcy i punktu odniesienia; bez flagi działa bramka S-04. Przebiegi testowe do raportu przekazuje się przez powtarzane `--test-run <plik JSON>`. Raport nie czyta testowych przebiegów `eval-abstention`: ich wyniki dopisuje się do `eval-report.md` osobno.
+
 ## Po eksperymencie
 
 Wróć do głównej bazy:

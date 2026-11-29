@@ -679,29 +679,29 @@ Operator buduje warianty, uruchamia dev, zamraża decyzję, uruchamia test zwyci
 
 #### Automated
 
-- [x] 3.1 Migracja 0009 stosuje się na czystej bazie i na bazie z danymi: `cd backend; uv run python -m app.cli migrate`
-- [x] 3.2 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [x] 3.3 Test, że cytat z `context` jest odrzucany przez `quote_check`, przechodzi
-- [x] 3.4 Test ponownej budowy z pamięci podręcznej (ten sam `state_sha256`, zero wywołań) przechodzi
-- [x] 3.5 Kontrakt API bez zmian: `cd backend; uv run python scripts/export_openapi.py` nie zmienia `backend/openapi.json`
+- [x] 3.1 Migracja 0009 stosuje się na czystej bazie i na bazie z danymi: `cd backend; uv run python -m app.cli migrate` — 70ce95e
+- [x] 3.2 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest` — 70ce95e
+- [x] 3.3 Test, że cytat z `context` jest odrzucany przez `quote_check`, przechodzi — 70ce95e
+- [x] 3.4 Test ponownej budowy z pamięci podręcznej (ten sam `state_sha256`, zero wywołań) przechodzi — 70ce95e
+- [x] 3.5 Kontrakt API bez zmian: `cd backend; uv run python scripts/export_openapi.py` nie zmienia `backend/openapi.json` — 70ce95e
 
 #### Manual
 
-- [x] 3.6 Po migracji głównej bazy ponowny `eval-retrieval --split dev` dla `sections-v1` daje część deterministyczną identyczną z przebiegiem `retrieval-dev-bca18e93-20261128T134301Z` (`eval-compare-retrieval`)
-- [x] 3.7 Kilkanaście kontekstów z `context-v1` przejrzanych ręcznie: opisują położenie fragmentu w dokumencie i nie dodają faktów spoza dokumentu
-- [x] 3.8 Kilka dokumentów z `topics-v1` przejrzanych ręcznie: granice leżą na zmianach tematu
+- [x] 3.6 Po migracji głównej bazy ponowny `eval-retrieval --split dev` dla `sections-v1` daje część deterministyczną identyczną z przebiegiem `retrieval-dev-bca18e93-20261128T134301Z` (`eval-compare-retrieval`) — 70ce95e
+- [x] 3.7 Kilkanaście kontekstów z `context-v1` przejrzanych ręcznie: opisują położenie fragmentu w dokumencie i nie dodają faktów spoza dokumentu — 70ce95e
+- [x] 3.8 Kilka dokumentów z `topics-v1` przejrzanych ręcznie: granice leżą na zmianach tematu — 70ce95e
 
 ### Phase 4: Harness eksperymentu
 
 #### Automated
 
-- [ ] 4.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [ ] 4.2 Testy reguły wyboru, bramki i `recall_budget@12000` przechodzą
-- [ ] 4.3 `eval-retrieval --split test` bez `--decision` dalej używa decyzji S-04 (test regresji bramki przechodzi)
+- [x] 4.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
+- [x] 4.2 Testy reguły wyboru, bramki i `recall_budget@12000` przechodzą
+- [x] 4.3 `eval-retrieval --split test` bez `--decision` dalej używa decyzji S-04 (test regresji bramki przechodzi)
 
 #### Manual
 
-- [ ] 4.4 `eval-report-chunking` na dwóch przebiegach dev w bazie eksperymentu daje czytelną tabelę z n w każdej komórce
+- [x] 4.4 `eval-report-chunking` na dwóch przebiegach dev w bazie eksperymentu daje czytelną tabelę z n w każdej komórce
 
 ### Phase 5: Przeprowadzenie eksperymentu i decyzja
 

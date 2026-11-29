@@ -295,6 +295,7 @@ async def execute_item(
     """
     handler = make_trace_handler(settings) if use_langfuse else None
     usage_handler = UsageMetadataCallbackHandler()
+    judge_usage_handler = UsageMetadataCallbackHandler()
     run_cfg = run_config(
         settings,
         chunk_set_id=chunk_set_id,
@@ -336,6 +337,7 @@ async def execute_item(
                 f" ({settings.answer_deadline_s:g}s)"
             ),
             usage=_extract_token_usage(usage_handler),
+            chat_usage=_extract_token_usage(usage_handler),
         )
     except Exception as exc:
         latency_ms = (time.monotonic() - started) * 1000.0
@@ -347,6 +349,7 @@ async def execute_item(
             latency_ms=latency_ms,
             error=f"{type(exc).__name__}: {exc}",
             usage=_extract_token_usage(usage_handler),
+            chat_usage=_extract_token_usage(usage_handler),
         )
 
     latency_ms = (time.monotonic() - started) * 1000.0
@@ -361,6 +364,7 @@ async def execute_item(
             error="brak wyniku answer w stanie końcowym grafu",
             retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
+            chat_usage=_extract_token_usage(usage_handler),
         )
 
     if isinstance(result, AbstainedResult):
@@ -376,6 +380,7 @@ async def execute_item(
             abstention_reason=cause,
             retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
+            chat_usage=_extract_token_usage(usage_handler),
         )
 
     if isinstance(result, ConflictingResult):
@@ -388,6 +393,7 @@ async def execute_item(
             answer=result,
             retrieval=final_state.get("retrieval"),
             usage=_extract_token_usage(usage_handler),
+            chat_usage=_extract_token_usage(usage_handler),
         )
 
     assert isinstance(result, AnsweredResult)
@@ -399,7 +405,7 @@ async def execute_item(
         result.claims,
         result.citations,
         chunk_texts,
-        callbacks=[usage_handler],
+        callbacks=[judge_usage_handler],
     )
     reference_judge = None
     if item.verified_label == "answerable_in_corpus" and item.answer.strip():
@@ -407,7 +413,7 @@ async def execute_item(
             item.question,
             item.answer,
             result.claims,
-            callbacks=[usage_handler],
+            callbacks=[judge_usage_handler],
         )
 
     cited_chunk_texts = {
@@ -415,6 +421,15 @@ async def execute_item(
         for citation in result.citations
         if citation.chunk_id in chunk_texts
     }
+    chat_usage = _extract_token_usage(usage_handler)
+    judge_usage = _extract_token_usage(judge_usage_handler)
+    total_usage = None
+    if chat_usage is not None or judge_usage is not None:
+        total_usage = TokenUsage(
+            input_tokens=sum(u.input_tokens for u in (chat_usage, judge_usage) if u),
+            output_tokens=sum(u.output_tokens for u in (chat_usage, judge_usage) if u),
+            total_tokens=sum(u.total_tokens for u in (chat_usage, judge_usage) if u),
+        )
     return EvalItemExecution(
         question_id=item.question_id,
         split=item.split,
@@ -427,7 +442,9 @@ async def execute_item(
         reference_judge=reference_judge,
         cited_chunk_texts=cited_chunk_texts,
         retrieval=final_state.get("retrieval"),
-        usage=_extract_token_usage(usage_handler),
+        usage=total_usage,
+        chat_usage=chat_usage,
+        judge_usage=judge_usage,
     )
 
 
