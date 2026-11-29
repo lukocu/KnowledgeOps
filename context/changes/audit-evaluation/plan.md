@@ -351,23 +351,23 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 4.1 Kontrole backendu przechodzą
-- [x] 4.2 Testy decyzji o progach przechodzą
-- [x] 4.3 Ważne przebiegi dev w obu zakresach i raport są gotowe
+- [x] 4.1 Kontrole backendu przechodzą — 27812b0
+- [x] 4.2 Testy decyzji o progach przechodzą — 27812b0
+- [x] 4.3 Ważne przebiegi dev w obu zakresach i raport są gotowe — 27812b0
 
 #### Manual
 
-- [x] 4.4 Użytkownik wybrał i zamroził oba progi
+- [x] 4.4 Użytkownik wybrał i zamroził oba progi — 27812b0
 
 ### Phase 5: Test niezależny i raport końcowy
 
 #### Automated
 
-- [ ] 5.1 Zamrożony zestaw testowy przechodzi walidację
-- [ ] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany
-- [ ] 5.3 Kontrole backendu przechodzą
+- [x] 5.1 Zamrożony zestaw testowy przechodzi walidację
+- [x] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany
+- [x] 5.3 Kontrole backendu przechodzą
 
 #### Manual
 
-- [ ] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu
-- [ ] 5.5 Użytkownik zaakceptował raport końcowy
+- [x] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu
+- [x] 5.5 Użytkownik zaakceptował raport końcowy

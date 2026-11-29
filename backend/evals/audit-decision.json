@@ -6,6 +6,6 @@
   "dev_run": "audit-dev-assigned-docs-20261129T000029Z",
   "dev_dataset_sha256": "09690b5daa7ac30047ae3072e43b171fc1d18c188a288d5ee2296bebafcc7312",
   "frozen_at": "2026-11-29T11:52:43.821858+00:00",
-  "official_test_run": null,
-  "test_dataset_sha256": null
+  "official_test_run": "audit-test-assigned-docs-20261129T120302Z",
+  "test_dataset_sha256": "5a0a66e94b157a73241778c766503b2d309fe26505111237be404e21c122f8d3"
 }

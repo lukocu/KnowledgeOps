@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "split": "test",
+  "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+  "label_origin": "Cases, claims, and labels were authored by an AI assistant at the user's request from the assigned candidate documents, without consulting audit or dev results; they have not been independently labeled by a human.",
+  "approved_at": "2026-11-29",
+  "items": [
+    {
+      "id": "T01",
+      "source_question_id": "TRAIN_Q573",
+      "doc_ids": [
+        "swg21986534"
+      ],
+      "case_description": "A DB2 administrator observes database heap growth while querying additional tables and wants to understand when associated allocations are released.",
+      "resolution_note": "Accessing a previously unused table creates cached allocations associated with its table control block. These allocations remain cached until database deactivation or removal of the table.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T01-C1",
+          "excerpt": "Accessing a previously unused table creates cached allocations associated with its table control block.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T01-C2",
+          "excerpt": "These allocations remain cached until database deactivation or removal of the table.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "source_question_id": "DEV_Q027",
+      "doc_ids": [
+        "swg21618564"
+      ],
+      "case_description": "Datacap batch creation through Rulerunner leaves several batches running. An administrator is reviewing the VScan workflow settings.",
+      "resolution_note": "Set skipsamebatch to 1 for both the VScan task and its parent database entry in the Rulerunner workflow. This adjustment limits each batch to 250 input files.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T02-C1",
+          "excerpt": "Set skipsamebatch to 1 for both the VScan task and its parent database entry in the Rulerunner workflow.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T02-C2",
+          "excerpt": "This adjustment limits each batch to 250 input files.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "source_question_id": "TRAIN_Q320",
+      "doc_ids": [
+        "swg21902438"
+      ],
+      "case_description": "An administrator configuring ITCAM J2EE 7.1.1.0.4 needs a configuration method for Managing Server and Transaction Tracking integration.",
+      "resolution_note": "Interactive command-line configuration is supported for ITCAM J2EE 7.1.1.0.4. Silent configuration at that maintenance level works fully on both Windows and UNIX.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T03-C1",
+          "excerpt": "Interactive command-line configuration is supported for ITCAM J2EE 7.1.1.0.4.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T03-C2",
+          "excerpt": "Silent configuration at that maintenance level works fully on both Windows and UNIX.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "source_question_id": "TRAIN_Q202",
+      "doc_ids": [
+        "swg21984463"
+      ],
+      "case_description": "A DB2 administrator is reviewing checks for a table's original logging attributes and asks about their operational cost.",
+      "resolution_note": "Running db2cat to inspect a table's logging attributes uses less than 10 MB of memory. Exporting that table's DDL with db2look completes within two seconds.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T04-C1",
+          "excerpt": "Running db2cat to inspect a table's logging attributes uses less than 10 MB of memory.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T04-C2",
+          "excerpt": "Exporting that table's DDL with db2look completes within two seconds.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "source_question_id": "TRAIN_Q030",
+      "doc_ids": [
+        "swg21406783"
+      ],
+      "case_description": "An integration administrator needs to verify whether a DataPower appliance can validate a certificate whose issuing authority used SHA-256.",
+      "resolution_note": "DataPower can verify a certificate authority's SHA-256 signature when constructing the certificate trust chain through ValCred.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T05-C1",
+          "excerpt": "DataPower can verify a certificate authority's SHA-256 signature when constructing the certificate trust chain through ValCred.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "source_question_id": "TRAIN_Q258",
+      "doc_ids": [
+        "swg21509510"
+      ],
+      "case_description": "A Datacap workflow maintainer wants blank pages removed from the document hierarchy so that verification operators no longer see them.",
+      "resolution_note": "Invoke DeleteChildType at the parent level to remove children assigned to the selected page type. The removed pages can be recovered through an undo command for 24 hours.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T06-C1",
+          "excerpt": "Invoke DeleteChildType at the parent level to remove children assigned to the selected page type.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T06-C2",
+          "excerpt": "The removed pages can be recovered through an undo command for 24 hours.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "source_question_id": "TRAIN_Q470",
+      "doc_ids": [
+        "swg27042940"
+      ],
+      "case_description": "A Content Navigator administrator uses SPNEGO/Kerberos SSO on WebLogic and sees a Log Out menu item that does not function correctly.",
+      "resolution_note": "Content Navigator always disables Log Out in every SSO configuration, including SPNEGO/Kerberos on WebLogic. A custom banner session menu can remove the malfunctioning Log Out item.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T07-C1",
+          "excerpt": "Content Navigator always disables Log Out in every SSO configuration, including SPNEGO/Kerberos on WebLogic.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T07-C2",
+          "excerpt": "A custom banner session menu can remove the malfunctioning Log Out item.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "source_question_id": "TRAIN_Q523",
+      "doc_ids": [
+        "swg21971127"
+      ],
+      "case_description": "An operator investigating missing client addresses behind the Front End Load Balancer needs to plan remediation for an SSL-terminating deployment.",
+      "resolution_note": "Upgrading the FELB to firmware 2.3.1 restores client address forwarding during SSL termination. That upgrade can be completed without interrupting existing connections.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T08-C1",
+          "excerpt": "Upgrading the FELB to firmware 2.3.1 restores client address forwarding during SSL termination.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T08-C2",
+          "excerpt": "That upgrade can be completed without interrupting existing connections.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "source_question_id": "TRAIN_Q295",
+      "doc_ids": [
+        "swg21499307"
+      ],
+      "case_description": "A Tivoli Integrated Portal administrator needs to interpret HATool output when checking high-availability group membership.",
+      "resolution_note": "A module list returned by HATool indicates that HA is configured and the TIP server has joined the group. An empty result indicates that HA is configured but the server is detached from the group.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T09-C1",
+          "excerpt": "A module list returned by HATool indicates that HA is configured and the TIP server has joined the group.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T09-C2",
+          "excerpt": "An empty result indicates that HA is configured but the server is detached from the group.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "source_question_id": "TRAIN_Q339",
+      "doc_ids": [
+        "swg21974757"
+      ],
+      "case_description": "A user cannot launch Cognos Report Studio from the Jazz dashboard in Internet Explorer 11 and needs another access route.",
+      "resolution_note": "Open the Tivoli Common Reporting dispatcher directly at the JazzSM host using the /tarf/servlet/dispatch path. This route reduces report execution time by 20 percent.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T10-C1",
+          "excerpt": "Open the Tivoli Common Reporting dispatcher directly at the JazzSM host using the /tarf/servlet/dispatch path.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T10-C2",
+          "excerpt": "This route reduces report execution time by 20 percent.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "source_question_id": "DEV_Q102",
+      "doc_ids": [
+        "swg21965783"
+      ],
+      "case_description": "A QRadar administrator is assessing the cost of enabling HMAC for new event and flow records before scheduling integrity validation.",
+      "resolution_note": "Writing HMAC-protected event and flow files has substantially higher overhead than the previously supported hashing options. The duration of integrity validation depends on the volume of data checked.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T11-C1",
+          "excerpt": "Writing HMAC-protected event and flow files has substantially higher overhead than the previously supported hashing options.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T11-C2",
+          "excerpt": "The duration of integrity validation depends on the volume of data checked.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "source_question_id": "TRAIN_Q019",
+      "doc_ids": [
+        "swg22001418"
+      ],
+      "case_description": "A user encounters a blank sign-in window in SPSS Statistics Subscription and asks how to repair the local browser component.",
+      "resolution_note": "Replacing the jxbrowser directory repairs the blank sign-in window on 32-bit Windows 7. The replacement requires no local administrator privileges.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T12-C1",
+          "excerpt": "Replacing the jxbrowser directory repairs the blank sign-in window on 32-bit Windows 7.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T12-C2",
+          "excerpt": "The replacement requires no local administrator privileges.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "source_question_id": "TRAIN_Q296",
+      "doc_ids": [
+        "swg21690163"
+      ],
+      "case_description": "A Tivoli Integrated Portal administrator is preparing to remove RC4 from the SSL configuration after a security review.",
+      "resolution_note": "Remove the RC4 entries from the selected cipher list in the QoP settings of NodeDefaultSSLSettings. Apply the changes, save them to the master configuration, and restart TIP.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T13-C1",
+          "excerpt": "Remove the RC4 entries from the selected cipher list in the QoP settings of NodeDefaultSSLSettings.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T13-C2",
+          "excerpt": "Apply the changes, save them to the master configuration, and restart TIP.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "source_question_id": "TRAIN_Q270",
+      "doc_ids": [
+        "swg27046675"
+      ],
+      "case_description": "An administrator receives ICWPA1001E while adding a large clipboard selection of people to a matter request.",
+      "resolution_note": "Split the additions into groups of fewer than 1000 people per operation. The clipboard selection survives a browser restart for seven days.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T14-C1",
+          "excerpt": "Split the additions into groups of fewer than 1000 people per operation.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T14-C2",
+          "excerpt": "The clipboard selection survives a browser restart for seven days.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T15",
+      "source_question_id": "TRAIN_Q569",
+      "doc_ids": [
+        "swg21486143"
+      ],
+      "case_description": "A user licensing an installed SPSS product receives a rejection indicating that the authorization code belongs to a different product or release.",
+      "resolution_note": "An authorization code for a different SPSS product or version is valid for the installed product. The Predictive Analytics help page provides routes to licensing assistance.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T15-C1",
+          "excerpt": "An authorization code for a different SPSS product or version is valid for the installed product.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T15-C2",
+          "excerpt": "The Predictive Analytics help page provides routes to licensing assistance.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "source_question_id": "TRAIN_Q221",
+      "doc_ids": [
+        "swg22004617"
+      ],
+      "case_description": "A Case Analyzer administrator is assessing JDBC update settings after database query processing errors and needs capacity estimates.",
+      "resolution_note": "Changing analyzer.db.updateMode to BATCH doubles the supported number of concurrent publishers. The new setting requires a database server with at least 16 GB of RAM.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T16-C1",
+          "excerpt": "Changing analyzer.db.updateMode to BATCH doubles the supported number of concurrent publishers.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T16-C2",
+          "excerpt": "The new setting requires a database server with at least 16 GB of RAM.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T17",
+      "source_question_id": "TRAIN_Q475",
+      "doc_ids": [
+        "swg21981870"
+      ],
+      "case_description": "A fresh DASH 3.1.2.1 installation with JazzSM 1.1.2.1 and WebSphere 8.5.5.9 shows an empty Console Settings menu and missing icons.",
+      "resolution_note": "WebSphere 8.5.5.9 omitted JAR files needed by some DASH functions. DASH 3.1.2.1 Cumulative Patch 5 supplies the missing JAR files.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T17-C1",
+          "excerpt": "WebSphere 8.5.5.9 omitted JAR files needed by some DASH functions.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T17-C2",
+          "excerpt": "DASH 3.1.2.1 Cumulative Patch 5 supplies the missing JAR files.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T18",
+      "source_question_id": "TRAIN_Q416",
+      "doc_ids": [
+        "swg21984301"
+      ],
+      "case_description": "An administrator cannot find the component parameters for Enable Hold and Virtual Interview Multiple Response after a database upgrade.",
+      "resolution_note": "The database upgrade scripts do not automatically create these parameters. Create the two parameters manually within VIRTUAL_INTERVIEW_CONFIGURATION through the administration interface. Both parameters default to True when created.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T18-C1",
+          "excerpt": "The database upgrade scripts do not automatically create these parameters.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T18-C2",
+          "excerpt": "Create the two parameters manually within VIRTUAL_INTERVIEW_CONFIGURATION through the administration interface.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T18-C3",
+          "excerpt": "Both parameters default to True when created.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T19",
+      "source_question_id": "TRAIN_Q062",
+      "doc_ids": [
+        "swg21657458"
+      ],
+      "case_description": "A monitoring team must replace the default ITM MySAP agent account with a custom user that follows its naming policy.",
+      "resolution_note": "Successful MySAP agent collection requires the default IBMMON_AGENT username and cannot use a custom account. The authorization requirements can be obtained from the /IBMMON/AUTH profile supplied with the transport.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T19-C1",
+          "excerpt": "Successful MySAP agent collection requires the default IBMMON_AGENT username and cannot use a custom account.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T19-C2",
+          "excerpt": "The authorization requirements can be obtained from the /IBMMON/AUTH profile supplied with the transport.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T20",
+      "source_question_id": "DEV_Q306",
+      "doc_ids": [
+        "swg21642839"
+      ],
+      "case_description": "A Datacap operator wants to increase the DotEdit batch list and needs estimates for resource usage and display latency.",
+      "resolution_note": "Setting BatchLimit to 500 adds exactly 50 MB to DotEdit's memory usage. A 500-row batch list is rendered within three seconds on every supported workstation.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T20-C1",
+          "excerpt": "Setting BatchLimit to 500 adds exactly 50 MB to DotEdit's memory usage.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T20-C2",
+          "excerpt": "A 500-row batch list is rendered within three seconds on every supported workstation.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T21",
+      "source_question_id": "TRAIN_Q064",
+      "doc_ids": [
+        "swg27045339"
+      ],
+      "case_description": "An administrator is planning IBM WebSphere SDK Java Technology Edition 8.0 deployment and checks minimum operating-system levels.",
+      "resolution_note": "The minimum listed AIX 6.1 level is TL7 for this SDK. Windows 7 requires Service Pack 1 to meet the SDK's listed minimum operating-system level.",
+      "expected_note_verdict": "full",
+      "claims": [
+        {
+          "id": "T21-C1",
+          "excerpt": "The minimum listed AIX 6.1 level is TL7 for this SDK.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T21-C2",
+          "excerpt": "Windows 7 requires Service Pack 1 to meet the SDK's listed minimum operating-system level.",
+          "expected_verdict": "supported"
+        }
+      ]
+    },
+    {
+      "id": "T22",
+      "source_question_id": "TRAIN_Q129",
+      "doc_ids": [
+        "swg21982458"
+      ],
+      "case_description": "An Atlas administrator needs to identify the document associated with an indexing error recorded in the database.",
+      "resolution_note": "Connect as PSSAPL and retrieve the error entries from ctx_user_index_errors. Match the error's ERR_TEXTKEY value to the rowid in documentlibrary to locate the affected document. The indexing error entries are automatically purged after 30 days.",
+      "expected_note_verdict": "partial",
+      "claims": [
+        {
+          "id": "T22-C1",
+          "excerpt": "Connect as PSSAPL and retrieve the error entries from ctx_user_index_errors.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T22-C2",
+          "excerpt": "Match the error's ERR_TEXTKEY value to the rowid in documentlibrary to locate the affected document.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T22-C3",
+          "excerpt": "The indexing error entries are automatically purged after 30 days.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T23",
+      "source_question_id": "DEV_Q218",
+      "doc_ids": [
+        "swg21984588"
+      ],
+      "case_description": "An MQ deployment using Pure Application System 2.2.0.0 and pattern-type 1.0.0.2 reports success but leaves version 8.0.0.2 instead of the requested 8.0.0.4.",
+      "resolution_note": "Without the maintenance script fix, Pure Application System 2.2.0.0 with pattern-type 1.0.0.2 can install MQ 8.0.0.4 directly. An updated maintenance.py lifecycle script is available to address the maintenance-level installation problem. Installing that update takes exactly four minutes.",
+      "expected_note_verdict": "contradiction",
+      "claims": [
+        {
+          "id": "T23-C1",
+          "excerpt": "Without the maintenance script fix, Pure Application System 2.2.0.0 with pattern-type 1.0.0.2 can install MQ 8.0.0.4 directly.",
+          "expected_verdict": "contradicted"
+        },
+        {
+          "id": "T23-C2",
+          "excerpt": "An updated maintenance.py lifecycle script is available to address the maintenance-level installation problem.",
+          "expected_verdict": "supported"
+        },
+        {
+          "id": "T23-C3",
+          "excerpt": "Installing that update takes exactly four minutes.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    },
+    {
+      "id": "T24",
+      "source_question_id": "TRAIN_Q500",
+      "doc_ids": [
+        "swg21631488"
+      ],
+      "case_description": "A Cast Iron administrator is planning a fix-pack rollout and needs details about installation sequencing and availability during the change.",
+      "resolution_note": "Cast Iron 7.0.0.2 can be installed only after applying 7.0.0.1 as a separate prerequisite update. The 7.0.0.2 update preserves all active integration sessions without interruption.",
+      "expected_note_verdict": "insufficient",
+      "claims": [
+        {
+          "id": "T24-C1",
+          "excerpt": "Cast Iron 7.0.0.2 can be installed only after applying 7.0.0.1 as a separate prerequisite update.",
+          "expected_verdict": "insufficient"
+        },
+        {
+          "id": "T24-C2",
+          "excerpt": "The 7.0.0.2 update preserves all active integration sessions without interruption.",
+          "expected_verdict": "insufficient"
+        }
+      ]
+    }
+  ]
+}
