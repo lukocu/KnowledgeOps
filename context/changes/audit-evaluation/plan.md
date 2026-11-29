@@ -293,6 +293,12 @@ Zamrożenie 24 spraw użytkownika, przebiegi testowe i opublikowany raport. Faza
 - **Pozycja 5.4.** Zostaje odznaczona. Oświadczenie nie mówi, kto dokładnie był autorem i czy nie oglądał wyników audytu.
 - **Skutek.** Wyniku testu nie należy przedstawiać jako potwierdzonej zgodności z niezależnymi ludzkimi etykietami. Zestaw, decyzja, progi, liczby i wynik „niespełnione” bez zmian. Opis commita 9a40fc6 podaje tylko wersję z metadanych.
 
+### 2026-11-29: zaznaczenie 5.4 na podstawie oświadczenia (po wpisach wyżej)
+
+- **Oświadczenie.** Przed archiwizacją użytkownik wybrał „Zaznacz 5.4”, potwierdzając, że 24 sprawy oznaczył sam, bez AI i bez oglądania wyników audytu.
+- **Podstawa zaznaczenia.** 5.4 jest zaznaczone tylko na podstawie tego oświadczenia. Zastępuje to zdania z wpisów wyżej o pozostawieniu go odznaczonym. Oświadczenia nie zweryfikowano.
+- **Sprzeczność pozostaje.** `label_origin` nadal mówi, że etykiety napisał asystent AI, a pochodzenia tego zdania nie wyjaśniono. Zaznaczone 5.4 nie potwierdza niezależnie ludzkich etykiet; raport nadal opisuje autorstwo jako sporne i nie był generowany ponownie.
+
 ## Testing Strategy
 
 ### Unit Tests:
@@ -388,5 +394,5 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Manual
 
-- [ ] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu
+- [x] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu — 9a40fc6
 - [x] 5.5 Użytkownik zaakceptował raport końcowy — 9a40fc6

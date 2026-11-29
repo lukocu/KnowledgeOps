@@ -58,6 +58,7 @@ Ustalenia F2–F6 opisują luki w kodzie. W wykonanych przebiegach testowych nie
 - **Decision**: SKIPPED. Podczas triage padła odpowiedź, że sprawy powstały „Samodzielnie” (bez AI). Nie wyjaśnia ona, skąd wzięła się przeciwna treść `label_origin`, i nie została niezależnie potwierdzona. Sprzeczność pozostaje w repozytorium, więc wyniku testu nie należy przedstawiać jako potwierdzonego testu na ręcznych, niezależnych etykietach, dopóki nie zostanie wyjaśniona.
 - **Aktualizacja po triage (2026-11-29)**: zapadła decyzja o zastosowaniu Fix A. Opis w raporcie jest przypisany do hasha zestawu i zgodny z `label_origin`, doszło ograniczenie, a raport wygenerowano ponownie z tych samych zapisów (liczby i werdykt bez zmian). W planie dopisano odstępstwo i odznaczono 5.4. Zestawu, decyzji i progów nie zmieniono. Po osobnej zgodzie przepisano opis commita fazy 5 bez zmian plików. Numery lokalnych commitów: 9a96742 → 9a40fc6, 8bc4571 → 5e6cfe1, 7cf782c → b3ad42b; pozostałe sekcje tego przeglądu używają starych. Pliki w commitach sprzed poprawki, w tym pierwsza wersja raportu, zostają w historii. Test na niezależnych ludzkich etykietach nie powstał (Fix B nie był wykonywany). Werdykt REJECTED i pozostałe sekcje opisują stan z chwili przeglądu.
 - **Oświadczenie po poprawce (2026-11-29)**: użytkownik oświadczył, że sprawy, tezy i etykiety napisał człowiek bez AI. Przeczy to `label_origin`; pochodzenia tego zdania nie wyjaśniono, a oświadczenia nie zweryfikowano. Raport i plan opisują teraz autorstwo jako sporne. 5.4 zostaje odznaczone.
+- **Przed archiwizacją (2026-11-29)**: 5.4 zaznaczono na podstawie oświadczenia użytkownika, że 24 sprawy oznaczył sam, bez AI i bez oglądania wyników audytu. Oświadczenia nie zweryfikowano; sprzeczność z `label_origin` pozostaje.
 
 ### F2 — Zestaw testowy nie jest zablokowany przed pierwszym ważnym przebiegiem
 
@@ -134,6 +135,7 @@ Ustalenia F2–F6 opisują luki w kodzie. W wykonanych przebiegach testowych nie
 - **Detail**: Zamrożenie nie porównuje tekstów z dokumentami. Ręczne porównanie opisów i notatek testowych z arkuszem kandydatów: brak wspólnych wycinków od 60 znaków; od 40 znaków w opisach T03, T18, T21 i notatce T23. Commit fazy 5 zatwierdzono z tą informacją. Zestawu dev tak nie porównano.
 - **Fix**: Przed push przejrzeć te cztery przypadki.
 - **Decision**: FIXED w zakresie przygotowania przeglądu: lokalny arkusz `data/evals/audit-test-overlaps.md` (wycinki 47–57 znaków w T03, T18, T21 i T23). Ocena arkusza przez właściciela przed push pozostaje otwarta. Zestawu nie zmieniano.
+- **Ocena właściciela (2026-11-29)**: cztery wycinki z arkusza mogą zostać w repozytorium. Dotyczy to tylko tych wycinków; zestawu dev tak nie porównano.
 
 ### F8 — Drobne rozbieżności spoza planu
 
