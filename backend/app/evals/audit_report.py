@@ -319,6 +319,17 @@ def _summary_table(run: AuditRunArtifact) -> list[str]:
             ["Tezy wzorcowe jako `błąd`", str(errors.expected_claims_as_error)],
             ["Notatki jako `błąd`", str(errors.notes_as_error)],
             ["Spadki do BM25", str(run.fallback_count)],
+            [
+                "Brakujące wektory",
+                "brak danych"
+                if run.missing_vectors is None
+                else str(run.missing_vectors),
+            ],
+            ["Commit git", f"`{run.git_commit or 'brak danych'}`"],
+            [
+                "Niezatwierdzone zmiany",
+                {True: "tak", False: "nie", None: "brak danych"}[run.git_dirty],
+            ],
             ["Czas: mediana", _fmt_ms(metrics.latency_median_ms)],
             ["Czas: p95", _fmt_ms(metrics.latency_p95_ms)],
             ["Hash zestawu", f"`{run.dataset_sha256}`"],

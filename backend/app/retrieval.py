@@ -566,11 +566,14 @@ async def retrieve_with_fallback(
     embedding_timeout_s: float,
     params: RetrievalParams = DEFAULT_RETRIEVAL_PARAMS,
     doc_ids: Sequence[str] | None = None,
+    on_fallback: Callable[[], None] | None = None,
 ) -> RetrievalOutcome:
     """`retrieve` metodą z ustawień; bez embeddingów jawnie spada do BM25.
 
     Łapie wyłącznie `EmbeddingUnavailableError`. Embedding powstaje przed
     otwarciem połączenia, więc wolny serwer embeddingów nie blokuje puli.
+    `on_fallback` jest wywoływane przed próbą BM25, więc spadek widać także wtedy,
+    gdy ona sama zawiedzie albo zostanie przerwana.
     """
     try:
         precomputed: EmbedQueryFn | None = None
@@ -597,6 +600,8 @@ async def retrieve_with_fallback(
     except EmbeddingUnavailableError as error:
         # Bez treści zapytania w logu.
         logger.warning("Wyszukiwanie spada z %s do BM25: %s", method, error)
+    if on_fallback is not None:
+        on_fallback()
     async with connect() as conn:
         chunks = await retrieve(
             conn,

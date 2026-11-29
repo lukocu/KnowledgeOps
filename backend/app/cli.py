@@ -45,6 +45,7 @@ from app.evals.audit_decision import (
     DEFAULT_AUDIT_DECISION_PATH,
     adopt_unrecorded_test_run,
     check_audit_test_dataset,
+    check_audit_test_history,
     freeze_audit_thresholds,
     load_audit_decision,
     require_audit_decision,
@@ -52,9 +53,11 @@ from app.evals.audit_decision import (
 from app.evals.audit_prepare import AuditPrepareReport, prepare_audit_test_candidates
 from app.evals.audit_report import render_audit_report
 from app.evals.audit_runner import (
+    AuditPreflightError,
     AuditRunArtifact,
     AuditScope,
     audit_run_evidence,
+    audit_test_lock,
     confirm_audit_eval_run,
     load_audit_run,
     load_audit_test_runs,
@@ -603,26 +606,63 @@ def _eval_audit(
     no_langfuse: bool,
     yes: bool,
 ) -> int:
-    decision_path = DEFAULT_AUDIT_DECISION_PATH
+    if split != "test":
+        return _run_audit_command(split, scope, limit, no_langfuse, yes)
     # Przed wczytaniem ustawień i zestawu oraz przed utworzeniem modelu.
-    if split == "test":
-        require_audit_decision(decision_path)
+    require_audit_decision(DEFAULT_AUDIT_DECISION_PATH)
+    with audit_test_lock(_DEFAULT_EVAL_DIR):
+        return _run_audit_command(split, scope, limit, no_langfuse, yes)
+
+
+def _count_missing_vectors(settings: Settings) -> int | None:
+    """Fragmenty zestawu TechQA bez aktualnego wektora; `None` dla bm25. Gdy nie da
+    się tego sprawdzić, przebieg się nie zaczyna."""
+    if settings.retrieval_method == "bm25":
+        return None
+    try:
+        with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+            coverage = embedding_coverage(
+                conn,
+                embedding_config_id=EmbeddingConfig.from_settings(settings).config_id,
+                chunk_set_ids=[settings.effective_chunk_set_id()],
+            )
+    except (psycopg.Error, LookupError) as error:
+        raise AuditPreflightError(
+            f"Nie sprawdzono pokrycia wektorów: {type(error).__name__}"
+        ) from error
+    if coverage.missing:
+        print(
+            f"OSTRZEŻENIE: brakuje {coverage.missing} z {coverage.total} wektorów;"
+            " przebieg będzie nieważny. Uruchom build-embeddings."
+        )
+    return coverage.missing
+
+
+def _run_audit_command(
+    split: Split,
+    scope: AuditScope,
+    limit: int | None,
+    no_langfuse: bool,
+    yes: bool,
+) -> int:
+    decision_path = DEFAULT_AUDIT_DECISION_PATH
     settings = Settings()
     use_langfuse = not no_langfuse
     ensure_langfuse_ready(settings, use_langfuse=use_langfuse)
     loaded = load_audit_dataset(default_audit_dataset_path(split), split=split)
     items = select_audit_items(loaded, limit)
     if split == "test":
-        previous = load_audit_test_runs(_DEFAULT_EVAL_DIR)
-        decision = adopt_unrecorded_test_run(
-            decision_path, [audit_run_evidence(run) for run in previous]
-        )
+        previous = [
+            audit_run_evidence(run) for run in load_audit_test_runs(_DEFAULT_EVAL_DIR)
+        ]
+        check_audit_test_history(previous, dataset_sha256=loaded.dataset_sha256)
+        decision = adopt_unrecorded_test_run(decision_path, previous)
         # Przed pytaniem o koszt; hash konfiguracji sprawdza runner.
         check_audit_test_dataset(
             decision, scope=scope, dataset_sha256=loaded.dataset_sha256
         )
     chat_model = make_chat_model(settings)
-    _print_vector_warnings(settings)
+    missing_vectors = _count_missing_vectors(settings)
 
     if not yes:
         confirmed = confirm_audit_eval_run(
@@ -670,6 +710,7 @@ def _eval_audit(
                 progress=lambda message: print(message, flush=True),
                 save_fn=save,
                 decision_path=decision_path,
+                missing_vectors=missing_vectors,
             )
 
     artifact = asyncio.run(_run(), loop_factory=asyncio.SelectorEventLoop)
@@ -686,12 +727,14 @@ def _eval_audit(
             file=sys.stderr,
         )
         return 1
-    if "incomplete" in artifact.invalid_reasons:
-        print(
-            "BŁĄD: przebieg jest nieważny, bo nie obejmuje wszystkich przypadków.",
-            file=sys.stderr,
-        )
-        return 1
+    for reason, message in (
+        ("incomplete", "nie obejmuje wszystkich przypadków"),
+        ("missing_vectors", "części fragmentów brakuje aktualnych wektorów"),
+        ("infrastructure", "audyty przerwał błąd bazy danych"),
+    ):
+        if reason in artifact.invalid_reasons:
+            print(f"BŁĄD: przebieg jest nieważny, bo {message}.", file=sys.stderr)
+            return 1
     return 0
 
 
@@ -706,6 +749,13 @@ def _eval_freeze_audit_thresholds(
         note_threshold=note_threshold,
         evidence=audit_run_evidence(artifact),
         dev_dataset=dev_dataset,
+        test_runs=sorted(
+            {
+                run.run_name
+                for directory in (runs_dir, _DEFAULT_EVAL_DIR)
+                for run in load_audit_test_runs(directory)
+            }
+        ),
     )
     metrics = artifact.evaluation.metrics
     print(f"Zapisano decyzję w {DEFAULT_AUDIT_DECISION_PATH}")

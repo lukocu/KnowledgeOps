@@ -91,9 +91,17 @@ def freeze_audit_thresholds(
     note_threshold: float,
     evidence: AuditRunEvidence,
     dev_dataset: LoadedAuditDataset,
+    test_runs: Sequence[str],
     now: datetime | None = None,
 ) -> AuditDecision:
-    """Zapisuje progi podane przez użytkownika; nigdy nie nadpisuje pliku."""
+    """Zapisuje progi podane przez użytkownika; nigdy nie nadpisuje pliku.
+
+    `test_runs` to nazwy istniejących przebiegów testowych, także nieważnych."""
+    if test_runs:
+        raise DatasetError(
+            "Progów nie można zamrozić, bo istnieją już przebiegi testowe:"
+            f" {', '.join(test_runs)}"
+        )
     _check_threshold("zgodności tez", claim_threshold)
     _check_threshold("zgodności notatek", note_threshold)
     if evidence.split != "dev":
@@ -159,6 +167,23 @@ def check_audit_test_dataset(
             "Zestaw testowy zmienił się po rozstrzygającym przebiegu"
             f" {decision.official_test_run}: hash {dataset_sha256}, a zapisany"
             f" {decision.test_dataset_sha256}"
+        )
+
+
+def check_audit_test_history(
+    runs: Sequence[AuditRunEvidence], *, dataset_sha256: str
+) -> None:
+    """Każdy wcześniejszy przebieg testowy, także nieważny, mógł już pokazać
+    wyniki, więc zestawu nie wolno po nim zmienić."""
+    different = sorted(
+        run.run_name
+        for run in runs
+        if run.split == "test" and run.dataset_sha256 != dataset_sha256
+    )
+    if different:
+        raise AuditGateError(
+            "Zestaw testowy zmienił się po wcześniejszych przebiegach testowych:"
+            f" {', '.join(different)}"
         )
 
 

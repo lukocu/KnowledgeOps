@@ -72,6 +72,16 @@ function Invoke-EvalCli {
             }
             [Environment]::SetEnvironmentVariable($name, $value)
         }
+        # W obrazie uv nie ma gita, więc commit i stan drzewa podaje host.
+        $gitState = @{
+            EVAL_GIT_COMMIT = "$(git rev-parse HEAD)"
+            EVAL_GIT_DIRTY = if (git status --porcelain) { 'true' } else { 'false' }
+        }
+        foreach ($name in $gitState.Keys) {
+            $previous[$name] = [Environment]::GetEnvironmentVariable($name)
+            [Environment]::SetEnvironmentVariable($name, $gitState[$name])
+            $passed += '-e', $name
+        }
         docker run --rm -it `
             -v "${PWD}:/repo" -w /repo/backend `
             -v knowledgeops-uv-cache:/root/.cache/uv `
@@ -173,7 +183,9 @@ Invoke-EvalCli eval-audit --split test --scope full-corpus
 
 Progi i zgodność ocenia się na `assigned-docs`; `full-corpus` jest informacyjny. Przed startem polecenie pokazuje szacowaną liczbę wywołań i pyta o zgodę (domyślnie nie). Po zgodzie, a przed pierwszym audytem, sprawdza przypisane dokumenty (`assigned-docs`), dostępność modelu czatu i, poza `bm25`, embeddingów. Gdy kontrola zawiedzie, przebieg się nie zaczyna. Audyty biegną po jednym.
 
-**Ważność.** Przebieg jest ważny, gdy obejmuje wszystkie przypadki, nie ma `--limit` i żadne wyszukiwanie nie spadło do BM25. Powody nieważności to `limit`, `bm25_fallback` i `incomplete`; dwa ostatnie dają kod wyjścia 1. Błędy modelu i przekroczenia czasu audytu nie unieważniają przebiegu: liczą się jako wyniki `błąd`.
+**Ważność.** Przebieg jest ważny, gdy obejmuje wszystkie przypadki, nie ma `--limit`, żadne wyszukiwanie nie spadło do BM25, żadnemu fragmentowi zestawu nie brakuje wektora i żaden audyt nie przerwał błąd bazy. Powody nieważności to `limit`, `bm25_fallback`, `incomplete`, `missing_vectors` i `infrastructure`; poza `limit` dają kod wyjścia 1. Spadek do BM25 liczy się także wtedy, gdy sam BM25 potem zawiedzie. Jeśli pokrycia wektorów nie da się sprawdzić, przebieg się nie zaczyna. Błędy modelu i przekroczenia czasu audytu nie unieważniają przebiegu: liczą się jako wyniki `błąd`.
+
+Zapis i raport podają commit git oraz to, czy były niezatwierdzone zmiany (w kontenerze ze zmiennych `EVAL_GIT_COMMIT` i `EVAL_GIT_DIRTY`). Hash konfiguracji nie obejmuje kodu, więc te pola pokazują jego zmianę, ale jej nie blokują.
 
 **Surowy zapis** `data/evals/audit-<split>-<scope>-<UTC>.json` powstaje i jest uzupełniany po każdym przypadku, zanim wynik trafi do eksperymentu Langfuse. Zawiera cytaty z dokumentów TechQA, więc zostaje w `data/evals/` i nie trafia do repozytorium. To samo dotyczy arkusza kandydatów. Nie usuwaj zapisów testowych: korzystają z nich blokada testu i raport.
 
@@ -192,7 +204,7 @@ Invoke-EvalCli eval-freeze-audit-thresholds --claim-threshold <PRÓG_TEZ> --note
 | `--dev-run` | wymagana | nazwa przebiegu bez `.json` |
 | `--runs-dir` | `../data/evals` | katalog surowych zapisów |
 
-Wskazany przebieg musi być ważnym przebiegiem dev `assigned-docs` na aktualnej wersji zestawu dev. Polecenie zapisuje `evals/audit-decision.json` (progi, hash konfiguracji, przebieg dev, hash zestawu dev, datę) i **nigdy nie nadpisuje tego pliku**.
+Wskazany przebieg musi być ważnym przebiegiem dev `assigned-docs` na aktualnej wersji zestawu dev, a w `--runs-dir` i `data/evals/` nie może być żadnego zapisu testowego, także nieważnego. Polecenie zapisuje `evals/audit-decision.json` (progi, hash konfiguracji, przebieg dev, hash zestawu dev, datę) i **nigdy nie nadpisuje tego pliku**.
 
 ### Przebieg testowy i rozstrzygnięcie
 
@@ -201,6 +213,8 @@ Wskazany przebieg musi być ważnym przebiegiem dev `assigned-docs` na aktualnej
 - Jest **jeden rozstrzygający przebieg**: pierwszy ważny przebieg testowy `assigned-docs`. Polecenie samo wpisuje do decyzji `official_test_run` i `test_dataset_sha256`, tylko raz, także z `--no-langfuse` i także wtedy, gdy publikacja zawiedzie po wykonaniu wszystkich przypadków. Kolejne przebiegi pokazują tylko rozrzut.
 - Jeśli taki przebieg nie został zapisany w decyzji (np. przerwany proces), następne `eval-audit --split test` najpierw wpisuje najwcześniejszy pasujący zapis z `data/evals/`. Dzieje się to jeszcze przed pytaniem o koszt.
 - Test `full-corpus` wymaga zapisanego rozstrzygającego przebiegu. Potem każdy test na zmienionym zestawie jest odrzucany.
+- Gdy dowolny wcześniejszy zapis testowy, także nieważny, ma inny hash zestawu, `eval-audit --split test` odmawia startu.
+- Naraz może działać jeden przebieg testowy; pilnuje tego `data/evals/audit-test.lock`. Po awaryjnym przerwaniu procesu usuń ten plik ręcznie, upewniwszy się, że żaden test nie działa.
 - Po zapisaniu rozstrzygającego przebiegu commituj zmieniony `backend/evals/audit-decision.json`.
 
 Progi są spełnione, gdy w rozstrzygającym przebiegu zgodność tez jest co najmniej równa progowi tez i zgodność notatek co najmniej równa progowi notatek. Wynik „niespełnione” też jest poprawnym zakończeniem ewaluacji.

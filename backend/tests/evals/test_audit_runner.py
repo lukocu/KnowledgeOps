@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, cast
 
+import psycopg
 import pytest
 from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models import LanguageModelInput
@@ -40,8 +41,10 @@ from app.evals.audit_runner import (
     AuditPreflightError,
     AuditRunArtifact,
     AuditScope,
+    audit_test_lock,
     build_audit_run_config,
     confirm_audit_eval_run,
+    current_git_state,
     load_audit_test_runs,
     run_audit_eval,
     write_audit_run,
@@ -719,3 +722,74 @@ def test_confirmation_shows_call_estimate() -> None:
 
     assert not accepted
     assert "ok. 7 (od 3 do 27" in printed[0]
+
+
+async def test_missing_vectors_invalidate_test_run(
+    search: FakeSearch, tmp_path: Path
+) -> None:
+    path = _write_decision(tmp_path)
+
+    artifact = await _run(
+        _dataset(_item("C1"), split="test"), decision_path=path, missing_vectors=3
+    )
+
+    assert artifact.invalid_reasons == ["missing_vectors"]
+    assert artifact.missing_vectors == 3
+    assert _official(path) == (None, None)
+
+
+async def test_fallback_is_counted_when_bm25_also_fails(
+    search: FakeSearch, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def failing(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("bm25 failed")
+
+    monkeypatch.setattr("app.retrieval.retrieve", failing)
+
+    artifact = await _run(_dataset(_item("C1")), embedder=FakeEmbedder(broken=True))
+
+    assert artifact.cases[0].execution.error is not None
+    assert artifact.fallback_count >= 1
+    assert artifact.invalid_reasons == ["bm25_fallback"]
+
+
+async def test_database_error_invalidates_test_run(
+    search: FakeSearch, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    async def unavailable(*_: Any, **__: Any) -> Any:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr("app.retrieval.retrieve", unavailable)
+    path = _write_decision(tmp_path)
+
+    artifact = await _run(_dataset(_item("C1"), split="test"), decision_path=path)
+
+    assert artifact.cases[0].infrastructure_error
+    assert artifact.invalid_reasons == ["infrastructure"]
+    assert _official(path) == (None, None)
+
+
+def test_git_state_comes_from_host_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EVAL_GIT_COMMIT", "A" * 40)
+    monkeypatch.setenv("EVAL_GIT_DIRTY", "true")
+    assert current_git_state() == ("a" * 40, True)
+
+    monkeypatch.delenv("EVAL_GIT_DIRTY")
+    assert current_git_state() == ("a" * 40, None)
+
+    monkeypatch.setenv("EVAL_GIT_COMMIT", "not a commit")
+    with pytest.raises(ValueError, match="EVAL_GIT_COMMIT"):
+        current_git_state()
+
+
+def test_second_test_run_is_blocked_and_lock_is_released(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="przerwane"):
+        with audit_test_lock(tmp_path):
+            with pytest.raises(AuditGateError, match="trwa"):
+                with audit_test_lock(tmp_path):
+                    pass
+            raise RuntimeError("przerwane")
+
+    with audit_test_lock(tmp_path):
+        pass
+    assert list(tmp_path.iterdir()) == []

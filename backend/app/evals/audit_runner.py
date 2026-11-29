@@ -10,9 +10,12 @@ należy tylko do `data/evals/`.
 import asyncio
 import hashlib
 import json
+import os
+import re
 import subprocess
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, cast, get_args
@@ -22,6 +25,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from langfuse import Langfuse
 from psycopg import AsyncConnection
+from psycopg import Error as DatabaseError
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.answering.schemas import ConfiguredRetrievalMethod, RetrievalInfo
@@ -37,6 +41,7 @@ from app.embeddings import EmbeddingConfig
 from app.evals.audit_dataset import AuditEvalItem, LoadedAuditDataset
 from app.evals.audit_decision import (
     DEFAULT_AUDIT_DECISION_PATH,
+    AuditGateError,
     AuditRunEvidence,
     check_audit_test_config,
     check_audit_test_dataset,
@@ -71,7 +76,10 @@ from app.retrieval import (
 )
 from app.settings import Settings
 
-InvalidReason = Literal["limit", "bm25_fallback", "incomplete"]
+InvalidReason = Literal[
+    "limit", "bm25_fallback", "incomplete", "missing_vectors", "infrastructure"
+]
+_TEST_LOCK_NAME = "audit-test.lock"
 
 _DEFAULT_PROVIDER_HOST = "api.openai.com"
 _PREFLIGHT_PROMPT = "Reply with ready=true."
@@ -164,6 +172,8 @@ class AuditCaseRecord(BaseModel):
     retrieval: RetrievalInfo | None  # `None`, gdy audyt się nie udał
     retrieval_calls: list[RetrievalCall]
     trace_id: str | None
+    # Audyt przerwał błąd bazy, a nie modelu; taki przebieg jest nieważny.
+    infrastructure_error: bool = False
 
     @property
     def fallback_calls(self) -> int:
@@ -189,6 +199,10 @@ class AuditRunArtifact(BaseModel):
     started_at: str
     finished_at: str
     git_commit: str | None
+    # `None`: brak danych (np. starszy zapis albo kontener bez zmiennych hosta).
+    git_dirty: bool | None = None
+    # Fragmenty bez aktualnego wektora; `None` dla bm25 i starszych zapisów.
+    missing_vectors: int | None = None
     cases: list[AuditCaseRecord]
     evaluation: AuditEvaluation
     fallback_count: int  # liczba wyszukiwań, które spadły do BM25
@@ -273,18 +287,38 @@ def make_case_retriever(
         query: str, chunk_set_id: str, include_synthetic: bool, k: int
     ) -> tuple[list[str], RetrievalOutcome]:
         del include_synthetic  # ewaluacja nigdy nie dołącza zestawu syntetycznego
-        outcome = await retrieve_with_fallback(
-            connect,
-            query,
-            method=settings.retrieval_method,
-            chunk_set_id=chunk_set_id,
-            k=k,
-            embed_query_fn=embed_query_fn,
-            embedding_config_id=embedding_config_id,
-            embedding_timeout_s=settings.embedding_timeout_s,
-            params=DEFAULT_RETRIEVAL_PARAMS,
-            doc_ids=doc_ids,
-        )
+        fell_back = False
+
+        def mark_fallback() -> None:
+            nonlocal fell_back
+            fell_back = True
+
+        try:
+            outcome = await retrieve_with_fallback(
+                connect,
+                query,
+                method=settings.retrieval_method,
+                chunk_set_id=chunk_set_id,
+                k=k,
+                embed_query_fn=embed_query_fn,
+                embedding_config_id=embedding_config_id,
+                embedding_timeout_s=settings.embedding_timeout_s,
+                params=DEFAULT_RETRIEVAL_PARAMS,
+                doc_ids=doc_ids,
+                on_fallback=mark_fallback,
+            )
+        except BaseException:
+            # Także przerwanie limitem audytu: spadek już nastąpił.
+            if fell_back:
+                calls.append(
+                    RetrievalCall(
+                        query=query,
+                        method_used="bm25",
+                        fallback_reason="embeddings_unavailable",
+                        hits=[],
+                    )
+                )
+            raise
         calls.append(
             RetrievalCall(
                 query=query,
@@ -399,11 +433,14 @@ async def execute_audit_case(
 
     final_state: AuditState | None = None
     error: str | None = None
+    infrastructure_error = False
     started = time.perf_counter()
     try:
         async with asyncio.timeout(settings.audit_deadline_s) as deadline:
             final_state = cast(AuditState, await graph.ainvoke(state, config))
     except Exception as exc:
+        # Obejmuje też przekroczenie czasu puli (`PoolTimeout`).
+        infrastructure_error = isinstance(exc, DatabaseError)
         if isinstance(exc, TimeoutError) and deadline.expired():
             error = (
                 "TimeoutError: przekroczono audit_deadline_s"
@@ -430,14 +467,14 @@ async def execute_audit_case(
         retrieval=None if final_state is None else final_state["retrieval"],
         retrieval_calls=calls,
         trace_id=getattr(handler, "last_trace_id", None) if handler else None,
+        infrastructure_error=infrastructure_error,
     )
 
 
-def current_git_commit() -> str | None:
-    """Commit repozytorium albo `None`, gdy gita nie ma (np. w kontenerze)."""
+def _git_output(*args: str) -> str | None:
     try:
         completed = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+            ["git", *args],
             cwd=Path(__file__).resolve().parent,
             capture_output=True,
             text=True,
@@ -446,7 +483,43 @@ def current_git_commit() -> str | None:
         )
     except OSError, subprocess.SubprocessError:
         return None
-    return completed.stdout.strip() or None
+    return completed.stdout.strip()
+
+
+def current_git_state() -> tuple[str | None, bool | None]:
+    """`(commit, niezatwierdzone zmiany)`.
+
+    W kontenerze bez gita oba pola podaje host przez `EVAL_GIT_COMMIT` i
+    `EVAL_GIT_DIRTY` (`true`/`false`). Danych hosta i lokalnego gita nie mieszamy.
+    """
+    if from_host := os.environ.get("EVAL_GIT_COMMIT", "").strip().lower():
+        if not re.fullmatch(r"[0-9a-f]{7,64}", from_host):
+            raise ValueError("EVAL_GIT_COMMIT nie jest hashem commita")
+        flag = os.environ.get("EVAL_GIT_DIRTY", "").strip().lower()
+        return from_host, {"true": True, "false": False}.get(flag)
+    commit = _git_output("rev-parse", "HEAD") or None
+    if commit is None:
+        return None, None
+    status = _git_output("status", "--porcelain")
+    return commit, None if status is None else bool(status)
+
+
+@contextmanager
+def audit_test_lock(runs_dir: Path) -> Iterator[None]:
+    """Najwyżej jeden przebieg testowy naraz: o rozstrzygnięciu decyduje kolejność."""
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    path = runs_dir / _TEST_LOCK_NAME
+    try:
+        path.open("x").close()
+    except FileExistsError as exc:
+        raise AuditGateError(
+            f"Inny przebieg testowy trwa (plik {path}). Jeśli żaden proces nie"
+            " działa, np. po awaryjnym przerwaniu, usuń ten plik ręcznie."
+        ) from exc
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def default_audit_run_name(
@@ -611,10 +684,12 @@ async def run_audit_eval(
     progress: Callable[[str], None] | None = None,
     save_fn: Callable[[AuditRunArtifact], None] | None = None,
     decision_path: Path = DEFAULT_AUDIT_DECISION_PATH,
+    missing_vectors: int | None = None,
 ) -> AuditRunArtifact:
     """Przebieg audytów po jednym. `searchable_docs` daje `read_searchable_doc_ids`
     i jest potrzebne tylko w zakresie `assigned-docs`. `decision_path` dotyczy tylko
-    splitu testowego: pierwszy ważny przebieg `assigned-docs` zostaje tam zapisany."""
+    splitu testowego: pierwszy ważny przebieg `assigned-docs` zostaje tam zapisany.
+    `missing_vectors` > 0 unieważnia przebieg."""
     split = dataset.dataset.split
     # Przed jakimkolwiek wywołaniem modelu.
     decision = None
@@ -655,7 +730,7 @@ async def run_audit_eval(
 
     started = datetime.now(UTC)
     effective_run_name = run_name or default_audit_run_name(split, scope, now=started)
-    git_commit = current_git_commit()
+    git_commit, git_dirty = current_git_state()
     records: dict[str, AuditCaseRecord] = {}
 
     def build_artifact(langfuse: AuditLangfuseRef | None = None) -> AuditRunArtifact:
@@ -669,6 +744,10 @@ async def run_audit_eval(
             reasons.append("bm25_fallback")
         if len(executed) != len(items):
             reasons.append("incomplete")
+        if missing_vectors:
+            reasons.append("missing_vectors")
+        if any(case.infrastructure_error for case in cases):
+            reasons.append("infrastructure")
         return AuditRunArtifact(
             run_name=effective_run_name,
             split=split,
@@ -683,6 +762,8 @@ async def run_audit_eval(
             started_at=started.isoformat(),
             finished_at=datetime.now(UTC).isoformat(),
             git_commit=git_commit,
+            git_dirty=git_dirty,
+            missing_vectors=missing_vectors,
             cases=cases,
             evaluation=evaluate_audit_run(executed, [case.execution for case in cases]),
             fallback_count=fallback_count,
@@ -750,6 +831,7 @@ async def run_audit_eval(
                 "config_sha256": config.config_sha256(),
                 "dataset_sha256": dataset.dataset_sha256,
                 "git_commit": git_commit,
+                "git_dirty": git_dirty,
                 **config.model_dump(mode="json"),
             },
             dataset_metadata={

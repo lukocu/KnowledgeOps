@@ -13,6 +13,7 @@ from app.evals.audit_decision import (
     adopt_unrecorded_test_run,
     check_audit_test_config,
     check_audit_test_dataset,
+    check_audit_test_history,
     freeze_audit_thresholds,
     load_audit_decision,
     record_official_test_run,
@@ -35,6 +36,7 @@ def _freeze(
         "note_threshold": 0.5,
         "evidence": audit_run_evidence(run or artifact("dev-run")),
         "dev_dataset": dataset("dev"),
+        "test_runs": (),
     }
     return freeze_audit_thresholds(path, **(values | overrides))
 
@@ -225,6 +227,7 @@ def test_cli_freezes_thresholds_from_saved_dev_run(
     path = tmp_path / "audit-decision.json"
     monkeypatch.setattr(cli, "DEFAULT_AUDIT_DECISION_PATH", path)
     monkeypatch.setattr(cli, "load_audit_dataset", lambda *_, **__: dataset("dev"))
+    monkeypatch.setattr(cli, "_DEFAULT_EVAL_DIR", tmp_path)
     write_audit_run(tmp_path, artifact("dev-run"))
     arguments = [
         "eval-freeze-audit-thresholds",
@@ -244,3 +247,45 @@ def test_cli_freezes_thresholds_from_saved_dev_run(
 
     assert path.read_bytes() == content
     assert "już istnieje" in capsys.readouterr().err
+
+
+def test_history_rejects_other_dataset_also_after_invalid_run() -> None:
+    earlier = audit_run_evidence(
+        _test_run("interrupted", invalid_reasons=("incomplete",))
+    )
+
+    check_audit_test_history([earlier], dataset_sha256=earlier.dataset_sha256)
+    with pytest.raises(AuditGateError, match="interrupted"):
+        check_audit_test_history([earlier], dataset_sha256="0" * 64)
+
+
+def test_freeze_rejects_thresholds_after_any_test_run(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "audit-decision.json"
+    monkeypatch.setattr(cli, "DEFAULT_AUDIT_DECISION_PATH", path)
+    monkeypatch.setattr(cli, "load_audit_dataset", lambda *_, **__: dataset("dev"))
+    monkeypatch.setattr(cli, "_DEFAULT_EVAL_DIR", tmp_path / "default")
+    name = "audit-test-assigned-docs-20260101T000000Z"
+    write_audit_run(tmp_path / "default", _test_run(name))
+    write_audit_run(tmp_path, artifact("dev-run"))
+
+    code = cli.main(
+        [
+            "eval-freeze-audit-thresholds",
+            "--claim-threshold",
+            "0.75",
+            "--note-threshold",
+            "0.5",
+            "--dev-run",
+            "dev-run",
+            "--runs-dir",
+            str(tmp_path),
+        ]
+    )
+
+    assert code == 1
+    assert not path.exists()
+    assert name in capsys.readouterr().err
