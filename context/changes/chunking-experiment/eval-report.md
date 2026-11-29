@@ -8,7 +8,9 @@ Data przebiegów: 2026-11-29.
 
 Ta zmiana nie przełącza produkcji. Domyślnym zestawem aplikacji nadal jest `sections-v1`.
 
-**Zalecenie:** otworzyć osobną zmianę o przełączeniu na `context-v1`. Przed przełączeniem powinna ona zmierzyć wyszukiwanie i odpowiedzi na pełnym korpusie i brać pod uwagę także odmowy, których reguła nie obejmuje. Decyzję o jej otwarciu i o przełączeniu podejmuje użytkownik.
+**Warunek cytatów nie rozstrzyga stabilnie** (sekcja „Niestabilność warunku cytatów”). Te dane pokazują przewagę `context-v1` w wyszukiwaniu, nie w jakości cytatów.
+
+**Zalecenie:** jeśli przełączenie na `context-v1` ma być rozważane, to w osobnej zmianie, a jego podstawą jest przewaga w wyszukiwaniu. Przed przełączeniem powinna ona zmierzyć wyszukiwanie i odpowiedzi na pełnym korpusie i brać pod uwagę także odmowy, których reguła nie obejmuje. Decyzję o jej otwarciu i o przełączeniu podejmuje użytkownik.
 
 ## Uzasadnienie
 
@@ -23,6 +25,30 @@ Reguła (zamrożona 2026-11-29T22:15:46Z, przed testem): na dev przy `hybrid` wa
 | `topics-v1` | 120 | 25/25 (100%) | odpada: mniej trafień |
 
 `context-v1` i `sections-v1` mają na dev po jednej niewspartej tezie. Różnica 96,8% do 96,4% wynika tylko z liczby tez.
+
+### Niestabilność warunku cytatów
+
+*Korekta po przeglądzie implementacji (F1). Pierwsza wersja raportu mówiła, że płatne ewaluacje uruchomiono raz. To było nieprawdą.*
+
+Przy próbie z kroku 4.4 (zamrożenie próbne, `data/evals/decision-proba.json`) `sections-v1` i `chars-v1` dostały wcześniej po jednym przebiegu `eval-abstention --split dev`. Miały ten sam `config_sha256` i `state_sha256` co przebiegi użyte w decyzji.
+
+| Dev | `sections-v1`, próba | `sections-v1`, decyzja | `chars-v1`, próba | `chars-v1`, decyzja |
+| --- | --- | --- | --- | --- |
+| Przebieg `abstention-dev-20261129T…` | `191637Z` | `220757Z` | `191733Z` | `220853Z` |
+| Wsparte tezy (jak w regule) | 26/26 (100%) | 27/28 (96,4%) | 32/34 (94,1%) | 31/31 (100%) |
+| Poprawne odmowy (n=20) | 16 | 17 | 17 | 17 |
+| Błędne odmowy (n=27) | 7 | 6 | 5 | 5 |
+
+Wynik reguły zależy od tego, który przebieg się weźmie. Trafienia wyszukiwania i przebiegi pozostałych wariantów są w każdym wierszu te same:
+
+| Przebieg `sections-v1` | Przebieg `chars-v1` | Wynik reguły |
+| --- | --- | --- |
+| decyzja | decyzja | `context-v1` (zamrożona decyzja) |
+| decyzja | próba | `context-v1` |
+| próba | decyzja | `chars-v1` |
+| próba | próba | `sections-v1` |
+
+Zamrożona decyzja korzysta z późniejszego, kompletnego zestawu przebiegów pięciu wariantów i zostaje bez zmian. `context-v1` i pozostałe warianty mają po jednym przebiegu, więc ich zmienność nie jest znana. Wyniki wyszukiwania na dev i teście od tych przebiegów nie zależą.
 
 ## Test (jeden przebieg, `context-v1` i `sections-v1`)
 
@@ -109,8 +135,10 @@ Przeliczenie na pełny korpus (szacunek z proporcji, nie pomiar): przy około 10
 
 | Przebiegi | Tokeny wejścia / wyjścia | USD |
 | --- | --- | --- |
-| Dev, 5 wariantów po 47 pytań | 1 232 184 / 56 341 | ok. 0,51 |
+| Dev użyte w decyzji, 5 wariantów po 47 pytań | 1 232 184 / 56 341 | ok. 0,51 |
+| Dev z próby 4.4, 2 warianty po 47 pytań | 528 920 / 25 033 | ok. 0,22 |
 | Test, 2 warianty po 114 pytań | 1 224 020 / 64 015 | ok. 0,53 (`sections-v1` 0,26, `context-v1` 0,27) |
+| **Razem** | 2 985 124 / 145 389 | **ok. 1,26** |
 
 To wyliczenie z tokenów zapisanych w przebiegach (odpowiedź i sędzia) i cennika, nie rachunek dostawcy. Nie obejmuje niezapisanych ponowień.
 
@@ -131,7 +159,7 @@ Sprawdzone 2026-11-29, zapisane w `backend/evals/chunking/prices.json`.
 - **Nasze implementacje:** wynik dotyczy naszych wersji strategii na TechQA. Nic nie mówi o kodzie z kursu AI Devs 4.
 - **Splitter LangChain nie był testowany.** Zostało pięć wariantów, bez nowej zależności.
 - **Sędzia:** wsparcie cytatów i zgodność ze wzorcem ocenia ten sam model, który odpowiada.
-- **Pojedyncze przebiegi:** płatne ewaluacje uruchomiono raz. Dla miar odpowiedzi nie liczono istotności ani zmienności, a różnice o jedno czy dwa pytania lub tezy nie pozwalają wskazać lepszego wariantu.
+- **Mało przebiegów odpowiedzi:** test uruchomiono raz. Na dev `sections-v1` i `chars-v1` mają po dwa przebiegi, pozostałe warianty po jednym. Dla miar odpowiedzi nie liczono istotności ani rozkładu zmienności, a różnice o jedno czy dwa pytania lub tezy nie pozwalają wskazać lepszego wariantu.
 - **Dev przy pięciu wariantach:** przewaga zwycięzcy na dev to 6 trafień nad punktem odniesienia i 5 nad `chars-v1`.
 - **BM25:** statystyki są wspólne dla zestawów w jednym indeksie, więc każdy wariant ma osobną bazę. Po przebudowie indeksu `bm25` i `hybrid` nie muszą być identyczne bit w bit (runbook, pomiar migracji 0009).
 - **Pochodzenie przebiegów testowych:** pliki wyników wyszukiwania i odpowiedzi, w których szukano, nie zawierają commita. Według zapisu sesji test uruchomiono na commicie `7935cf2` z jednym nieśledzonym plikiem, `backend/evals/chunking/decision.json`.
