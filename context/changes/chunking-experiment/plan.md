@@ -695,13 +695,13 @@ Operator buduje warianty, uruchamia dev, zamraża decyzję, uruchamia test zwyci
 
 #### Automated
 
-- [x] 4.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest`
-- [x] 4.2 Testy reguły wyboru, bramki i `recall_budget@12000` przechodzą
-- [x] 4.3 `eval-retrieval --split test` bez `--decision` dalej używa decyzji S-04 (test regresji bramki przechodzi)
+- [x] 4.1 Kontrole backendu przechodzą: `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy .; uv run pytest` — cd17f1b
+- [x] 4.2 Testy reguły wyboru, bramki i `recall_budget@12000` przechodzą — cd17f1b
+- [x] 4.3 `eval-retrieval --split test` bez `--decision` dalej używa decyzji S-04 (test regresji bramki przechodzi) — cd17f1b
 
 #### Manual
 
-- [x] 4.4 `eval-report-chunking` na dwóch przebiegach dev w bazie eksperymentu daje czytelną tabelę z n w każdej komórce
+- [x] 4.4 `eval-report-chunking` na dwóch przebiegach dev w bazie eksperymentu daje czytelną tabelę z n w każdej komórce — cd17f1b
 
 ### Phase 5: Przeprowadzenie eksperymentu i decyzja
 

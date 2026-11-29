@@ -153,6 +153,19 @@ Invoke-EvalCli build-embeddings --chunk-set-id $chunkSet
 
 Obowiązuje ta sama kontrola świeżej bazy po `migrate` co wyżej.
 
+#### Budowa na Qwenie przez OpenRouter (decyzja użytkownika, 2026-11-29)
+
+Pełną budowę obu wariantów wykonuje `qwen/qwen3.5-flash-02-23`, żeby obniżyć koszt. Odpowiedzi i sędzia zostają na modelu z `.env`. Pliku `.env` się nie zmienia: te cztery zmienne nadpisuje się **tylko dla `import-techqa`** (w `Invoke-EvalCli` trzeba je przekazać do kontenera zamiast wartości z `.env`):
+
+| Zmienna | Wartość |
+| --- | --- |
+| `OPENAI_BASE_URL` | `https://openrouter.ai/api/v1` |
+| `OPENAI_API_KEY` | wartość `OPENROUTER_API_KEY` z `.env` (nie wypisuj jej) |
+| `CHAT_MODEL` | `qwen/qwen3.5-flash-02-23` |
+| `CHAT_REASONING_EFFORT` | `none` |
+
+Dostawca tego modelu (Alibaba) odrzuca `response_format`, gdy w wiadomościach nie ma słowa „JSON” (błąd 400). Dlatego oba prompty opisują kształt odpowiedzi. Ta zmiana dała nowe wersje promptów, więc pamięć podręczna z próbki Gemini poniżej nie pasuje już do bieżącego kodu.
+
 - Pamięć podręczna i zużycie są w `data/chunking-cache/<wariant>/` (w kontenerze `/repo/data/chunking-cache`; domyślna wartość `--llm-cache-dir` to `../data/chunking-cache` względem `backend/`). Katalog `/data/` jest poza repozytorium. Nie usuwaj go przed raportem: bez niego wariantu nie da się odbudować z tym samym `state_sha256`.
 - Model jest wołany przed otwarciem transakcji zapisu. Przed pierwszym wywołaniem polecenie sprawdza tylko, czy baza odpowiada i ma migrację 0009.
 - Przerwaną budowę (błąd API, `Ctrl+C`) wznawia to samo polecenie: gotowe odpowiedzi są brane z pamięci podręcznej. Jeśli przerwanie nastąpiło w trakcie wywołań modelu (przed wierszem „Model: …”), baza nie ma fragmentów i nie trzeba jej odtwarzać. Po przerwanym zapisie obowiązuje zasada 2 (nowa baza); modelu nie woła to ponownie.
