@@ -142,7 +142,7 @@ from app.synthetic.importer import (
     SyntheticImportReport,
     import_synthetic_snapshot,
 )
-from app.techqa.chunking import ChunkerConfig
+from app.techqa.chunking import CHUNKER_VARIANTS, ChunkerConfig, ChunkerVariant
 from app.techqa.importer import ImportReport, import_snapshot, load_manifest
 from app.techqa.search import Method, SearchHit, search_chunks
 
@@ -224,11 +224,12 @@ def _check_fallbacks(method: str, retrievals: Sequence[RetrievalInfo | None]) ->
     return 1
 
 
-def _import_techqa(data_dir: Path | None) -> int:
+def _import_techqa(data_dir: Path | None, chunker: ChunkerVariant) -> int:
     directory = data_dir if data_dir is not None else Settings().techqa_dir
     manifest = load_manifest()
     with psycopg.connect(Settings().database_url, connect_timeout=5) as conn:
-        report = import_snapshot(conn, directory, manifest, ChunkerConfig())
+        config = ChunkerConfig(variant=chunker)
+        report = import_snapshot(conn, directory, manifest, config)
     _print_report(report)
     _print_vector_warnings(Settings())
     return 0
@@ -1341,6 +1342,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="katalog z danymi (domyślnie TECHQA_DIR)",
     )
+    importer.add_argument(
+        "--chunker",
+        choices=CHUNKER_VARIANTS,
+        default=ChunkerConfig.variant,
+        help="wariant chunkera; import buduje tylko jego zestaw fragmentów",
+    )
     synthetic = commands.add_parser(
         "import-synthetic-conflicts",
         help="importuje migawkę syntetyczną synthetic@v1 (dokumenty autorskie)",
@@ -1920,7 +1927,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "migrate":
             return _migrate()
         if args.command == "import-techqa":
-            return _import_techqa(args.data_dir)
+            return _import_techqa(args.data_dir, args.chunker)
         if args.command == "search":
             return _search(
                 args.query,

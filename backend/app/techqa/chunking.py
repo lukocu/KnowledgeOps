@@ -1,4 +1,8 @@
-"""Chunker `sections-v1`: fragmenty do `max_chars` wzdłuż sekcji TechQA z offsetami."""
+"""Chunker: fragmenty do `max_chars` z offsetami; strategię wybiera `variant`.
+
+`sections-v1` dzieli wzdłuż sekcji TechQA, `chars-v1` oknami znakowymi,
+a `separators-v1` rekurencyjnie po separatorach, bez sekcji.
+"""
 
 import hashlib
 import io
@@ -7,24 +11,33 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Literal, get_args
 
 from app.techqa.normalize import NORMALIZER_VERSION, normalize_body
 from app.techqa.parse import parse_document
 
 DEFAULT_HEADING_PATTERN = r"^(?=[^a-z]*[A-Z]{3})[A-Z0-9][A-Z0-9 ()/&,\-:'.]{2,79}$"
 
-_SEPARATORS = ("\n\n", "\n")
+ChunkerVariant = Literal[
+    "sections-v1", "chars-v1", "separators-v1", "context-v1", "topics-v1"
+]
+CHUNKER_VARIANTS: tuple[ChunkerVariant, ...] = get_args(ChunkerVariant)
+
+_SECTION_SEPARATORS = ("\n\n", "\n")
+_RECURSIVE_SEPARATORS = ("\n\n", "\n", ". ", " ")
 
 
 @dataclass(frozen=True)
 class ChunkerConfig:
-    variant: str = "sections-v1"
+    variant: ChunkerVariant = "sections-v1"
     max_chars: int = 1500
     overlap_chars: int = 150
     heading_pattern: str = DEFAULT_HEADING_PATTERN
     normalizer: str = NORMALIZER_VERSION
 
     def __post_init__(self) -> None:
+        if self.variant not in CHUNKER_VARIANTS:
+            raise ValueError(f"nieznany wariant chunkera: {self.variant}")
         if self.max_chars <= 0:
             raise ValueError("max_chars musi być dodatnie")
         if not 0 <= self.overlap_chars < self.max_chars:
@@ -122,11 +135,16 @@ def _atoms(
         return _hard_cut(text, start, end, config)
     pieces: list[Span] = []
     pos = start
-    for part in text[start:end].split(separators[0]):
-        span = _trim(text, pos, pos + len(part))
+    separator = separators[0]
+    # Niebiała część separatora (kropka w ". ") zostaje przy lewej części.
+    kept = len(separator.rstrip())
+    parts = text[start:end].split(separator)
+    for index, part in enumerate(parts):
+        tail = kept if index < len(parts) - 1 else 0
+        span = _trim(text, pos, pos + len(part) + tail)
         if span is not None:
             pieces.append(span)
-        pos += len(part) + len(separators[0])
+        pos += len(part) + len(separator)
     if len(pieces) <= 1:
         return _atoms(text, start, end, separators[1:], config)
     atoms: list[Span] = []
@@ -167,13 +185,13 @@ def _overlap_start(
     return candidate if candidate < own_start else own_start
 
 
-def _split_section(
-    text: str, start: int, end: int, config: ChunkerConfig
+def _split_range(
+    text: str, start: int, end: int, separators: tuple[str, ...], config: ChunkerConfig
 ) -> list[Span]:
-    """Dzieli sekcję dłuższą niż limit: części łączone zachłannie, z nakładaniem."""
+    """Dzieli zakres po separatorach: części łączone zachłannie, z nakładaniem."""
     spans: list[Span] = []
     current: Span | None = None
-    for atom in _atoms(text, start, end, _SEPARATORS, config):
+    for atom in _atoms(text, start, end, separators, config):
         # Poza pierwszym fragmentem rezerwujemy miejsce na nakładanie.
         budget = (
             config.max_chars if not spans else config.max_chars - config.overlap_chars
@@ -195,10 +213,13 @@ def _split_section(
     return result
 
 
-def chunk_document(text: str, config: ChunkerConfig) -> list[Chunk]:
-    """Dzieli znormalizowaną treść na fragmenty; `text[start:end] == chunk.text`."""
+Piece = tuple[Span, tuple[str, ...]]
+
+
+def _section_pieces(text: str, config: ChunkerConfig) -> list[Piece]:
+    """`sections-v1`: krótkie sekcje łączone, długie dzielone."""
     heading_re = re.compile(config.heading_pattern)
-    pieces: list[tuple[Span, tuple[str, ...]]] = []
+    pieces: list[Piece] = []
 
     group: Span | None = None
     group_headings: list[str] = []
@@ -215,7 +236,8 @@ def chunk_document(text: str, config: ChunkerConfig) -> list[Chunk]:
             flush()
             headings = (heading,) if heading else ()
             pieces.extend(
-                (span, headings) for span in _split_section(text, start, end, config)
+                (span, headings)
+                for span in _split_range(text, start, end, _SECTION_SEPARATORS, config)
             )
         elif group is not None and end - group[0] <= config.max_chars:
             group = (group[0], end)
@@ -226,7 +248,63 @@ def chunk_document(text: str, config: ChunkerConfig) -> list[Chunk]:
             group = (start, end)
             group_headings = [heading] if heading else []
     flush()
+    return pieces
 
+
+def _char_windows(text: str, config: ChunkerConfig) -> list[Span]:
+    """`chars-v1`: okna do `max_chars` z nakładaniem, cięte na białym znaku.
+
+    Cięcie w środku tokenu zdarza się tylko wtedy, gdy token nie mieści się w oknie.
+    """
+    whole = _trim(text, 0, len(text))
+    if whole is None:
+        return []
+    pos, end = whole
+    own_start = pos  # pierwszy znak, którego nie obejmuje poprzednie okno
+    spans: list[Span] = []
+    while end - pos > config.max_chars:
+        limit = pos + config.max_chars
+        # Cięcie musi wypaść za `own_start`, żeby okno wniosło nowy tekst.
+        cut = next((k for k in range(limit, own_start, -1) if text[k].isspace()), None)
+        if cut is None:
+            if pos < own_start:
+                # Z nakładaniem nie ma gdzie przeciąć: okno zaczyna się bez niego.
+                pos = own_start
+                continue
+            cut = limit
+        span = _trim(text, pos, cut)
+        assert span is not None  # `pos` wskazuje niebiały znak
+        spans.append(span)
+        own_start = cut
+        while text[own_start].isspace():
+            own_start += 1
+        # Koniec następnego okna nie jest jeszcze znany, więc nie ogranicza nakładania.
+        pos = _overlap_start(text, span, own_start, own_start, config)
+    spans.append((pos, end))
+    return spans
+
+
+def _separator_spans(text: str, config: ChunkerConfig) -> list[Span]:
+    """`separators-v1`: rekurencyjny podział całej treści, bez sekcji."""
+    whole = _trim(text, 0, len(text))
+    if whole is None:
+        return []
+    return _split_range(text, *whole, _RECURSIVE_SEPARATORS, config)
+
+
+def chunk_document(text: str, config: ChunkerConfig) -> list[Chunk]:
+    """Dzieli znormalizowaną treść na fragmenty; `text[start:end] == chunk.text`."""
+    pieces: list[Piece]
+    if config.variant == "sections-v1":
+        pieces = _section_pieces(text, config)
+    elif config.variant == "chars-v1":
+        pieces = [(span, ()) for span in _char_windows(text, config)]
+    elif config.variant == "separators-v1":
+        pieces = [(span, ()) for span in _separator_spans(text, config)]
+    else:
+        raise ValueError(
+            f"wariant chunkera {config.variant} nie jest jeszcze obsługiwany"
+        )
     return [
         Chunk(ordinal=i, headings=headings, start=a, end=b, text=text[a:b])
         for i, ((a, b), headings) in enumerate(pieces)

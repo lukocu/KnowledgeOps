@@ -243,6 +243,72 @@ def _insert_chunk_set(
     )
 
 
+def _ensure_snapshot(
+    conn: psycopg.Connection, manifest: Manifest, documents: list[_Document]
+) -> None:
+    """Tworzy migawkę z dokumentami albo sprawdza zgodność istniejącej.
+
+    Istniejącej migawki nie zmienia: korzystają z niej inne zestawy fragmentów.
+    """
+    snapshot_id = manifest.snapshot_id
+    row = conn.execute(
+        "SELECT source, revision, manifest FROM snapshots WHERE id = %s",
+        (snapshot_id,),
+    ).fetchone()
+    if row is None:
+        conn.execute(
+            "INSERT INTO snapshots (id, source, revision, manifest)"
+            " VALUES (%s, %s, %s, %s)",
+            (snapshot_id, manifest.source, manifest.revision, Jsonb(manifest.files)),
+        )
+        with conn.cursor() as cursor, cursor.copy(_COPY_DOCUMENTS) as copy:
+            for d in documents:
+                copy.write_row(
+                    (
+                        snapshot_id,
+                        d.doc_id,
+                        d.canonical_doc_id,
+                        d.title,
+                        d.raw_text,
+                        d.raw_sha256,
+                        d.text,
+                        d.text_sha256,
+                    )
+                )
+        return
+    hint = (
+        " Niczego nie usunięto. Aby zbudować migawkę od nowa, usuń jej wiersz z"
+        " tabeli snapshots (usuwa to też wszystkie jej zestawy fragmentów)."
+    )
+    if tuple(row) != (manifest.source, manifest.revision, manifest.files):
+        raise ImportFailure(
+            f"Migawka {snapshot_id} w bazie ma inne źródło, rewizję lub hashe plików"
+            f" niż manifest.{hint}"
+        )
+    stored = {
+        found[0]: tuple(found[1:])
+        for found in conn.execute(
+            "SELECT doc_id, canonical_doc_id, title, raw_sha256, text_sha256"
+            " FROM documents WHERE snapshot_id = %s",
+            (snapshot_id,),
+        ).fetchall()
+    }
+    expected = {
+        d.doc_id: (d.canonical_doc_id, d.title, d.raw_sha256, d.text_sha256)
+        for d in documents
+    }
+    differing = sorted(
+        doc_id
+        for doc_id in stored.keys() | expected.keys()
+        if stored.get(doc_id) != expected.get(doc_id)
+    )
+    if differing:
+        raise ImportFailure(
+            f"Dokumenty migawki {snapshot_id} w bazie różnią się od importowanych"
+            f" ({len(differing)}, np. {', '.join(differing[:5])}).{hint}"
+        )
+
+
 def _state_hash(
     conn: psycopg.Connection, manifest: Manifest, config: ChunkerConfig
 ) -> str:
@@ -281,7 +347,11 @@ def import_snapshot(
     manifest: Manifest,
     config: ChunkerConfig,
 ) -> ImportReport:
-    """Weryfikuje migawkę i zastępuje jej stan w bazie jedną transakcją."""
+    """Weryfikuje migawkę i buduje jeden zestaw fragmentów jedną transakcją.
+
+    Migawka i dokumenty powstają przy pierwszym imporcie. Później import zastępuje
+    tylko zestaw wariantu z `config`; pozostałe zestawy zostają.
+    """
     timings: dict[str, float] = {}
 
     started = time.perf_counter()
@@ -321,51 +391,14 @@ def import_snapshot(
         previous = row[0] if row else None
         # 2.
         conn.execute("SET LOCAL work_mem = '64MB'")
-        # 3. jawne usunięcie poprzedniego stanu w kolejności zależności.
-        # Uwaga: import zastępuje CAŁĄ migawkę (wszystkie jej zestawy fragmentów,
-        # dokumenty i wiersz migawki). Przy drugim wariancie chunkera (S-12)
-        # trzeba zawęzić usuwanie do jednego zestawu.
-        conn.execute(
-            "DELETE FROM chunks WHERE chunk_set_id IN"
-            " (SELECT id FROM chunk_sets WHERE snapshot_id = %s)",
-            (manifest.snapshot_id,),
-        )
-        conn.execute(
-            "DELETE FROM chunk_sets WHERE snapshot_id = %s", (manifest.snapshot_id,)
-        )
-        conn.execute(
-            "DELETE FROM documents WHERE snapshot_id = %s", (manifest.snapshot_id,)
-        )
-        conn.execute("DELETE FROM snapshots WHERE id = %s", (manifest.snapshot_id,))
-        # 4.
-        conn.execute(
-            "INSERT INTO snapshots (id, source, revision, manifest)"
-            " VALUES (%s, %s, %s, %s)",
-            (
-                manifest.snapshot_id,
-                manifest.source,
-                manifest.revision,
-                Jsonb(manifest.files),
-            ),
-        )
+        # 3. migawka i dokumenty (wspólne dla wszystkich zestawów)
+        _ensure_snapshot(conn, manifest, documents)
+        # 4. usunięcie poprzedniego stanu tylko tego zestawu
+        conn.execute("DELETE FROM chunks WHERE chunk_set_id = %s", (chunk_set_id,))
+        conn.execute("DELETE FROM chunk_sets WHERE id = %s", (chunk_set_id,))
         # 5.
-        with conn.cursor() as cursor, cursor.copy(_COPY_DOCUMENTS) as copy:
-            for d in documents:
-                copy.write_row(
-                    (
-                        manifest.snapshot_id,
-                        d.doc_id,
-                        d.canonical_doc_id,
-                        d.title,
-                        d.raw_text,
-                        d.raw_sha256,
-                        d.text,
-                        d.text_sha256,
-                    )
-                )
-        # 6.
         _insert_chunk_set(conn, manifest, config)
-        # 7.
+        # 6.
         with conn.cursor() as cursor, cursor.copy(_COPY_CHUNKS) as copy:
             for doc_id, chunks in chunks_by_doc.items():
                 for chunk in chunks:
@@ -384,11 +417,11 @@ def import_snapshot(
                         )
                     )
         timings["zapis"] = time.perf_counter() - started
-        # 8.
+        # 7.
         started = time.perf_counter()
         state_sha256 = _state_hash(conn, manifest, config)
         timings["hash stanu"] = time.perf_counter() - started
-        # 9.
+        # 8.
         count_row = conn.execute(
             "SELECT count(*) FROM chunks WHERE chunk_set_id = %s", (chunk_set_id,)
         ).fetchone()
@@ -400,7 +433,7 @@ def import_snapshot(
             " built_at = now() WHERE id = %s",
             (chunk_count, state_sha256, chunk_set_id),
         )
-    # 10. commit następuje przy wyjściu z bloku transaction()
+    # 9. commit następuje przy wyjściu z bloku transaction()
 
     comparison: Comparison
     if not had_previous or previous is None:

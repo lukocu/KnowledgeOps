@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import psycopg
@@ -10,7 +11,7 @@ from app.synthetic.importer import (
     synthetic_chunk_set_id,
 )
 from app.techqa.chunking import ChunkerConfig
-from app.techqa.importer import import_snapshot
+from app.techqa.importer import ImportFailure, import_snapshot
 from tests.synthetic.helpers import SYNTHETIC_DOC_ID
 from tests.techqa.helpers import CHUNK_SET_ID, build_snapshot
 
@@ -36,6 +37,45 @@ def test_import_is_idempotent(conn: psycopg.Connection) -> None:
     assert conn.execute("SELECT count(*) FROM documents").fetchone() == (
         first.documents,
     )
+    assert conn.execute("SELECT count(*) FROM chunks").fetchone() == (first.chunks,)
+
+
+def test_import_keeps_other_chunk_sets(conn: psycopg.Connection) -> None:
+    sections = import_synthetic_snapshot(conn, DOCUMENTS_PATH, ChunkerConfig())
+    chars = import_synthetic_snapshot(
+        conn, DOCUMENTS_PATH, ChunkerConfig(variant="chars-v1")
+    )
+    again = import_synthetic_snapshot(conn, DOCUMENTS_PATH, ChunkerConfig())
+
+    assert again.comparison == "identyczny"
+    assert again.state_sha256 == sections.state_sha256
+    stored: dict[str, str] = dict(
+        conn.execute("SELECT id, state_sha256 FROM chunk_sets").fetchall()
+    )
+    assert stored == {
+        sections.chunk_set_id: sections.state_sha256,
+        chars.chunk_set_id: chars.state_sha256,
+    }
+    assert conn.execute("SELECT count(*) FROM chunks").fetchone() == (
+        sections.chunks + chars.chunks,
+    )
+
+
+def test_changed_documents_are_rejected_without_deleting(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    first = import_synthetic_snapshot(conn, DOCUMENTS_PATH, ChunkerConfig())
+    data = json.loads(DOCUMENTS_PATH.read_text(encoding="utf-8"))
+    data["documents"][0]["title"] += " (zmieniony)"
+    changed = tmp_path / DOCUMENTS_PATH.name
+    changed.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ImportFailure, match="Niczego nie usunięto"):
+        import_synthetic_snapshot(conn, changed, ChunkerConfig())
+
+    assert conn.execute("SELECT id, state_sha256 FROM chunk_sets").fetchall() == [
+        (first.chunk_set_id, first.state_sha256)
+    ]
     assert conn.execute("SELECT count(*) FROM chunks").fetchone() == (first.chunks,)
 
 

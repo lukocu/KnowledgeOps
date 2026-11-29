@@ -157,7 +157,7 @@ def test_failure_after_documents_rolls_back_and_keeps_previous_import(
     def fail(*args: object, **kwargs: object) -> None:
         raise RuntimeError("wstrzyknięty błąd")
 
-    # Zapis zestawu następuje po COPY dokumentów i po usunięciu poprzedniego stanu.
+    # Zapis zestawu następuje po usunięciu poprzedniego stanu zestawu.
     monkeypatch.setattr(importer, "_insert_chunk_set", fail)
     with pytest.raises(RuntimeError, match="wstrzyknięty błąd"):
         import_snapshot(
@@ -311,4 +311,78 @@ def test_train_context_without_filename_is_rejected(
     data_dir, manifest = build_snapshot(tmp_path, train=train)
     with pytest.raises(ImportFailure, match="TRAIN_Q042.*filename"):
         import_snapshot(conn, data_dir, manifest, ChunkerConfig())
+    _assert_empty(conn)
+
+
+def _chunk_sets(conn: psycopg.Connection) -> dict[str, tuple[int, str, int]]:
+    """Id zestawu -> (zapisana liczba, hash stanu, faktyczna liczba fragmentów)."""
+    return {
+        row[0]: (row[1], row[2], row[3])
+        for row in conn.execute(
+            "SELECT id, chunk_count, state_sha256,"
+            " (SELECT count(*) FROM chunks WHERE chunk_set_id = chunk_sets.id)"
+            " FROM chunk_sets"
+        ).fetchall()
+    }
+
+
+def test_second_variant_leaves_first_set_untouched(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    data_dir, manifest = build_snapshot(tmp_path)
+    sections = import_snapshot(conn, data_dir, manifest, ChunkerConfig())
+    chars_config = ChunkerConfig(variant="chars-v1")
+    chars = import_snapshot(conn, data_dir, manifest, chars_config)
+
+    assert chars.chunk_set_id == f"{SNAPSHOT_ID}/chars-v1"
+    assert chars.comparison == "pierwszy import"
+    expected = {
+        CHUNK_SET_ID: (sections.chunks, sections.state_sha256, sections.chunks),
+        chars.chunk_set_id: (chars.chunks, chars.state_sha256, chars.chunks),
+    }
+    assert _chunk_sets(conn) == expected
+    assert _count(conn, "snapshots") == 1
+    assert _count(conn, "documents") == manifest.expected_documents
+
+    # Ponowny import każdego wariantu jest idempotentny i nie rusza drugiego.
+    again_chars = import_snapshot(conn, data_dir, manifest, chars_config)
+    again_sections = import_snapshot(conn, data_dir, manifest, ChunkerConfig())
+
+    assert again_chars.comparison == again_sections.comparison == "identyczny"
+    assert again_chars.state_sha256 == chars.state_sha256
+    assert again_sections.state_sha256 == sections.state_sha256
+    assert _chunk_sets(conn) == expected
+
+
+@pytest.mark.parametrize(
+    "corruption",
+    [
+        "UPDATE documents SET text_sha256 = 'inny' WHERE doc_id = 'code_block'",
+        "UPDATE snapshots SET manifest = '{}'::jsonb",
+    ],
+    ids=["dokument", "manifest"],
+)
+def test_mismatched_snapshot_is_rejected_without_deleting(
+    conn: psycopg.Connection, tmp_path: Path, corruption: str
+) -> None:
+    data_dir, manifest = build_snapshot(tmp_path)
+    first = import_snapshot(conn, data_dir, manifest, ChunkerConfig())
+    conn.execute(corruption)
+    before = _chunk_sets(conn)
+
+    for config in (ChunkerConfig(), ChunkerConfig(variant="chars-v1")):
+        with pytest.raises(ImportFailure, match="Niczego nie usunięto"):
+            import_snapshot(conn, data_dir, manifest, config)
+
+    assert _chunk_sets(conn) == before
+    assert _count(conn, "chunks") == first.chunks
+    assert _count(conn, "documents") == manifest.expected_documents
+
+
+def test_unsupported_variant_writes_nothing(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    data_dir, manifest = build_snapshot(tmp_path)
+    with pytest.raises(ValueError, match="nie jest jeszcze obsługiwany"):
+        import_snapshot(conn, data_dir, manifest, ChunkerConfig(variant="topics-v1"))
     _assert_empty(conn)

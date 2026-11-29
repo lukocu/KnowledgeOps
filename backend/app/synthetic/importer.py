@@ -2,7 +2,7 @@
 
 Dokumenty przechodzą przez ten sam `normalize_body()` i `chunk_document()` co TechQA,
 więc fragmenty mają te same offsety i niezmienniki. Import jest transakcyjny
-i idempotentny; kasuje wyłącznie wiersze migawki `synthetic@v1`.
+i idempotentny; kasuje wyłącznie własny zestaw fragmentów w migawce `synthetic@v1`.
 """
 
 import hashlib
@@ -14,7 +14,7 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from app.techqa.chunking import ChunkerConfig, chunk_document
+from app.techqa.chunking import Chunk, ChunkerConfig, chunk_document
 from app.techqa.importer import Comparison, ImportFailure
 from app.techqa.normalize import normalize_body
 
@@ -114,39 +114,16 @@ def _state_hash(
     return digest.hexdigest()
 
 
-def import_synthetic_snapshot(
-    conn: psycopg.Connection, docs_path: Path, config: ChunkerConfig
-) -> SyntheticImportReport:
-    """Zastępuje migawkę `synthetic@v1` jedną transakcją; TechQA zostaje nietknięte."""
-    documents = load_synthetic_documents(docs_path)
-    chunk_set_id = synthetic_chunk_set_id(config)
-    prepared = []
-    for doc in documents:
-        text = normalize_body(doc.body)
-        prepared.append((doc, text, chunk_document(text, config)))
-    manifest = {docs_path.name: _sha(docs_path.read_text(encoding="utf-8"))}
-
-    with conn.transaction():
-        conn.execute("SELECT pg_advisory_xact_lock(%s)", (SYNTHETIC_IMPORT_LOCK_KEY,))
-        row = conn.execute(
-            "SELECT state_sha256 FROM chunk_sets WHERE id = %s", (chunk_set_id,)
-        ).fetchone()
-        had_previous = row is not None
-        previous = row[0] if row else None
-
-        conn.execute(
-            "DELETE FROM chunks WHERE chunk_set_id IN"
-            " (SELECT id FROM chunk_sets WHERE snapshot_id = %s)",
-            (SYNTHETIC_SNAPSHOT_ID,),
-        )
-        conn.execute(
-            "DELETE FROM chunk_sets WHERE snapshot_id = %s", (SYNTHETIC_SNAPSHOT_ID,)
-        )
-        conn.execute(
-            "DELETE FROM documents WHERE snapshot_id = %s", (SYNTHETIC_SNAPSHOT_ID,)
-        )
-        conn.execute("DELETE FROM snapshots WHERE id = %s", (SYNTHETIC_SNAPSHOT_ID,))
-
+def _ensure_snapshot(
+    conn: psycopg.Connection,
+    prepared: list[tuple[SyntheticDocument, str, list[Chunk]]],
+    manifest: dict[str, str],
+) -> None:
+    """Tworzy migawkę z dokumentami albo sprawdza zgodność istniejących dokumentów."""
+    row = conn.execute(
+        "SELECT 1 FROM snapshots WHERE id = %s", (SYNTHETIC_SNAPSHOT_ID,)
+    ).fetchone()
+    if row is None:
         conn.execute(
             "INSERT INTO snapshots (id, source, revision, manifest)"
             " VALUES (%s, %s, %s, %s)",
@@ -177,6 +154,73 @@ def import_synthetic_snapshot(
                     doc.audience,
                 ),
             )
+        return
+    stored = {
+        found[0]: tuple(found[1:])
+        for found in conn.execute(
+            "SELECT doc_id, title, raw_sha256, text_sha256, doc_date,"
+            " product_version, audience FROM documents WHERE snapshot_id = %s",
+            (SYNTHETIC_SNAPSHOT_ID,),
+        ).fetchall()
+    }
+    expected = {
+        doc.doc_id: (
+            doc.title,
+            _sha(doc.body),
+            _sha(text),
+            doc.doc_date,
+            doc.product_version,
+            doc.audience,
+        )
+        for doc, text, _ in prepared
+    }
+    differing = sorted(
+        doc_id
+        for doc_id in stored.keys() | expected.keys()
+        if stored.get(doc_id) != expected.get(doc_id)
+    )
+    if differing:
+        raise ImportFailure(
+            f"Dokumenty migawki {SYNTHETIC_SNAPSHOT_ID} w bazie różnią się od"
+            f" importowanych ({len(differing)}, np. {', '.join(differing[:5])})."
+            " Niczego nie usunięto. Aby zbudować migawkę od nowa, usuń jej wiersz z"
+            " tabeli snapshots (usuwa to też wszystkie jej zestawy fragmentów)."
+        )
+    # Przy tych samych dokumentach plik mógł się zmienić tylko w zapisie.
+    conn.execute(
+        "UPDATE snapshots SET manifest = %s WHERE id = %s",
+        (Jsonb(manifest), SYNTHETIC_SNAPSHOT_ID),
+    )
+
+
+def import_synthetic_snapshot(
+    conn: psycopg.Connection, docs_path: Path, config: ChunkerConfig
+) -> SyntheticImportReport:
+    """Buduje zestaw fragmentów `synthetic@v1` jedną transakcją.
+
+    Migawka i dokumenty powstają przy pierwszym imporcie. Później import zastępuje
+    tylko zestaw wariantu z `config`; TechQA i pozostałe zestawy zostają.
+    """
+    documents = load_synthetic_documents(docs_path)
+    chunk_set_id = synthetic_chunk_set_id(config)
+    prepared = []
+    for doc in documents:
+        text = normalize_body(doc.body)
+        prepared.append((doc, text, chunk_document(text, config)))
+    manifest = {docs_path.name: _sha(docs_path.read_text(encoding="utf-8"))}
+
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (SYNTHETIC_IMPORT_LOCK_KEY,))
+        row = conn.execute(
+            "SELECT state_sha256 FROM chunk_sets WHERE id = %s", (chunk_set_id,)
+        ).fetchone()
+        had_previous = row is not None
+        previous = row[0] if row else None
+
+        _ensure_snapshot(conn, prepared, manifest)
+        conn.execute("DELETE FROM chunks WHERE chunk_set_id = %s", (chunk_set_id,))
+        conn.execute("DELETE FROM chunk_sets WHERE id = %s", (chunk_set_id,))
+
         conn.execute(
             "INSERT INTO chunk_sets (id, snapshot_id, variant, config, config_sha256,"
             " chunk_count, state_sha256) VALUES (%s, %s, %s, %s, %s, NULL, NULL)",

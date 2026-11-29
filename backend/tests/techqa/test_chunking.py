@@ -7,6 +7,7 @@ from app.techqa.chunking import (
     DEFAULT_HEADING_PATTERN,
     Chunk,
     ChunkerConfig,
+    ChunkerVariant,
     chunk_document,
 )
 from app.techqa.normalize import NORMALIZER_VERSION, normalize_body
@@ -15,6 +16,14 @@ from tests.techqa.helpers import check_chunk_invariants, fixture_paths, read_fix
 
 CONFIG = ChunkerConfig()
 _VERSION = re.compile(r"\bV?\d+(?:\.\d+){2,}")
+DETERMINISTIC_VARIANTS: tuple[ChunkerVariant, ...] = (
+    "sections-v1",
+    "chars-v1",
+    "separators-v1",
+)
+NEW_VARIANTS = DETERMINISTIC_VARIANTS[1:]
+# Hash punktu odniesienia z S-04: jego zmiana zrywa łańcuch ewaluacji.
+SECTIONS_V1_SHA256 = "27e96744ecf5e7175087a662ee175a601333b23e2dcd9c2fda41704595fa5b7c"
 
 
 def _chunks(name: str) -> tuple[str, list[Chunk]]:
@@ -163,3 +172,112 @@ def test_small_limits_keep_invariants() -> None:
 def test_invalid_config_is_rejected(max_chars: int, overlap_chars: int) -> None:
     with pytest.raises(ValueError):
         ChunkerConfig(max_chars=max_chars, overlap_chars=overlap_chars)
+
+
+def _fixture_body(path: Path) -> str:
+    return normalize_body(parse_document(path.read_text(encoding="utf-8")).body)
+
+
+def _assert_whole_tokens(text: str, chunks: list[Chunk]) -> None:
+    for chunk in chunks:
+        assert chunk.start == 0 or text[chunk.start - 1].isspace(), chunk
+        assert chunk.end == len(text) or text[chunk.end].isspace(), chunk
+
+
+def test_sections_v1_config_sha256_is_pinned() -> None:
+    assert ChunkerConfig().config_sha256() == SECTIONS_V1_SHA256
+
+
+@pytest.mark.parametrize("variant", NEW_VARIANTS)
+def test_new_variants_share_default_limits_and_differ_in_hash(
+    variant: ChunkerVariant,
+) -> None:
+    config = ChunkerConfig(variant=variant)
+    assert (config.max_chars, config.overlap_chars) == (1500, 150)
+    assert config.config_sha256() != SECTIONS_V1_SHA256
+
+
+@pytest.mark.parametrize("variant", DETERMINISTIC_VARIANTS)
+@pytest.mark.parametrize("path", fixture_paths(), ids=lambda p: p.stem)
+def test_every_variant_keeps_invariants(path: Path, variant: ChunkerVariant) -> None:
+    body = _fixture_body(path)
+    for max_chars, overlap in [(1500, 150), (200, 30), (80, 20), (50, 0)]:
+        config = ChunkerConfig(
+            variant=variant, max_chars=max_chars, overlap_chars=overlap
+        )
+        assert check_chunk_invariants(body, config)
+
+
+@pytest.mark.parametrize("variant", DETERMINISTIC_VARIANTS)
+def test_every_variant_handles_empty_and_unbroken_text(
+    variant: ChunkerVariant,
+) -> None:
+    config = ChunkerConfig(variant=variant)
+    assert chunk_document("", config) == []
+    assert chunk_document(" \n\n ", config) == []
+    assert len(check_chunk_invariants("x" * 4000, config)) >= 3
+
+
+@pytest.mark.parametrize("variant", NEW_VARIANTS)
+def test_new_variants_have_no_headings(variant: ChunkerVariant) -> None:
+    body = normalize_body(parse_document(read_fixture("apar_template")).body)
+    chunks = check_chunk_invariants(body, ChunkerConfig(variant=variant))
+    assert all(chunk.headings == () for chunk in chunks)
+
+
+@pytest.mark.parametrize("path", fixture_paths(), ids=lambda p: p.stem)
+def test_chars_v1_does_not_cut_words(path: Path) -> None:
+    body = _fixture_body(path)
+    for max_chars, overlap in [(1500, 150), (400, 60)]:
+        config = ChunkerConfig(
+            variant="chars-v1", max_chars=max_chars, overlap_chars=overlap
+        )
+        _assert_whole_tokens(body, check_chunk_invariants(body, config))
+
+
+def test_chars_v1_overlaps_neighbouring_windows() -> None:
+    text = " ".join(f"w{i:03d}" for i in range(200))
+    config = ChunkerConfig(variant="chars-v1", max_chars=100, overlap_chars=20)
+    chunks = check_chunk_invariants(text, config)
+    _assert_whole_tokens(text, chunks)
+    for previous, current in zip(chunks, chunks[1:], strict=False):
+        assert 0 < previous.end - current.start <= config.overlap_chars
+
+
+@pytest.mark.parametrize("token_length", [85, 100])
+def test_chars_v1_drops_overlap_instead_of_cutting_a_word(token_length: int) -> None:
+    # Długi token nie mieści się w oknie razem z nakładaniem, ale mieści się sam.
+    long_token = "y" * token_length
+    text = f"{'ab ' * 40}{long_token} {'cd ' * 40}".strip()
+    config = ChunkerConfig(variant="chars-v1", max_chars=100, overlap_chars=20)
+    chunks = check_chunk_invariants(text, config)
+    _assert_whole_tokens(text, chunks)
+    assert any(long_token in chunk.text for chunk in chunks)
+
+
+def test_separators_v1_keeps_sentence_period_with_left_part() -> None:
+    text = "Alpha beta gamma. Delta epsilon zeta. Eta theta iota."
+    config = ChunkerConfig(variant="separators-v1", max_chars=20, overlap_chars=0)
+    chunks = check_chunk_invariants(text, config)
+    assert [chunk.text for chunk in chunks] == [
+        "Alpha beta gamma.",
+        "Delta epsilon zeta.",
+        "Eta theta iota.",
+    ]
+
+
+def test_separators_v1_ignores_section_headings() -> None:
+    text = "Intro line.\n\nCAUSE\nSome cause."
+    chunks = check_chunk_invariants(text, ChunkerConfig(variant="separators-v1"))
+    assert [chunk.text for chunk in chunks] == [text]
+
+
+@pytest.mark.parametrize("variant", ["context-v1", "topics-v1"])
+def test_variant_not_yet_supported_is_rejected(variant: ChunkerVariant) -> None:
+    with pytest.raises(ValueError, match=f"{variant} nie jest jeszcze obsługiwany"):
+        chunk_document("tekst", ChunkerConfig(variant=variant))
+
+
+def test_unknown_variant_is_rejected() -> None:
+    with pytest.raises(ValueError, match="nieznany wariant"):
+        ChunkerConfig(variant="inny")  # type: ignore[arg-type]
