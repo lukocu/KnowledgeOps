@@ -363,11 +363,11 @@ Bez migracji bazy. Ewaluacja nie zapisuje audytów ani sesji w bazie.
 
 #### Automated
 
-- [x] 5.1 Zamrożony zestaw testowy przechodzi walidację
-- [x] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany
-- [x] 5.3 Kontrole backendu przechodzą
+- [x] 5.1 Zamrożony zestaw testowy przechodzi walidację — 9a96742
+- [x] 5.2 Przebiegi testowe są wykonane, a rozstrzygający zapisany — 9a96742
+- [x] 5.3 Kontrole backendu przechodzą — 9a96742
 
 #### Manual
 
-- [x] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu
-- [x] 5.5 Użytkownik zaakceptował raport końcowy
+- [x] 5.4 Użytkownik oznaczył 24 sprawy bez oglądania wyników audytu — 9a96742
+- [x] 5.5 Użytkownik zaakceptował raport końcowy — 9a96742
