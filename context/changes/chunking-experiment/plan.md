@@ -707,13 +707,13 @@ Operator buduje warianty, uruchamia dev, zamraża decyzję, uruchamia test zwyci
 
 #### Automated
 
-- [ ] 5.1 `backend/evals/chunking/decision.json` istnieje, a druga próba `eval-freeze-chunking-decision` jest odrzucona
-- [ ] 5.2 `eval-retrieval --split test` dla zestawu spoza decyzji jest odrzucony przez bramkę
-- [ ] 5.3 Ponowny przebieg dev jednego wariantu daje identyczną część deterministyczną (`eval-compare-retrieval`)
+- [x] 5.1 `backend/evals/chunking/decision.json` istnieje, a druga próba `eval-freeze-chunking-decision` jest odrzucona
+- [x] 5.2 `eval-retrieval --split test` dla zestawu spoza decyzji jest odrzucony przez bramkę
+- [x] 5.3 Ponowny przebieg dev jednego wariantu daje identyczną część deterministyczną (`eval-compare-retrieval`)
 
 #### Manual
 
-- [ ] 5.4 Wszystkie pięć wariantów ma pełne pokrycie embeddingami i przebiegi dev, albo raport wyjaśnia, dlaczego któregoś brakuje
-- [ ] 5.5 `eval-report.md` zawiera tabelę z n, decyzję, uzasadnienie i ograniczenia, bez wymyślonych wyników
-- [ ] 5.6 `prices.json` ma ceny z `source_url` i `checked_at` dla każdego użytego modelu
-- [ ] 5.7 Roadmapa S-12 i pozycja 7 są zaktualizowane
+- [x] 5.4 Wszystkie pięć wariantów ma pełne pokrycie embeddingami i przebiegi dev, albo raport wyjaśnia, dlaczego któregoś brakuje
+- [x] 5.5 `eval-report.md` zawiera tabelę z n, decyzję, uzasadnienie i ograniczenia, bez wymyślonych wyników
+- [x] 5.6 `prices.json` ma ceny z `source_url` i `checked_at` dla każdego użytego modelu
+- [x] 5.7 Roadmapa S-12 i pozycja 7 są zaktualizowane

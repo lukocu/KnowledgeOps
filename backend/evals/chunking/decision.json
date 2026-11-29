@@ -1,0 +1,71 @@
+{
+  "primary_metric": "recall_docs@8",
+  "method": "hybrid",
+  "rule": "Hybrid na dev: wariant musi mieć więcej trafień recall_docs@8 niż sections-v1 i nie niższe wsparcie cytatów. Remis rozstrzyga recall przy 12000 znaków, następnie mniej tokenów na pytanie. Jeśli żaden wariant się nie kwalifikuje, wygrywa sections-v1.",
+  "winner_chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/context-v1",
+  "baseline_chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/sections-v1",
+  "allowed_config_sha256": [
+    "944cabd3c6d6d8893b090152487b2a2b9287a1447f25562ac3eec7e425d4beab",
+    "968a6075bf1e7deb41e4d35ccc3c8d0f606293d35ccafc7cb6db344945dbfa92"
+  ],
+  "dev_runs": [
+    {
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/sections-v1",
+      "config_sha256": "944cabd3c6d6d8893b090152487b2a2b9287a1447f25562ac3eec7e425d4beab",
+      "retrieval_run": "../data/evals/retrieval-dev-944cabd3-20261129T214043Z.json",
+      "answer_run": "../data/evals/abstention-dev-20261129T220757Z.json",
+      "hits": 130,
+      "n": 175,
+      "citation_support": 0.9642857142857143,
+      "budget_hits": 132,
+      "mean_tokens": 4555.893617021276
+    },
+    {
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/chars-v1",
+      "config_sha256": "e84a47566c1a7101d4af2a05fbe0397853cd85559ae5a94f8770ee050787c83d",
+      "retrieval_run": "../data/evals/retrieval-dev-e84a4756-20261129T214333Z.json",
+      "answer_run": "../data/evals/abstention-dev-20261129T220853Z.json",
+      "hits": 131,
+      "n": 175,
+      "citation_support": 1.0,
+      "budget_hits": 131,
+      "mean_tokens": 5104.404255319149
+    },
+    {
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/separators-v1",
+      "config_sha256": "b84510611073fd13f405021c5760caa49a0ffca6dbf19cc36843a6c40e696c43",
+      "retrieval_run": "../data/evals/retrieval-dev-b8451061-20261129T214551Z.json",
+      "answer_run": "../data/evals/abstention-dev-20261129T220945Z.json",
+      "hits": 130,
+      "n": 175,
+      "citation_support": 1.0,
+      "budget_hits": 131,
+      "mean_tokens": 4711.553191489362
+    },
+    {
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/context-v1",
+      "config_sha256": "968a6075bf1e7deb41e4d35ccc3c8d0f606293d35ccafc7cb6db344945dbfa92",
+      "retrieval_run": "../data/evals/retrieval-dev-968a6075-20261129T214834Z.json",
+      "answer_run": "../data/evals/abstention-dev-20261129T221040Z.json",
+      "hits": 136,
+      "n": 175,
+      "citation_support": 0.967741935483871,
+      "budget_hits": 135,
+      "mean_tokens": 4497.95744680851
+    },
+    {
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a~sub-ec20abe6d0b0/topics-v1",
+      "config_sha256": "eba214ce8ab237f500de01c8d2d5448dfba32cc4bfdb50be523185696f211d20",
+      "retrieval_run": "../data/evals/retrieval-dev-eba214ce-20261129T215142Z.json",
+      "answer_run": "../data/evals/abstention-dev-20261129T221139Z.json",
+      "hits": 120,
+      "n": 175,
+      "citation_support": 1.0,
+      "budget_hits": 129,
+      "mean_tokens": 3616.744680851064
+    }
+  ],
+  "dataset_sha256": "3597ea8694a6d524e44ee560d6bc367cb6242d358c2277de21ffec7680210d29",
+  "subset_sha256": "ec20abe6d0b0790933df0e774424f7b6971fc9eabf59c3aca6031754e94fbad9",
+  "frozen_at": "2026-11-29T22:15:46.276327+00:00"
+}
