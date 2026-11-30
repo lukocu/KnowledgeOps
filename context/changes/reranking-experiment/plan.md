@@ -195,9 +195,9 @@ Eksperyment korzysta z istniejącego schematu i pełnej migawki TechQA. Lokalne 
 
 #### Automated
 
-- [x] 3.1 Test raportu odtwarza próg 9 trafień netto na 413 pytaniach i sprawdza werdykty dla braku danych, potwierdzonej regresji oraz p95 równego 10 s.
-- [x] 3.2 Kontrole backendu przechodzą: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`.
+- [x] 3.1 Test raportu odtwarza próg 9 trafień netto na 413 pytaniach i sprawdza werdykty dla braku danych, potwierdzonej regresji oraz p95 równego 10 s. — f5cd44d
+- [x] 3.2 Kontrole backendu przechodzą: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`. — f5cd44d
 
 #### Manual
 
-- [x] 3.3 Operator sprawdza kompletny raport i przegląd zmienionych odpowiedzi, potwierdza zakres danych i zatwierdza rekomendację.
+- [x] 3.3 Operator sprawdza kompletny raport i przegląd zmienionych odpowiedzi, potwierdza zakres danych i zatwierdza rekomendację. — f5cd44d
