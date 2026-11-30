@@ -4,8 +4,9 @@ Każdy węzeł zgłasza zdarzenia etapu (`started`, `done`) przez `get_stream_wr
 """
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -544,11 +545,20 @@ class AnswerNodes:
     """Węzły grafu z wstrzykniętym modelem, pulą i ustawieniami."""
 
     def __init__(
-        self, *, chat_model: BaseChatModel, pool: AsyncPool, settings: Settings
+        self,
+        *,
+        chat_model: BaseChatModel,
+        pool: AsyncPool,
+        settings: Settings,
+        rerank_strategy: Callable[
+            [str, list[RetrievedChunk]], Awaitable[list[RetrievedChunk]]
+        ]
+        | None = None,
     ) -> None:
         self._chat_model = chat_model
         self._pool = pool
         self._settings = settings
+        self._rerank_strategy = rerank_strategy
         self._embed_query = make_query_embedder(settings)
 
     async def _call_model[T: BaseModel](
@@ -584,13 +594,26 @@ class AnswerNodes:
             method=self._settings.retrieval_method,
             chunk_set_id=state["chunk_set_id"],
             extra_chunk_set_ids=chunk_set_ids[1:],
-            k=state["k"],
+            k=20 if self._rerank_strategy is not None else state["k"],
             embed_query_fn=self._embed_query,
             embedding_config_id=EmbeddingConfig.from_settings(self._settings).config_id,
             embedding_timeout_s=self._settings.embedding_timeout_s,
         )
         await trace_retrieval(outcome.info.model_dump())
         retrieved = outcome.chunks
+        if self._rerank_strategy is not None:
+            ranked = await self._rerank_strategy(state["question"], retrieved)
+            original = {chunk.chunk_id: chunk for chunk in retrieved}
+            if (
+                len(original) != len(retrieved)
+                or len(ranked) != len(retrieved)
+                or {c.chunk_id for c in ranked} != set(original)
+            ):
+                raise ValueError("Strategia musi zwrócić pełną permutację fragmentów")
+            retrieved = [
+                replace(original[c.chunk_id], rank=index)
+                for index, c in enumerate(ranked[: state["k"]], 1)
+            ]
         emit("retrieve", "done", checked=len(retrieved))
         return {
             "retrieved": retrieved,

@@ -149,6 +149,35 @@ async def test_full_answer(
     assert "Claims to check" in str(script.calls[1].messages[1].content)
 
 
+async def test_experimental_strategy_changes_graph_sources(
+    async_imported_conn: AsyncConnection, pool: AsyncPool, answer_settings: Settings
+) -> None:
+    hits = await top_hits(async_imported_conn)
+    seen: list[RetrievedChunk] = []
+
+    async def reverse(
+        question: str, chunks: list[RetrievedChunk]
+    ) -> list[RetrievedChunk]:
+        assert question == QUESTION
+        seen.extend(chunks)
+        return list(reversed(chunks))
+
+    script = Script(drafts=[DraftOutput(claims=[])])
+    graph = build_answer_graph(
+        chat_model=ScriptedChatModel(script=script),
+        pool=pool,
+        settings=answer_settings,
+        rerank_strategy=reverse,
+    )
+    _, state = await run_graph(graph, initial_state(QUESTION, answer_settings))
+    assert seen
+    assert state["retrieved_chunk_ids"] == [c.chunk_id for c in reversed(seen)][:8]
+    assert [c.rank for c in state["retrieved"]] == list(
+        range(1, len(state["retrieved"]) + 1)
+    )
+    assert state["retrieved_chunk_ids"] != [c.chunk_id for c in hits]
+
+
 async def test_stage_events_in_order(
     async_imported_conn: AsyncConnection, pool: AsyncPool, answer_settings: Settings
 ) -> None:

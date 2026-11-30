@@ -6,7 +6,9 @@ import hashlib
 import os
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import psycopg
@@ -97,6 +99,12 @@ from app.evals.report import (
     JudgeAgreementSummary,
     render_markdown_report,
     write_raw_run,
+)
+from app.evals.reranking_answers import digest, run_answers
+from app.evals.reranking_protocol import (
+    freeze_protocol,
+    require_protocol,
+    retrieval_items_hash,
 )
 from app.evals.reranking_runner import run_paired
 from app.evals.retrieval_artifact import (
@@ -1085,11 +1093,9 @@ def _print_retrieval_run_summary(
 
 
 def _eval_reranking_retrieval(args: argparse.Namespace) -> int:
-    if args.split != "dev":
-        raise ValueError("Test wymaga protokołu z fazy 2")
     settings = _settings_for_chunk_set(args.chunk_set)
     dataset = load_retrieval_dataset_with_metadata(
-        args.dataset, args.data_dir or settings.techqa_dir, split="dev"
+        args.dataset, args.data_dir or settings.techqa_dir, split=args.split
     )
     if args.limit is not None and args.limit < 1:
         raise ValueError("Limit pytań musi być dodatni")
@@ -1149,7 +1155,7 @@ def _eval_reranking_retrieval(args: argparse.Namespace) -> int:
             Path(__file__).parent / "evals/reranking_runner.py",
         ]
         config = {
-            "split": "dev",
+            "split": args.split,
             "dataset_sha256": dataset.metadata.dataset_sha256,
             "invalid_excluded": dataset.metadata.invalid_count,
             "chunk_set": repro.model_dump(mode="json"),
@@ -1159,6 +1165,22 @@ def _eval_reranking_retrieval(args: argparse.Namespace) -> int:
                 str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in code_paths
             },
         }
+        if args.split == "test":
+            from app.evals.rerank import MODEL
+
+            if args.limit is not None:
+                raise ValueError("Test wymaga pełnego zbioru")
+            require_protocol(
+                args.protocol,
+                kind="retrieval",
+                config={
+                    **config,
+                    "model": MODEL,
+                    "pool": 20,
+                    "k": 8,
+                },
+                items_sha256=retrieval_items_hash(dataset.items),
+            )
         async with httpx.AsyncClient() as client:
             result = await run_paired(
                 items=dataset.items[: args.limit],
@@ -1168,10 +1190,151 @@ def _eval_reranking_retrieval(args: argparse.Namespace) -> int:
                 quota_limit=args.quota_limit,
                 retrieve_pool=retrieve_pool,
                 client=client,
+                test_protocol_validated=args.split == "test",
             )
         print(f"Zapisano {len(result['questions'])} pytań: {args.output}")
 
     asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
+    return 0
+
+
+def _eval_reranking_answers(args: argparse.Namespace) -> int:
+    settings = _settings_for_chunk_set(args.chunk_set).model_copy(
+        update={"answer_k": 8, "retrieval_method": "hybrid", "include_synthetic": False}
+    )
+    data_dir = args.data_dir or settings.techqa_dir
+    dataset = load_verified_dataset_with_metadata(
+        args.dataset, data_dir, split=args.split
+    )
+    if args.limit is not None:
+        if args.limit < 1:
+            raise ValueError("Limit musi być dodatni")
+        dataset = dataset.model_copy(update={"items": dataset.items[: args.limit]})
+    embedding = EmbeddingConfig.from_settings(settings)
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        index = read_vector_index_state(
+            conn,
+            embedding_config_id=embedding.config_id,
+            chunk_set_id=settings.effective_chunk_set_id(),
+        )
+        if (
+            not index.coverage.total
+            or index.coverage.missing
+            or index.registered_config_sha256 != embedding.config_sha256()
+        ):
+            raise ValueError("Brak kompletnego indeksu embeddingów")
+
+    async def run() -> None:
+        from app.answering.prompts import prompt_versions as answer_prompts
+        from app.evals.prompts import prompt_versions as judge_prompts
+        from app.evals.rerank import MODEL
+
+        pool = create_pool(settings.database_url)
+        async with pool:
+            async with pool.connection(timeout=CONNECTION_TIMEOUT_S) as conn:
+                repro = await get_chunk_set_repro_info(
+                    conn, settings.effective_chunk_set_id()
+                )
+            if (
+                repro.snapshot_id != dataset.metadata.snapshot_id
+                or repro.variant != "sections-v1"
+                or repro.state_sha256 is None
+            ):
+                raise ValueError("Wymagana pełna migawka sections-v1")
+            _, judge_info = make_judge_model(settings)
+            code_paths = sorted(Path("app").rglob("*.py"))
+            config = {
+                "split": args.split,
+                "arm": args.arm,
+                "repeat": args.repeat,
+                "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
+                "train_json_sha256": dataset.metadata.train_json_sha256,
+                "chunk_set": repro.model_dump(mode="json"),
+                "embedding": embedding.model_dump(mode="json"),
+                "retrieval_params": DEFAULT_RETRIEVAL_PARAMS.model_dump(mode="json"),
+                "chat_model": settings.chat_model,
+                "chat_provider_host": urlsplit(
+                    settings.openai_base_url or "https://api.openai.com"
+                ).hostname,
+                "judge_provider_host": urlsplit(
+                    settings.eval_judge_base_url
+                    or settings.openai_base_url
+                    or "https://api.openai.com"
+                ).hostname,
+                "chat_reasoning_effort": settings.chat_reasoning_effort,
+                "judge": asdict(judge_info),
+                "answer_prompts": answer_prompts(),
+                "judge_prompts": judge_prompts(),
+                "rerank_model": MODEL,
+                "chat_timeout_s": settings.chat_timeout_s,
+                "answer_deadline_s": settings.answer_deadline_s,
+                "judge_timeout_s": settings.eval_judge_timeout_s,
+                "embedding_timeout_s": settings.embedding_timeout_s,
+                "pool": 20,
+                "k": 8,
+                "sequential": True,
+                "warmup": 1,
+                "cohere_timeout_s": 30,
+                "cohere_retries": 2,
+                "rate_per_minute": 10,
+                "code_sha256": {
+                    p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in code_paths
+                },
+            }
+            if args.split == "test":
+                if args.limit is not None:
+                    raise ValueError("Test wymaga pełnego zbioru")
+                require_protocol(
+                    args.protocol,
+                    kind="answers",
+                    config=config,
+                    items_sha256=digest(
+                        [item.model_dump(mode="json") for item in dataset.items]
+                    ),
+                )
+            async with httpx.AsyncClient() as client:
+                result = await run_answers(
+                    dataset=dataset,
+                    settings=settings,
+                    pool=pool,
+                    config=config,
+                    output=args.output,
+                    quota_path=args.quota_ledger,
+                    quota_limit=args.quota_limit,
+                    client=client,
+                )
+            print(f"Zapisano {len(result['questions'])} pytań: {args.output}")
+
+    asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
+    return 0
+
+
+def _freeze_reranking_protocol(args: argparse.Namespace) -> int:
+    settings = Settings()
+    data_dir = args.data_dir or settings.techqa_dir
+    ret_dev = load_retrieval_dataset_with_metadata(
+        args.retrieval_dataset, data_dir, split="dev"
+    )
+    ret_test = load_retrieval_dataset_with_metadata(
+        args.retrieval_dataset, data_dir, split="test"
+    )
+    ans_dev = load_verified_dataset_with_metadata(
+        args.answers_dataset, data_dir, split="dev"
+    )
+    ans_test = load_verified_dataset_with_metadata(
+        args.answers_dataset, data_dir, split="test"
+    )
+    freeze_protocol(
+        retrieval_path=args.retrieval_run,
+        answer_paths=args.answers_run,
+        output=args.output,
+        retrieval_dev=ret_dev.items,
+        retrieval_test=ret_test.items,
+        answers_dev=ans_dev.items,
+        answers_test=ans_test.items,
+    )
+    print(f"Zamrożono protokół: {args.output}")
     return 0
 
 
@@ -1655,6 +1818,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--dataset", type=Path, default=DEFAULT_RETRIEVAL_DATASET_PATH
     )
     reranking_retrieval.add_argument("--data-dir", type=Path, default=None)
+    reranking_retrieval.add_argument(
+        "--protocol", type=Path, default=Path("evals/reranking/protocol.json")
+    )
     reranking_retrieval.add_argument("--chunk-set", default=None)
     reranking_retrieval.add_argument(
         "--limit", type=int, default=None, help="liczba pytań dev do próbki"
@@ -1672,6 +1838,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=int,
         required=True,
         help="dostępny limit prób dla wskazanego ledgeru",
+    )
+    reranking_answers = reranking_commands.add_parser("answers")
+    reranking_answers.add_argument("--split", choices=("dev", "test"), default="dev")
+    reranking_answers.add_argument(
+        "--dataset", type=Path, default=DEFAULT_ABSTENTION_DATASET_PATH
+    )
+    reranking_answers.add_argument("--data-dir", type=Path, default=None)
+    reranking_answers.add_argument(
+        "--protocol", type=Path, default=Path("evals/reranking/protocol.json")
+    )
+    reranking_answers.add_argument("--chunk-set", default=None)
+    reranking_answers.add_argument("--limit", type=int, default=None)
+    reranking_answers.add_argument(
+        "--arm", choices=("baseline", "reranked"), required=True
+    )
+    reranking_answers.add_argument("--repeat", type=int, choices=(1, 2), required=True)
+    reranking_answers.add_argument("--output", type=Path, required=True)
+    reranking_answers.add_argument(
+        "--quota-ledger", type=Path, default=Path("../data/evals/reranking/quota.json")
+    )
+    reranking_answers.add_argument("--quota-limit", type=int, required=True)
+    reranking_freeze = reranking_commands.add_parser("freeze")
+    reranking_freeze.add_argument("--retrieval-run", type=Path, required=True)
+    reranking_freeze.add_argument("--answers-run", type=Path, nargs=4, required=True)
+    reranking_freeze.add_argument(
+        "--retrieval-dataset", type=Path, default=DEFAULT_RETRIEVAL_DATASET_PATH
+    )
+    reranking_freeze.add_argument(
+        "--answers-dataset", type=Path, default=DEFAULT_ABSTENTION_DATASET_PATH
+    )
+    reranking_freeze.add_argument("--data-dir", type=Path, default=None)
+    reranking_freeze.add_argument(
+        "--output", type=Path, default=Path("evals/reranking/protocol.json")
     )
     commands.add_parser("migrate", help="stosuje brakujące migracje schematu")
     importer = commands.add_parser(
@@ -2413,6 +2612,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         if args.command == "eval-reranking":
+            if args.reranking_command == "freeze":
+                return _freeze_reranking_protocol(args)
+            if args.reranking_command == "answers":
+                return _eval_reranking_answers(args)
             return _eval_reranking_retrieval(args)
         if args.command == "migrate":
             return _migrate()

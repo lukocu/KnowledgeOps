@@ -287,6 +287,7 @@ async def execute_item(
     settings: Settings,
     chunk_set_id: str,
     use_langfuse: bool,
+    experiment_trace: dict[str, Any] | None = None,
 ) -> EvalItemExecution:
     """Wykonuje graf S-02 dla jednego pytania, mierzy `latency_ms` i uruchamia sędziego.
 
@@ -353,6 +354,10 @@ async def execute_item(
         )
 
     latency_ms = (time.monotonic() - started) * 1000.0
+    if experiment_trace is not None:
+        experiment_trace["graph_sources"] = [
+            asdict(chunk) for chunk in final_state.get("retrieved", [])
+        ]
     result = final_state.get("answer")
     if result is None:
         return EvalItemExecution(

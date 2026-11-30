@@ -50,7 +50,7 @@ class Quota:
         self.path, self.limit = path, limit
         self.wait_seconds = 0.0
 
-    async def before_attempt(self) -> None:
+    async def wait_for_capacity(self) -> None:
         while True:
             now = time.time()
             records = (
@@ -62,12 +62,20 @@ class Quota:
                 raise RuntimeError("Wyczerpano limit wywołań Cohere")
             recent = [t for t in records if now - t < 60]
             if len(recent) < 10:
-                records.append(now)
-                _write(self.path, records)
                 return
             started = time.monotonic()
             await asyncio.sleep(max(0.1, 60 - (now - min(recent))))
             self.wait_seconds += time.monotonic() - started
+
+    async def before_attempt(self) -> None:
+        await self.wait_for_capacity()
+        records = (
+            json.loads(self.path.read_text(encoding="utf-8"))
+            if self.path.exists()
+            else []
+        )
+        records.append(time.time())
+        _write(self.path, records)
 
 
 async def run_paired(
@@ -79,9 +87,10 @@ async def run_paired(
     quota_limit: int,
     retrieve_pool: Callable[[str], Awaitable[list[RetrievedChunk]]],
     client: httpx.AsyncClient,
+    test_protocol_validated: bool = False,
 ) -> dict[str, Any]:
     """Persist each completed question so interruption never repeats it."""
-    if config.get("split") != "dev":
+    if config.get("split") != "dev" and not test_protocol_validated:
         raise ValueError("Split test wymaga protokołu z fazy 2")
     if not items:
         raise ValueError("Brak pytań")

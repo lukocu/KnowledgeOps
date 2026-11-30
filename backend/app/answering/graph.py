@@ -1,5 +1,6 @@
 """Graf pytania: retrieve -> draft -> quote_check -> verify -> ... -> wynik."""
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -13,6 +14,7 @@ from app.answering.nodes import (
     supported_claims,
 )
 from app.db import AsyncPool
+from app.retrieval import RetrievedChunk
 from app.settings import Settings
 
 AnswerGraph = CompiledStateGraph[AnswerState, Any, AnswerState, AnswerState]
@@ -74,14 +76,26 @@ def _after_detect_conflict(state: AnswerState) -> str:
 
 
 def build_answer_graph(
-    *, chat_model: BaseChatModel, pool: AsyncPool, settings: Settings
+    *,
+    chat_model: BaseChatModel,
+    pool: AsyncPool,
+    settings: Settings,
+    rerank_strategy: Callable[
+        [str, list[RetrievedChunk]], Awaitable[list[RetrievedChunk]]
+    ]
+    | None = None,
 ) -> AnswerGraph:
     """Kompiluje graf odpowiedzi z wstrzykniętym modelem czatu i pulą połączeń.
 
     Zdarzenia etapów (`stream_mode="custom"`) pochodzą z węzłów; wynik jest w stanie
     końcowym (`outcome`, `answer`).
     """
-    nodes = AnswerNodes(chat_model=chat_model, pool=pool, settings=settings)
+    nodes = AnswerNodes(
+        chat_model=chat_model,
+        pool=pool,
+        settings=settings,
+        rerank_strategy=rerank_strategy,
+    )
     builder = StateGraph(AnswerState)
     builder.add_node("retrieve", nodes.retrieve)
     builder.add_node("draft", nodes.draft)

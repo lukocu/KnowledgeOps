@@ -173,23 +173,23 @@ Eksperyment korzysta z istniejącego schematu i pełnej migawki TechQA. Lokalne 
 
 #### Automated
 
-- [x] 1.1 Test adaptera sprawdza 20 → 8, krótką i pustą pulę, remis, wadliwą odpowiedź dostawcy oraz rozliczenie błędnej próby.
-- [x] 1.2 Test runnera potwierdza jedną pulę na pytanie, odtwarzalne wznowienie i sparowane wyniki bez prawdziwych wywołań Cohere.
+- [x] 1.1 Test adaptera sprawdza 20 → 8, krótką i pustą pulę, remis, wadliwą odpowiedź dostawcy oraz rozliczenie błędnej próby. — cd8b2cc
+- [x] 1.2 Test runnera potwierdza jedną pulę na pytanie, odtwarzalne wznowienie i sparowane wyniki bez prawdziwych wywołań Cohere. — cd8b2cc
 
 #### Manual
 
-- [x] 1.3 Operator sprawdza wolny limit Trial i na próbce dev weryfikuje mapowanie pozycji Cohere na oryginalne identyfikatory fragmentów.
+- [x] 1.3 Operator sprawdza wolny limit Trial i na próbce dev weryfikuje mapowanie pozycji Cohere na oryginalne identyfikatory fragmentów. — cd8b2cc
 
 ### Phase 2: Ewaluacja odpowiedzi na dev i zamrożenie protokołu
 
 #### Automated
 
-- [ ] 2.1 Testy grafu i CLI sprawdzają odrębność ewaluacji, pomiar z rerankingiem i blokadę obu ścieżek testowych bez zgodnego protokołu.
-- [ ] 2.2 Artefakty dev obejmują komplet S-04 i dwa pełne powtórzenia S-06 dla każdego ramienia, a protokół wiąże je z konfiguracją przyszłego testu.
+- [x] 2.1 Testy grafu i CLI sprawdzają odrębność ewaluacji, pomiar z rerankingiem i blokadę obu ścieżek testowych bez zgodnego protokołu.
+- [x] 2.2 Artefakty dev obejmują komplet S-04 i dwa pełne powtórzenia S-06 dla każdego ramienia, a protokół wiąże je z konfiguracją przyszłego testu.
 
 #### Manual
 
-- [ ] 2.3 Operator na dev sprawdza przypadek zmienionej odmowy lub, jeśli brak takiego przypadku, przechodzi procedurę na kontrolowanej parze i weryfikuje rejestrowanie opóźnień oraz kosztu.
+- [x] 2.3 Operator na dev sprawdza przypadek zmienionej odmowy lub, jeśli brak takiego przypadku, przechodzi procedurę na kontrolowanej parze i weryfikuje rejestrowanie opóźnień oraz kosztu.
 
 ### Phase 3: Test i raport z rekomendacją
 

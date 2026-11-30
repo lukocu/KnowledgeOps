@@ -1,0 +1,9 @@
+# Eksperyment rerankingu — procedura operatora
+
+Uruchamiaj polecenia z `backend/` ze środowiskiem zawierającym klucze, po sprawdzeniu dostępnej puli Trial. `--quota-limit` oznacza maksymalną łączną liczbę prób w danym pliku ledgeru, łącznie z poprzednimi próbami. Nie umieszczaj kluczy w poleceniach ani artefaktach. Przebiegi zapisują każdy wynik i wznawiają go tylko przy zgodnej konfiguracji. W razie przerwania usuń osierocony plik `.lock` dopiero po upewnieniu się, że żaden proces nie pracuje.
+
+Najpierw wykonaj pełny retrieval dev, potem answers dev w kolejności baseline 1, reranked 1, reranked 2, baseline 2. Przy każdym poleceniu podaj ten sam ledger, limit oraz właściwy `--data-dir`; rozgrzewka jest oddzielna i zużywa próbę dla ramienia rerankowanego. `answers` wymaga `--arm`, `--repeat` i odrębnego `--output`. Żądania są sekwencyjne, a oczekiwanie na limit przed pomiarem nie jest latencją grafu. Błędy i fallback wyszukiwania pozostają widoczne w artefaktach.
+
+Po uzyskaniu kompletu użyj `eval-reranking freeze --retrieval-run <plik> --answers-run <baseline1> <reranked1> <reranked2> <baseline2> --data-dir <katalog>`; protokół nie jest nadpisywany. Oba polecenia z `--split test` wymagają zgodnego protokołu i pełnego zbioru. Przed testem nie przeglądaj nowych wyników testowych.
+
+Do przeglądu dev zestaw odpowiedzi i faktyczne `trace.graph_sources` z pary bez ujawniania etykiet ramion. Oceń poprawność odmowy, wsparcie cytatów i zgodność z odpowiedzią wzorcową; potem sprawdź, czy dowód znajduje się w top 8, tylko dalej w `trace.pool`, czy wcale go nie ma. Uwzględnij niepewną etykietę i inne trafne źródło. Sprawdź `execution.latency_ms`, `trace.rerank_ms`, `trace.attempts`, `trace.meta` i osobne zużycie tokenów modelu i sędziego. Koszt w walucie wymaga osobnych cen właściwych modeli; nie utożsamiaj liczby tokenów z kwotą.

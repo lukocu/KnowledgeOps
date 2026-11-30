@@ -5,6 +5,7 @@ import math
 import os
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -29,6 +30,7 @@ async def rerank(
     before_attempt: Callable[[], Awaitable[None]],
     retries: int = 2,
     timeout: float = 30.0,
+    telemetry: dict[str, Any] | None = None,
 ) -> list[ScoredIndex]:
     """Score every input; ties retain the original retrieval order."""
     if not documents:
@@ -70,7 +72,8 @@ async def rerank(
             await asyncio.sleep(2**attempt)
     assert response is not None
     try:
-        rows = response.json()["results"]
+        payload = response.json()
+        rows = payload["results"]
         if not isinstance(rows, list) or len(rows) != len(documents):
             raise ValueError("niekompletne wyniki")
         scores = []
@@ -89,4 +92,6 @@ async def rerank(
             raise ValueError("powtórzony indeks")
     except (KeyError, TypeError, ValueError) as exc:
         raise RerankError("Niepoprawna odpowiedź Cohere") from exc
+    if telemetry is not None:
+        telemetry["meta"] = payload.get("meta", {})
     return sorted(scores, key=lambda item: (-item.score, item.index))

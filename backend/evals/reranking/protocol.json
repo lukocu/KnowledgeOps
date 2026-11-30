@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "retrieval_common": {
+    "dataset_sha256": "3597ea8694a6d524e44ee560d6bc367cb6242d358c2277de21ffec7680210d29",
+    "chunk_set": {
+      "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+      "revision": "0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a/sections-v1",
+      "variant": "sections-v1",
+      "config_sha256": "27e96744ecf5e7175087a662ee175a601333b23e2dcd9c2fda41704595fa5b7c",
+      "state_sha256": "3981ae29e8406ad9fbb59591d77f5babee768f733d76ca0ac35b26f0414b8eb9"
+    },
+    "embedding": {
+      "provider_base_url_kind": "openai_compatible",
+      "model": "bge-m3",
+      "dimensions": 1024,
+      "normalization": "none"
+    },
+    "retrieval_params": {
+      "candidate_depth": 100,
+      "rrf_k": 60,
+      "vector_search": "exact"
+    },
+    "code_sha256": {
+      "D:\\Repos\\KnowledgeOps\\backend\\app\\cli.py": "460937e5c163f2f62e0db2d3a9d1a53bfcb33ee59dfb7c301ff291ab6fe57cda",
+      "D:\\Repos\\KnowledgeOps\\backend\\app\\retrieval.py": "39669199dc73109a706815fc211514a05a158990ae021435a134608960471eb4",
+      "D:\\Repos\\KnowledgeOps\\backend\\app\\evals\\rerank.py": "ca4d68aa8583eed704b3c4716fbbb87c5360c5a793173f91ee8c35083baf33ab",
+      "D:\\Repos\\KnowledgeOps\\backend\\app\\evals\\reranking_runner.py": "65712465d8d3daf6bbfb0210ae1f4079ebd85de2b92b69efec990ce58bc258d3"
+    },
+    "model": "rerank-v4.0-fast",
+    "pool": 20,
+    "k": 8
+  },
+  "answers_common": {
+    "dataset_sha256": "4e082dbbb42eed56c9bec631ab676f240f03e53f6c9074bd2e377589cfdcf31f",
+    "train_json_sha256": "69d97231509482ed6bd5ec1c4bc0607acb82a88d11169eb8383592d0ca8b93c7",
+    "chunk_set": {
+      "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+      "revision": "0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+      "chunk_set_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a/sections-v1",
+      "variant": "sections-v1",
+      "config_sha256": "27e96744ecf5e7175087a662ee175a601333b23e2dcd9c2fda41704595fa5b7c",
+      "state_sha256": "3981ae29e8406ad9fbb59591d77f5babee768f733d76ca0ac35b26f0414b8eb9"
+    },
+    "embedding": {
+      "provider_base_url_kind": "openai_compatible",
+      "model": "bge-m3",
+      "dimensions": 1024,
+      "normalization": "none"
+    },
+    "retrieval_params": {
+      "candidate_depth": 100,
+      "rrf_k": 60,
+      "vector_search": "exact"
+    },
+    "chat_model": "gemini-3.5-flash-lite",
+    "chat_provider_host": "generativelanguage.googleapis.com",
+    "judge_provider_host": "generativelanguage.googleapis.com",
+    "chat_reasoning_effort": "low",
+    "judge": {
+      "model": "gemini-3.5-flash-lite",
+      "reasoning_effort": "low",
+      "is_fallback_to_chat_model": true
+    },
+    "answer_prompts": {
+      "draft": "ff63073052c6",
+      "verify": "1722963887da",
+      "detect_conflict": "10f95a14b3b1"
+    },
+    "judge_prompts": {
+      "citation_support": "f545f12c645f",
+      "reference_agreement": "2000dcc1d3f5"
+    },
+    "rerank_model": "rerank-v4.0-fast",
+    "chat_timeout_s": 12.0,
+    "answer_deadline_s": 25.0,
+    "judge_timeout_s": 20.0,
+    "embedding_timeout_s": 20.0,
+    "pool": 20,
+    "k": 8,
+    "sequential": true,
+    "warmup": 1,
+    "cohere_timeout_s": 30,
+    "cohere_retries": 2,
+    "rate_per_minute": 10,
+    "code_sha256": {
+      "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/answering/__init__.py": "96abf53b589a764208f72dcfa9e73d820702b5ebd4f56de340536559b3e7ea36",
+      "app/answering/graph.py": "efbff8d9cc770686cfead5aabab797ebe191b73a42c4f88ba2044ea28bdd6463",
+      "app/answering/model.py": "20cbb907465881f24273cb8738d8cfa12eb35384017552d67fa6cc8cec7b7a29",
+      "app/answering/nodes.py": "c0dba4f682573f93825e4e51f6ff5c15dc1bf27ad4f52e7ecc852070e12a70e3",
+      "app/answering/prompts/__init__.py": "9cb426090674739aa5e891848d7fa21f46623c2021fd2b6b1259dc2236219bf6",
+      "app/answering/schemas.py": "45a042242404063db482e0dbe2b405c7342a9d52d55a1be8d3d30f0637fca50d",
+      "app/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/api/answers.py": "32d54b7885d7b29556dae3d627cebc203d70b6af44ffd7c9e8184b69661cd7e7",
+      "app/api/audits.py": "95b1c0514e45e0e9f8bf8505d67c5f75a1aee088dee63b893168d5d138f258f4",
+      "app/api/evidence.py": "8928d26ae49dde6b4fd20ca5fe0933f983379c71a697aac5feca8455f9bfc116",
+      "app/auditing/__init__.py": "fcd339ddd3e847bc599fe280f6918fdcf3a835aafbc2967be213c56d07df713d",
+      "app/auditing/demo_seed.py": "be7cee92750aae3c5cd6ffdffb8e091502bc7304c58f16f4081ce3995366bc37",
+      "app/auditing/graph.py": "43a999aa103ae32ffeea9c8afb88317c33812571e85071758e50fa1c1ec26b56",
+      "app/auditing/prompts/__init__.py": "5acb1ac0bf6eab0d7d6dd91a54ff6032e5f0424c02f6ec8e1ab35bcbdcd3f003",
+      "app/auditing/rules.py": "f6e57af11d79efbfc99ce84db484aa425179338762f36712f65f6405dba64b1d",
+      "app/auditing/runner.py": "d191999be69dc80f745ea72c7c09cf95bafcffc1e73a403c98bc0dc7fedaca7b",
+      "app/auditing/schemas.py": "3a201ced20aa7c5d472888a9fc09c712d9b400988b288f0d7835fed944b563f7",
+      "app/auditing/store.py": "ad3e09dd559153384381013f2a3027dfdc7369519c681dc9a52ea441061f3424",
+      "app/cli.py": "460937e5c163f2f62e0db2d3a9d1a53bfcb33ee59dfb7c301ff291ab6fe57cda",
+      "app/db.py": "6ddd2468d55ab21178f6a623d9b1a09e0e8f5d2b3d12a124279a96434674e3fa",
+      "app/embeddings.py": "9102ede6e052876f5941334b8f292449cd31b07db5bcab161b41dcb527f0b562",
+      "app/embeddings_index.py": "fe4de2edf73455276761736ae01114534faf8d4179668fe26edfb6f9d63f65b3",
+      "app/evals/__init__.py": "d33305ca4258351428ae189c7644e70d94682a8f862068f8f6b7f8ca77767524",
+      "app/evals/agreement.py": "598f58181ac45f60ee4eba927f38e6d678996828c114c44adf48829bd104ad1e",
+      "app/evals/audit_dataset.py": "deec916fb463555ceb8a3a2461451a2214375ee31f4c5058ff0402f1c1ad29c6",
+      "app/evals/audit_decision.py": "f2e96e087fdab5f34617361688ffde09a2c0b254a7e1f7baaf3f1e57d543b852",
+      "app/evals/audit_langfuse.py": "c3c6ab2dcc3851072268efac6c3319203bfdd47227774b96765416403e4592cf",
+      "app/evals/audit_metrics.py": "979607cd0d6046f512cd7dedbfbfdd009e53e99dbd23b0728dd397619ea21dcc",
+      "app/evals/audit_prepare.py": "a6f90a8a5327af605bb9031d15d1c6a3466360326c524157acf254e2129b9fe7",
+      "app/evals/audit_report.py": "e7270a2014ee4bc91855e4f3ec47f7def5c8f74d4f3df7289b5bb0e0248c94f9",
+      "app/evals/audit_runner.py": "4541a5cd083d6822193acc397319b60da6fa0f0cf1877385e108d9a84e1561da",
+      "app/evals/chunking_decision.py": "84924bf0a8a31ff2a470b2d78cf61751cb81fcbdbab17975ce8a3643c6094f72",
+      "app/evals/chunking_report.py": "0ccab899ff631882f54898770611d1efc7a7880a17394d11685d1cef583983a6",
+      "app/evals/conflicts.py": "c87af112acf1a3179bdbe36db0167cea5406686609af01bbf04756ff7f889af7",
+      "app/evals/dataset.py": "fe09de2d0155a09612fa74d64f05341ff6641d447f4bb7c74da15b5e319893f1",
+      "app/evals/judge.py": "61d8d29741659162a078f9439f4001d83f4277ab3a5b8e4703fa927482276f92",
+      "app/evals/langfuse_eval.py": "fe5a739c171d76aa6a0423b7b407001be1eaa6b830f736626bf5e05522734c5a",
+      "app/evals/metrics.py": "30d437acf2561a15bb57e53a0e17f4349e3943f49b7c1c8ba307dc2c4b73ba84",
+      "app/evals/prepare.py": "5fa950cc3829449b5bf57cdcb70ec64b18d693797770e49598ed3689864506dd",
+      "app/evals/prompts/__init__.py": "cfd655f8022ed8673e4c655d01b4a208c4480d37bfbff4ef406ee58eb18c7915",
+      "app/evals/report.py": "010fcb253e5fe04bd4a7ef808a5085a66208b68d7e8cf0e0b9ad0899011a43ca",
+      "app/evals/rerank.py": "ca4d68aa8583eed704b3c4716fbbb87c5360c5a793173f91ee8c35083baf33ab",
+      "app/evals/reranking_answers.py": "d0812161426cf739c17687fbd67fed3fcce82281fc5c6f0869c4319da5ff56ea",
+      "app/evals/reranking_protocol.py": "d10ef855917e44cd48e1456891229a6f0bd3e2fe43abdd2d1241e25f06e019f0",
+      "app/evals/reranking_runner.py": "65712465d8d3daf6bbfb0210ae1f4079ebd85de2b92b69efec990ce58bc258d3",
+      "app/evals/retrieval_artifact.py": "acd5ffb05e6df678cef1960db08a4948c39ed800c8c634ab219bd5d808fa257c",
+      "app/evals/retrieval_dataset.py": "4c05e63ecbcd59eb7888674f219b7bd3d132073f83f01fd6b0c79b8ff21aa16a",
+      "app/evals/retrieval_langfuse.py": "6c2b51886b3752b3f77e01a3b7cdd32d6106b930dbf1ea9d54216ecf4441bd1e",
+      "app/evals/retrieval_metrics.py": "aef148c4e172429405945c251c257825835507cde8bd93fe8f169980359a47f0",
+      "app/evals/retrieval_report.py": "87aab5d5beae424c33dc7cfa1259075b451c68df7e3570fa0f553a3e692bd594",
+      "app/evals/retrieval_runner.py": "02cf7113b5eedeeab63b10ca94fb89720a266f3d635238d7fd2a246866f4fb54",
+      "app/evals/retrieval_usage.py": "cb358abae8c4f734c22a13d7008f4c08dbf4103bbe7956c6abd2097901b8bac7",
+      "app/evals/runner.py": "36033dbdbe56821aef8347c88b157a3f53611e86236ebe7671af954f210db4ad",
+      "app/evals/sampling.py": "138db2ce3f491e4a2af360c8cf319a18fa9c08325f65ed99c4e21e90ddf0ea55",
+      "app/evals/snapshot_scope.py": "6d1069cc6fc769a0dd6b38896bab71cd4e8ac77d2b998c60829b1778121a5a6d",
+      "app/main.py": "bdbed178c307bfd95275e48abcf7795288ecb289ea13a1065429582b49816032",
+      "app/migrations.py": "4c376813e8c245f5ed8616af0e0d5a5e11174d1b3bdcbc8988adee643c0415c8",
+      "app/observability.py": "1498b915fa0eb13a30c1438472e53abc5104e31dd4de568ddd5d0ace4a8682a2",
+      "app/retrieval.py": "39669199dc73109a706815fc211514a05a158990ae021435a134608960471eb4",
+      "app/session.py": "4cb542913464adfbc3cf437dfd5501fd6e0ff4424575658ae5746d8ae9c12564",
+      "app/settings.py": "6b4cfd8c2da267459bfc3625aa26af986edf724ee85764392c1564c09f49fbd5",
+      "app/synthetic/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/synthetic/importer.py": "4d7814123d95ce5864a8126eb66cfc6c5a3b235f5f2f32cdaa65460b416d1496",
+      "app/techqa/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/techqa/chunking.py": "17c91a2cc5498343d541722669ada5b1ae515382677006e33e524dd685e8e04d",
+      "app/techqa/importer.py": "0aa35d8b5a7d038301b6471bf780b301d1cc3d0dbd9bd5bd5b6b90b1c6f08cad",
+      "app/techqa/llm_chunking.py": "113c1270e8476b347e23d0d3f3dec762d46b97324e60f83fa97900aee4e8c673",
+      "app/techqa/normalize.py": "fb102af29033a1523123f798811d1d8a8db14709eac94553aeb514704b1fabc9",
+      "app/techqa/parse.py": "947fe0cbf82e87f28c4a27eb5dd1dea1374265e7f02ab73d11e6832f9584a9bc",
+      "app/techqa/prompts/__init__.py": "af88bfdb72a1a42ad55ef2708f6dbb66b492c8862843230c7329efdf734f268e",
+      "app/techqa/search.py": "7e8c0dad5875be9f385f23bd41f1e020a897c5a92693b30dc11ef23033e70ca6",
+      "app/techqa/subset.py": "fde5adb32d22e80da38fd044d98483b6fe3fb47016ba421b10bded4567fcf64f"
+    }
+  },
+  "retrieval_test_items_sha256": "05241036afa50d621971062787c8252f395a5689d1fd56556a67b3d257480b23",
+  "answers_test_items_sha256": "b358e41c9677099f54bb9d853f30ba6897df2c8d6b91ffb344de1afb56d5b86f",
+  "dev_artifacts": [
+    {
+      "path": "..\\data\\evals\\reranking\\retrieval-dev-full.json",
+      "sha256": "727606cd02ed22373427de5ff41868415a0a55dd8fb0aa638aaa01ce3769d3d4"
+    },
+    {
+      "path": "..\\data\\evals\\reranking\\answers-dev-v2-baseline-1.json",
+      "sha256": "e4a9e3e9e59f06c80006a4306cd6ae20912a0809ea2e84a8c9d70f76abb33221"
+    },
+    {
+      "path": "..\\data\\evals\\reranking\\answers-dev-v2-reranked-1.json",
+      "sha256": "f083620668b754c062b1fa7d7c83db543bc34c305119a56358b8bba75afdd2cc"
+    },
+    {
+      "path": "..\\data\\evals\\reranking\\answers-dev-v2-reranked-2.json",
+      "sha256": "c72e0e22c900df86aed069d4207cd62456f77e5ddaa8056738eca536d5606b16"
+    },
+    {
+      "path": "..\\data\\evals\\reranking\\answers-dev-v2-baseline-2.json",
+      "sha256": "4ceaf1779ff8a86baef8a997225654a63d25d1bc75660268a68f136783afe7f3"
+    }
+  ],
+  "decision": {
+    "recall_chunks_at_8_delta_min": 0.02,
+    "test_questions": 413,
+    "minimum_net_hits": 9,
+    "confirmed_regressions_allowed": 0,
+    "graph_p95_ms_strictly_below": 10000,
+    "test_repetitions": 2,
+    "complete_paired_test_required": true,
+    "confirmed_regression": "same measure worsens in both repeats and human review confirms it",
+    "complete_data_threshold_failure": "keep_hybrid",
+    "missing_data": "inconclusive",
+    "passing_all_conditions": "consider_deployment"
+  }
+}
