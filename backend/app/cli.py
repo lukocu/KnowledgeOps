@@ -2,11 +2,13 @@
 
 import argparse
 import asyncio
+import hashlib
 import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+import httpx
 import psycopg
 from psycopg import AsyncConnection
 
@@ -96,6 +98,7 @@ from app.evals.report import (
     render_markdown_report,
     write_raw_run,
 )
+from app.evals.reranking_runner import run_paired
 from app.evals.retrieval_artifact import (
     RetrievalRunArtifact,
     compare_raw_runs,
@@ -143,7 +146,12 @@ from app.evals.runner import (
 from app.evals.sampling import export_manual_audit, sample_for_manual_audit
 from app.evals.snapshot_scope import read_subset_scope
 from app.migrations import MIGRATIONS_DIR, apply_migrations
-from app.retrieval import DEFAULT_RETRIEVAL_PARAMS, get_chunk_set_repro_info
+from app.retrieval import (
+    DEFAULT_RETRIEVAL_PARAMS,
+    RetrievedChunk,
+    get_chunk_set_repro_info,
+    retrieve,
+)
 from app.settings import Settings
 from app.synthetic.importer import (
     DOCUMENTS_PATH,
@@ -1076,6 +1084,97 @@ def _print_retrieval_run_summary(
         print(f"Reguła decyzji: {outcome.reason}")
 
 
+def _eval_reranking_retrieval(args: argparse.Namespace) -> int:
+    if args.split != "dev":
+        raise ValueError("Test wymaga protokołu z fazy 2")
+    settings = _settings_for_chunk_set(args.chunk_set)
+    dataset = load_retrieval_dataset_with_metadata(
+        args.dataset, args.data_dir or settings.techqa_dir, split="dev"
+    )
+    if args.limit is not None and args.limit < 1:
+        raise ValueError("Limit pytań musi być dodatni")
+    chunk_set = settings.effective_chunk_set_id()
+    embedding = EmbeddingConfig.from_settings(settings)
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        state = read_vector_index_state(
+            conn, embedding_config_id=embedding.config_id, chunk_set_id=chunk_set
+        )
+        if (
+            state.coverage.total == 0
+            or state.coverage.missing
+            or state.registered_config_sha256 != embedding.config_sha256()
+        ):
+            raise ValueError(
+                "Brak pełnego pokrycia wektorów zgodną konfiguracją embeddingów"
+            )
+    embed = make_query_embedder(settings)
+
+    async def run() -> None:
+        async with await AsyncConnection.connect(
+            settings.database_url, autocommit=True, connect_timeout=5
+        ) as conn:
+            repro = await get_chunk_set_repro_info(conn, chunk_set)
+        if (
+            repro.snapshot_id != dataset.metadata.snapshot_id
+            or repro.variant != "sections-v1"
+            or repro.state_sha256 is None
+        ):
+            raise ValueError(
+                "Wymagana pełna migawka TechQA i sections-v1 z hashem stanu"
+            )
+
+        async def retrieve_pool(query: str) -> list[RetrievedChunk]:
+            vector = await embed(query)
+
+            async def fixed(_: str) -> list[float]:
+                return vector
+
+            async with await AsyncConnection.connect(
+                settings.database_url, autocommit=True, connect_timeout=5
+            ) as conn:
+                return await retrieve(
+                    conn,
+                    query,
+                    method="hybrid",
+                    chunk_set_id=chunk_set,
+                    k=20,
+                    embed_query_fn=fixed,
+                    embedding_config_id=embedding.config_id,
+                )
+
+        code_paths = [
+            Path(__file__),
+            Path(__file__).parent / "retrieval.py",
+            Path(__file__).parent / "evals/rerank.py",
+            Path(__file__).parent / "evals/reranking_runner.py",
+        ]
+        config = {
+            "split": "dev",
+            "dataset_sha256": dataset.metadata.dataset_sha256,
+            "invalid_excluded": dataset.metadata.invalid_count,
+            "chunk_set": repro.model_dump(mode="json"),
+            "embedding": embedding.model_dump(mode="json"),
+            "retrieval_params": DEFAULT_RETRIEVAL_PARAMS.model_dump(mode="json"),
+            "code_sha256": {
+                str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in code_paths
+            },
+        }
+        async with httpx.AsyncClient() as client:
+            result = await run_paired(
+                items=dataset.items[: args.limit],
+                config=config,
+                output=args.output,
+                quota_path=args.quota_ledger,
+                quota_limit=args.quota_limit,
+                retrieve_pool=retrieve_pool,
+                client=client,
+            )
+        print(f"Zapisano {len(result['questions'])} pytań: {args.output}")
+
+    asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
+    return 0
+
+
 def _eval_retrieval(
     split: Split,
     methods: list[str],
@@ -1546,6 +1645,34 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True, metavar="polecenie")
+    reranking = commands.add_parser("eval-reranking", help="eksperyment z rerankingiem")
+    reranking_commands = reranking.add_subparsers(
+        dest="reranking_command", required=True
+    )
+    reranking_retrieval = reranking_commands.add_parser("retrieval")
+    reranking_retrieval.add_argument("--split", choices=("dev", "test"), default="dev")
+    reranking_retrieval.add_argument(
+        "--dataset", type=Path, default=DEFAULT_RETRIEVAL_DATASET_PATH
+    )
+    reranking_retrieval.add_argument("--data-dir", type=Path, default=None)
+    reranking_retrieval.add_argument("--chunk-set", default=None)
+    reranking_retrieval.add_argument(
+        "--limit", type=int, default=None, help="liczba pytań dev do próbki"
+    )
+    reranking_retrieval.add_argument(
+        "--output",
+        type=Path,
+        default=Path("../data/evals/reranking/retrieval-dev.json"),
+    )
+    reranking_retrieval.add_argument(
+        "--quota-ledger", type=Path, default=Path("../data/evals/reranking/quota.json")
+    )
+    reranking_retrieval.add_argument(
+        "--quota-limit",
+        type=int,
+        required=True,
+        help="dostępny limit prób dla wskazanego ledgeru",
+    )
     commands.add_parser("migrate", help="stosuje brakujące migracje schematu")
     importer = commands.add_parser(
         "import-techqa", help="importuje migawkę TechQA do bazy"
@@ -2285,6 +2412,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "eval-reranking":
+            return _eval_reranking_retrieval(args)
         if args.command == "migrate":
             return _migrate()
         if args.command == "import-techqa":
