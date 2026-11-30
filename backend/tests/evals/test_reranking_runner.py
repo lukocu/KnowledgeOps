@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -42,7 +43,7 @@ async def test_paired_run_and_resume(
         question_id="q", split="dev", gold_doc_id="9", question="q", answer="a"
     )
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        kwargs = dict(
+        kwargs: dict[str, Any] = dict(
             items=[item],
             config={"split": "dev"},
             output=tmp_path / "run.json",

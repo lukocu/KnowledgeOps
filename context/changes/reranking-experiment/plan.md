@@ -184,20 +184,20 @@ Eksperyment korzysta z istniejącego schematu i pełnej migawki TechQA. Lokalne 
 
 #### Automated
 
-- [x] 2.1 Testy grafu i CLI sprawdzają odrębność ewaluacji, pomiar z rerankingiem i blokadę obu ścieżek testowych bez zgodnego protokołu.
-- [x] 2.2 Artefakty dev obejmują komplet S-04 i dwa pełne powtórzenia S-06 dla każdego ramienia, a protokół wiąże je z konfiguracją przyszłego testu.
+- [x] 2.1 Testy grafu i CLI sprawdzają odrębność ewaluacji, pomiar z rerankingiem i blokadę obu ścieżek testowych bez zgodnego protokołu. — da12d32
+- [x] 2.2 Artefakty dev obejmują komplet S-04 i dwa pełne powtórzenia S-06 dla każdego ramienia, a protokół wiąże je z konfiguracją przyszłego testu. — da12d32
 
 #### Manual
 
-- [x] 2.3 Operator na dev sprawdza przypadek zmienionej odmowy lub, jeśli brak takiego przypadku, przechodzi procedurę na kontrolowanej parze i weryfikuje rejestrowanie opóźnień oraz kosztu.
+- [x] 2.3 Operator na dev sprawdza przypadek zmienionej odmowy lub, jeśli brak takiego przypadku, przechodzi procedurę na kontrolowanej parze i weryfikuje rejestrowanie opóźnień oraz kosztu. — da12d32
 
 ### Phase 3: Test i raport z rekomendacją
 
 #### Automated
 
-- [ ] 3.1 Test raportu odtwarza próg 9 trafień netto na 413 pytaniach i sprawdza werdykty dla braku danych, potwierdzonej regresji oraz p95 równego 10 s.
-- [ ] 3.2 Kontrole backendu przechodzą: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`.
+- [x] 3.1 Test raportu odtwarza próg 9 trafień netto na 413 pytaniach i sprawdza werdykty dla braku danych, potwierdzonej regresji oraz p95 równego 10 s.
+- [x] 3.2 Kontrole backendu przechodzą: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .`, `uv run pytest`.
 
 #### Manual
 
-- [ ] 3.3 Operator sprawdza kompletny raport i przegląd zmienionych odpowiedzi, potwierdza zakres danych i zatwierdza rekomendację.
+- [x] 3.3 Operator sprawdza kompletny raport i przegląd zmienionych odpowiedzi, potwierdza zakres danych i zatwierdza rekomendację.

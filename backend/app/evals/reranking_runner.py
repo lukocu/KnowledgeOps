@@ -132,7 +132,7 @@ async def run_paired(
             json.dumps(effective, sort_keys=True, ensure_ascii=False).encode()
         ).hexdigest()
         if output.exists():
-            result = json.loads(output.read_text(encoding="utf-8"))
+            result: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
             if result.get("config_sha256") != digest:
                 raise ValueError("Konfiguracja wznowienia nie zgadza się z zapisem")
         else:

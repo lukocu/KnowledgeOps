@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
@@ -47,7 +48,7 @@ async def test_answer_run_records_reranking_and_resumes(
     calls = 0
 
     async def execute(
-        _item: object, *, graph: object, experiment_trace: dict, **_: object
+        _item: object, *, graph: Any, experiment_trace: dict[str, Any], **_: object
     ) -> object:
         nonlocal calls
         calls += 1
@@ -84,7 +85,7 @@ async def test_answer_run_records_reranking_and_resumes(
         )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
-        kwargs = dict(
+        kwargs: dict[str, Any] = dict(
             dataset=dataset,
             settings=Settings(database_url="postgresql://unused", chunk_set_id="s"),
             pool=object(),

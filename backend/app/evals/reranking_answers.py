@@ -64,7 +64,7 @@ async def run_answers(
             locks.append(lock)
         fingerprint = digest(effective)
         if output.exists():
-            result = json.loads(output.read_text(encoding="utf-8"))
+            result: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
             if result.get("config_sha256") != fingerprint:
                 raise ValueError("Konfiguracja wznowienia nie zgadza się z zapisem")
         else:

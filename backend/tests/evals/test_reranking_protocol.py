@@ -1,6 +1,8 @@
 import hashlib
 import json
+from argparse import Namespace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -22,7 +24,7 @@ def test_test_gate_requires_matching_protocol(tmp_path: Path, kind: str) -> None
     config = {"split": "test", "model": "model", "arm": "baseline", "repeat": 1}
     with pytest.raises(ValueError, match="Brak"):
         require_protocol(path, kind=kind, config=config, items_sha256="items")
-    common = {"model": "model"}
+    common: dict[str, Any] = {"model": "model"}
     if kind == "retrieval":
         common.update({"arm": "baseline", "repeat": 1})
     path.write_text(
@@ -50,7 +52,7 @@ def test_test_gate_requires_matching_protocol(tmp_path: Path, kind: str) -> None
 
 @pytest.mark.parametrize("kind", ["retrieval", "answers"])
 def test_cli_dispatches_test_gate(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
-    def gated(args: object) -> int:
+    def gated(args: Namespace) -> int:
         assert args.split == "test"
         raise ValueError("test gate")
 
@@ -87,7 +89,7 @@ def test_freeze_requires_complete_matching_dev(tmp_path: Path) -> None:
         "retrieval_params": {},
         "code_sha256": {str(source): hashlib.sha256(source.read_bytes()).hexdigest()},
     }
-    ret = {
+    ret: dict[str, Any] = {
         "config": {
             **fields,
             "split": "dev",
@@ -124,7 +126,7 @@ def test_freeze_requires_complete_matching_dev(tmp_path: Path) -> None:
         path = tmp_path / f"{n}.json"
         path.write_text(json.dumps(run), encoding="utf-8")
         paths.append(path)
-    kwargs = dict(
+    kwargs: dict[str, Any] = dict(
         retrieval_path=ret_path,
         answer_paths=paths,
         output=tmp_path / "protocol.json",
