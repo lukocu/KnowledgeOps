@@ -215,11 +215,11 @@ Pilotaż mierzy pełny koszt zapytań i wpływ embeddingu. Sekwencje zachowują 
 
 #### Automated
 
-- [x] 3.1 Raport weryfikuje kompletność sparowanych wyników, hash protokołu i przestrzeganie limitu.
-- [x] 3.2 Testy raportu sprawdzają mianowniki, przypadki błędnego użycia, brak danych oraz obliczenie progu opłacalności.
-- [x] 3.3 Pełny przebieg test zapisuje trzy ramiona, kompletność pomiarów i wyniki z rozbiciem na scenariusze.
-- [x] 3.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
+- [x] 3.1 Raport weryfikuje kompletność sparowanych wyników, hash protokołu i przestrzeganie limitu. — 18b03ed
+- [x] 3.2 Testy raportu sprawdzają mianowniki, przypadki błędnego użycia, brak danych oraz obliczenie progu opłacalności. — 18b03ed
+- [x] 3.3 Pełny przebieg test zapisuje trzy ramiona, kompletność pomiarów i wyniki z rozbiciem na scenariusze. — 18b03ed
+- [x] 3.4 Ruff, formatowanie, mypy i testy backendu przechodzą. — 18b03ed
 
 #### Manual
 
-- [x] 3.5 Operator kończy niezależny przegląd dowodów i sprawdza, czy rekomendacja wynika z jakości, bezpieczeństwa i kosztu.
+- [x] 3.5 Operator kończy niezależny przegląd dowodów i sprawdza, czy rekomendacja wynika z jakości, bezpieczeństwa i kosztu. — 18b03ed

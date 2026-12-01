@@ -1,7 +1,7 @@
 ---
 change_id: answer-cache-experiment
 title: Answer cache experiment
-status: implementing
+status: implemented
 created: 2026-11-30
 updated: 2026-12-01
 archived_at: null
