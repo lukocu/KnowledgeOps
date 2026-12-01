@@ -588,16 +588,26 @@ def test_cli_smoke_and_validate(
     assert "Manifest poprawny" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("arguments", [["pilot"], ["run", "--protocol", "p.json"]])
-def test_cli_protocol_modes_stop_before_any_call(
+@pytest.mark.parametrize(
+    ("arguments", "code", "message"),
+    [
+        (["pilot"], 2, "Nie wykonano żadnego wywołania"),
+        (["plan", "--stage", "run"], 0, "Nie wykonano żadnego wywołania"),
+        (["run", "--protocol", "missing.json"], 1, "brak zamrożonego protokołu"),
+    ],
+)
+def test_cli_paid_modes_stop_before_any_call(
     arguments: list[str],
+    code: int,
+    message: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     def forbidden(*args: Any, **kwargs: Any) -> None:
-        raise AssertionError("tryb fazy 2 nie może niczego uruchamiać")
+        raise AssertionError("bez zgody nie wolno tworzyć klientów ani baz")
 
-    monkeypatch.setattr(runner, "load_dataset", forbidden)
-    monkeypatch.setattr(runner, "run_smoke", forbidden)
-    assert runner.main(arguments) == 2
-    assert "Nie wykonano żadnego wywołania" in capsys.readouterr().err
+    monkeypatch.setattr(runner, "database_provider", forbidden)
+    monkeypatch.setattr(runner, "real_backends", forbidden)
+    assert runner.main(arguments) == code
+    captured = capsys.readouterr()
+    assert message in captured.out + captured.err

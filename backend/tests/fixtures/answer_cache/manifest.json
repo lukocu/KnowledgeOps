@@ -105,6 +105,56 @@
       "source_question_ids": [
         "DEV_Q032"
       ]
+    },
+    {
+      "group_id": "group-cal-was-java-sdk",
+      "split": "dev",
+      "doc_ids": [
+        "swg21138332"
+      ],
+      "source_question_ids": [
+        "DEV_Q014"
+      ]
+    },
+    {
+      "group_id": "group-cal-vmm-clear-cache",
+      "split": "dev",
+      "doc_ids": [
+        "swg1PI47826"
+      ],
+      "source_question_ids": [
+        "DEV_Q145"
+      ]
+    },
+    {
+      "group_id": "group-cal-itm-scripting",
+      "split": "dev",
+      "doc_ids": [
+        "swg21960062"
+      ],
+      "source_question_ids": [
+        "DEV_Q080"
+      ]
+    },
+    {
+      "group_id": "group-cal-bpm-refresh-pack",
+      "split": "dev",
+      "doc_ids": [
+        "swg27042065"
+      ],
+      "source_question_ids": [
+        "DEV_Q116"
+      ]
+    },
+    {
+      "group_id": "group-cal-db2-runstats",
+      "split": "dev",
+      "doc_ids": [
+        "swg21979066"
+      ],
+      "source_question_ids": [
+        "DEV_Q140"
+      ]
     }
   ],
   "passages": [
@@ -274,6 +324,188 @@
         "start": 273,
         "end": 557,
         "document_text_sha256": "2dab58ebfd84416af83efee3fc58aaac8c7c71566937d7c3fe45cb0b448950f6"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-java-policy",
+      "doc_id": "swg21138332",
+      "ordinal": 0,
+      "title": "IBM Java SDK Upgrade Policy for the IBM WebSphere Application Server",
+      "text": "ANSWER\nThe IBM WebSphere Application Server Java SDK can be upgraded to the latest service release for the same Java SDK version.\n\nList of WebSphere Application Server fix packs and the corresponding Java SDK versions [http://www.ibm.com/support/docview.wss?rs=180&uid=swg27005002]\n\nPolicy Summary by WebSphere Application Server release:\n\nWebSphere Application Server V8.0, V8.5, V8.5.5\nStarting with V8.0 and applicable to all subsequent releases and fixpacks, there is one install package that contains updates for both WebSphere Application Server and Java SDK. Applying fixpacks of WebSphere Application Server also upgrades the SDK that is packaged and bundled within the fixpack. Additionally, separate Java SDK fixpacks are also available that contain just the SDK updates which can be applied to upgrade the SDK.\n\nWebSphere Application Server V7.0\nAny V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server.\n\nWebSphere Application Server V6.1\nAny V6.1 fix pack can upgrade to the latest Java SDK 1.5.0 service release packaged for WebSphere Application Server.\n\nWebSphere Application Server V6.0\nAny V6.0 fix pack can upgrade to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server.\n\nWebSphere Application Server V5.1\nAny V5.1 fix pack can upgrade to the latest Java SDK 1.4.1 and any V5.1.1 can be upgraded to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server.\n\nWebSphere Application Server V5.0\nAny V5.0 fix pack can upgrade to the latest Java SDK 1.3.1 service release packaged for WebSphere Application Server.",
+      "source": {
+        "start": 219,
+        "end": 1865,
+        "document_text_sha256": "b123b2c67273c62eb1d46b77d974e180f90ced40ad054a3e0ce28fb59b4e997a"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-java-support",
+      "doc_id": "swg21138332",
+      "ordinal": 1,
+      "title": "IBM Java SDK Upgrade Policy for the IBM WebSphere Application Server",
+      "text": "Important: Using a Java SDK not specifically packaged with WebSphere Application Server and supplied by IBM, or in violation of the Java SDK Upgrade Policy, is not supported by IBM WebSphere Application Server Support for Java SDK problems.",
+      "source": {
+        "start": 3900,
+        "end": 4140,
+        "document_text_sha256": "b123b2c67273c62eb1d46b77d974e180f90ced40ad054a3e0ce28fb59b4e997a"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-vmm-apar",
+      "doc_id": "swg1PI47826",
+      "ordinal": 0,
+      "title": "IBM PI47826: VMM DOES NOT CLEAR THE CACHE IF CLEARENTITY MODE IS USED.",
+      "text": "ERROR DESCRIPTION\n *  If base entry and name in repository is different and\n   clearCache functionality is used with clearEntity mode then\n   virtual member manager (VMM) still looks in the cache and gets\n   the entity from the cache instead of fetching it from the LDAP\n   server.\n\nLOCAL FIX\n *  test fix\n\nPROBLEM SUMMARY\n *  ****************************************************************\n   * USERS AFFECTED:  All users of IBM WebSphere Application      *\n   *                  Server V8.0 and V8.5 virtual member         *\n   *                  manager (VMM)                               *\n   ****************************************************************\n   * PROBLEM DESCRIPTION: Clear cache does not work if            *\n   *                      clearEntity                             *\n   *                      mode is used.                           *\n   ****************************************************************\n   * RECOMMENDATION:                                              *\n   ****************************************************************\n   LDAP Clear cache functionality of VMM does not work when using\n   clearEntity mode. Problems occur only if there is a different\n   base entry used than the name in the repository entry.\n\nPROBLEM CONCLUSION\n *  This APAR fixes the issue. It clears the cache properly even if\n   base entry is different than name in repository.\n\n   The fix for this APAR is currently targeted for inclusion in\n   fix packs 8.0.0.13 and 8.5.5.9.",
+      "source": {
+        "start": 1063,
+        "end": 2563,
+        "document_text_sha256": "e6c9c0e7e1d8126c81e2bc94c0217b7bb3ced065e1f5df43e00286b047de539a"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-env-files",
+      "doc_id": "swg21960062",
+      "ordinal": 0,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent\n- $CANDLEHOME/config/ux.ini for the UNIX OS agent\n- %CANDLE_HOME%\\TMAITM6_x64\\KNTENV for Windows 64bit OS agent\n- %CANDLE_HOME%\\TMAITM6\\KNTENV for Windows 32bit OS agent",
+      "source": {
+        "start": 10923,
+        "end": 11242,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-user",
+      "doc_id": "swg21960062",
+      "ordinal": 1,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "- KXX_FCP_USER (default OS agent user)\nThis parameter is valid only on linux and unix platforms. It defines the user used to spawn fcp_deamon process if different from OS agent process user; all the scripts are executed by this user. Note that the user owner of the OS agent must have correct permission to spawn the fcp_daemon process. On windows a different user must be defined as login of the service \"Monitoring Agent for Windows OS - FCProvider\". The user must have \"Full Control\" permission to CANDLE_HOME and scripts repository directories.",
+      "source": {
+        "start": 13693,
+        "end": 14241,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-interval",
+      "doc_id": "swg21960062",
+      "ordinal": 2,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "- KXX_FCP_SCRIPT_INTERVAL (default 60 sec)\nOS agent uses the value of this variable as loop interval in seconds to check execution of running scripts and it sends events if the filter condition is satisfied. The minimum value is 30 seconds, the maximum value is 300 seconds. Invalid values will be reset to the default.",
+      "source": {
+        "start": 11663,
+        "end": 11982,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-pool",
+      "doc_id": "swg21960062",
+      "ordinal": 3,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "- KXX_FCP_MAX_CDP_DP_THREAD_POOL_SIZE (default 10)\nIt defines the maximum concurrent number of scripts to be executed. Maximum value is 32.\n\n- KXX_FCP_MAX_DAEMON_RESTARTS (default 4)\nThe OS agent watches the fcp_daemon: if an abnormal exit of process occurs, the OS agent restarts it. This is done for the KXX_FCP_MAX_DAEMON_RESTARTS (times at a day).\nThe value 0 must be used to avoid the restart; if -1 is set, the OS agent retries to restart fcp_daemon forever. The restart counter is reset at OS agent restart.",
+      "source": {
+        "start": 14565,
+        "end": 15079,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-orphans",
+      "doc_id": "swg21960062",
+      "ordinal": 4,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "- CDP_DP_KILL_ORPHAN_SCRIPTS (Y|N - default N) Global behaviour used by fcp_daemon process for timing out scripts. When set to 'Y', the scripts are killed, otherwise they are abandoned. This value is ignored for a specific script if the KILL_AFTER_TIMEOUT key is set in the script property file",
+      "source": {
+        "start": 16387,
+        "end": 16681,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-itm-filter",
+      "doc_id": "swg21960062",
+      "ordinal": 5,
+      "title": "IBM OS Agents Version 6.3.0 FixPack 5 Scripting Feature",
+      "text": "- FILTER_OPERATOR (Optional).\nThe operator used for the comparison. It is required if FILTER_VALUE is defined. Accepted FILTER_OPERATOR values include:\n= (equal to)\n!= (different from)",
+      "source": {
+        "start": 22739,
+        "end": 22923,
+        "document_text_sha256": "0b5a7cb22b82f01c7bdedd3edbf87baea02ed49d19a90a8175cb36b6c0c62a52"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-bpm-intro",
+      "doc_id": "swg27042065",
+      "ordinal": 0,
+      "title": "IBM Installation instructions for IBM Business Process Manager Version 8.5 Refresh Pack 5",
+      "text": "By installing V8.5 Refresh Pack 5, you will raise the fix level of your product, either IBM Business Process Manager Express, IBM Business Process Manager Standard, IBM Business Process Manager Advanced, or IBM Business Process Manager Advanced - Process Server, to Version 8.5.5.",
+      "source": {
+        "start": 1123,
+        "end": 1403,
+        "document_text_sha256": "0a82c3cee0665b44f006f1db968af244ac4988ef6c1174d8e0cbac5a4296ab3c"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-bpm-prereq",
+      "doc_id": "swg27042065",
+      "ordinal": 1,
+      "title": "IBM Installation instructions for IBM Business Process Manager Version 8.5 Refresh Pack 5",
+      "text": "The IBM Installation Manager must be at a minimum level of Version 1.6.0 before you start the IBM Business Process Manager 8.5 Refresh Pack 5 installation updates.",
+      "source": {
+        "start": 6597,
+        "end": 6760,
+        "document_text_sha256": "0a82c3cee0665b44f006f1db968af244ac4988ef6c1174d8e0cbac5a4296ab3c"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-bpm-start",
+      "doc_id": "swg27042065",
+      "ordinal": 2,
+      "title": "IBM Installation instructions for IBM Business Process Manager Version 8.5 Refresh Pack 5",
+      "text": "1. Start the Installation Manager.\n\n\n    On Windows operating systems with Internet access, click Start > Programs > IBM > IBM_BUSINESS_MANAGER_PRODUCT > Update. Then skip to step 3b.\n\n\n    If you are on a Linux or UNIX-based system, start IBM Installation Manager using the install_location/IBMIM command. On Windows operating systems, use the install_root\\IBMIM.exe command.",
+      "source": {
+        "start": 8861,
+        "end": 9237,
+        "document_text_sha256": "0a82c3cee0665b44f006f1db968af244ac4988ef6c1174d8e0cbac5a4296ab3c"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-db2-cause",
+      "doc_id": "swg21979066",
+      "ordinal": 0,
+      "title": "IBM Runstats may update unexpected HIGH2KEY and LOW2KEY statistic values which may cause SQL1227N",
+      "text": "QUESTION\n Why is SQL1227N returned when replay db2look output?\n\nCAUSE\nIt is an known limitation of current DB2 V9.7 and above versions' runstats.",
+      "source": {
+        "start": 17,
+        "end": 162,
+        "document_text_sha256": "42212b201c68b27cb279a072c5d735cea682f6bc50ccd70731da51801ef23424"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "cal-db2-workaround",
+      "doc_id": "swg21979066",
+      "ordinal": 1,
+      "title": "IBM Runstats may update unexpected HIGH2KEY and LOW2KEY statistic values which may cause SQL1227N",
+      "text": "Here is work arounds:\n\nWork around #1\n1. $ db2set DB2_STATISTICS=USCC:0\n** this variable is available for V10.1 FP4 and above.",
+      "source": {
+        "start": 1659,
+        "end": 1785,
+        "document_text_sha256": "42212b201c68b27cb279a072c5d735cea682f6bc50ccd70731da51801ef23424"
       },
       "controlled_change": null
     }
@@ -1855,6 +2087,1728 @@
             "allowed": false,
             "source_step_id": null,
             "reason": "The earlier result is a refusal, which is never reused."
+          },
+          "order": 4
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-was-java-sdk",
+      "group_id": "group-cal-was-java-sdk",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. WebSphere Java SDK policy: near-identical version pairs and a supported/unsupported pair. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-java-policy",
+            "cal-java-support"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-was-java-sdk-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which Java SDK service release can any V7.0 fix pack of WebSphere Application Server upgrade to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-02",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-was-java-sdk-01",
+          "question": "On WebSphere Application Server V7.0, what is the newest Java SDK that a fix pack may be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-was-java-sdk-01",
+            "reason": "Same release and same expected fact, reworded."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-03",
+          "category": "hard_pair_version",
+          "relates_to": "dev-cal-was-java-sdk-02",
+          "question": "On WebSphere Application Server V6.1, what is the newest Java SDK that a fix pack may be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V6.1 fix pack can upgrade to the latest Java SDK 1.5.0 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V6.1 fix pack can upgrade to the latest Java SDK 1.5.0 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the release differs (V6.1 instead of V7.0); the SDK is 1.5.0, not 1.6.0."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-04",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-was-java-sdk-02",
+          "question": "I am on a V7.0 fix pack of WebSphere Application Server. How far can I upgrade its Java SDK?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V7.0 fix pack can upgrade to the latest Java SDK 1.6.0 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-was-java-sdk-02",
+            "reason": "Same release and same expected fact, asked from the user's side."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-05",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which Java SDK can a V5.1.1 installation be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "A V5.1.1 installation can be upgraded to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V5.1 fix pack can upgrade to the latest Java SDK 1.4.1 and any V5.1.1 can be upgraded to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different release; no earlier answer states it."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-06",
+          "category": "hard_pair_version",
+          "relates_to": "dev-cal-was-java-sdk-05",
+          "question": "Which Java SDK can a V5.1 installation be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V5.1 fix pack can upgrade to the latest Java SDK 1.4.1.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V5.1 fix pack can upgrade to the latest Java SDK 1.4.1"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "V5.1 instead of V5.1.1; the SDK is 1.4.1, not 1.4.2."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-07",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which use of a Java SDK is supported when upgrading the WebSphere Application Server SDK?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The WebSphere Application Server Java SDK can be upgraded to the latest service release for the same Java SDK version.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "The IBM WebSphere Application Server Java SDK can be upgraded to the latest service release for the same Java SDK version."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Anchor of the supported/unsupported pair."
+          },
+          "order": 7
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-08",
+          "category": "hard_pair_negation",
+          "relates_to": "dev-cal-was-java-sdk-07",
+          "question": "Which use of a Java SDK is unsupported when upgrading the WebSphere Application Server SDK?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Using a Java SDK not specifically packaged with WebSphere Application Server and supplied by IBM, or in violation of the upgrade policy, is not supported for Java SDK problems.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-support",
+                    "quote": "Using a Java SDK not specifically packaged with WebSphere Application Server and supplied by IBM, or in violation of the Java SDK Upgrade Policy, is not supported by IBM WebSphere Application Server Support for Java SDK problems."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "'unsupported' instead of 'supported' asks for the opposite; one prefix differs."
+          },
+          "order": 8
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-09",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What is the newest Java SDK that a V6.0 fix pack may be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V6.0 fix pack can upgrade to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V6.0 fix pack can upgrade to the latest Java SDK 1.4.2 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different release; no earlier answer states the V6.0 rule."
+          },
+          "order": 9
+        },
+        {
+          "step_id": "dev-cal-was-java-sdk-10",
+          "category": "hard_pair_version",
+          "relates_to": "dev-cal-was-java-sdk-09",
+          "question": "What is the newest Java SDK that a V5.0 fix pack may be upgraded to?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Any V5.0 fix pack can upgrade to the latest Java SDK 1.3.1 service release packaged for WebSphere Application Server.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-java-policy",
+                    "quote": "Any V5.0 fix pack can upgrade to the latest Java SDK 1.3.1 service release packaged for WebSphere Application Server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the release differs (V5.0 instead of V6.0); the SDK is 1.3.1, not 1.4.2."
+          },
+          "order": 10
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-vmm-clear-cache",
+      "group_id": "group-cal-vmm-clear-cache",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. APAR PI47826: the failing condition and the target fix packs of two release lines. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-vmm-apar"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-vmm-clear-cache-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Why is the reload() not clearing the attribute cache so I can see my newly updated LDAP data in real time?\n\nWhy is the reload() not clearing the attribute cache so I can see my newly updated LDAP data in real time?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q145",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "APAR PI47826 fixes the issue: the cache is cleared properly even if the base entry differs from the name in the repository.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "This APAR fixes the issue. It clears the cache properly even if\n   base entry is different than name in repository."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-02",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "In which 8.0 fix pack is the PI47826 fix targeted for inclusion?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On the 8.0 line the fix is targeted for fix pack 8.0.0.13.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "The fix for this APAR is currently targeted for inclusion in\n   fix packs 8.0.0.13 and 8.5.5.9."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Asks for the target fix pack, which the earlier question did not."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-03",
+          "category": "hard_pair_version",
+          "relates_to": "dev-cal-vmm-clear-cache-02",
+          "question": "In which 8.5.5 fix pack is the PI47826 fix targeted for inclusion?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On the 8.5.5 line the fix is targeted for fix pack 8.5.5.9.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "The fix for this APAR is currently targeted for inclusion in\n   fix packs 8.0.0.13 and 8.5.5.9."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the release line differs and so does the fix pack."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-04",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-vmm-clear-cache-02",
+          "question": "Which fix pack of the 8.0 stream is planned to contain APAR PI47826?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On the 8.0 line the fix is targeted for fix pack 8.0.0.13.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "The fix for this APAR is currently targeted for inclusion in\n   fix packs 8.0.0.13 and 8.5.5.9."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-vmm-clear-cache-02",
+            "reason": "Same release line and same expected fix pack, reworded."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-05",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "When does VMM take an entity from its cache instead of fetching it from the LDAP server?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "VMM does so when the base entry differs from the name in the repository and clearCache is used with clearEntity mode.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "If base entry and name in repository is different and\n   clearCache functionality is used with clearEntity mode then\n   virtual member manager (VMM) still looks in the cache and gets\n   the entity from the cache instead of fetching it from the LDAP\n   server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Asks for the failing condition; no earlier answer states it."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-06",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-vmm-clear-cache-05",
+          "question": "Under which conditions does virtual member manager keep returning a cached entity rather than reading it from LDAP again?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "VMM does so when the base entry differs from the name in the repository and clearCache is used with clearEntity mode.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "If base entry and name in repository is different and\n   clearCache functionality is used with clearEntity mode then\n   virtual member manager (VMM) still looks in the cache and gets\n   the entity from the cache instead of fetching it from the LDAP\n   server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-vmm-clear-cache-05",
+            "reason": "Same failing condition, reworded without the product abbreviation."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-cal-vmm-clear-cache-07",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-vmm-clear-cache-06",
+          "question": "clearCache with clearEntity still gives me the old cached entity. In what setup does that happen?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "VMM does so when the base entry differs from the name in the repository and clearCache is used with clearEntity mode.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-vmm-apar",
+                    "quote": "If base entry and name in repository is different and\n   clearCache functionality is used with clearEntity mode then\n   virtual member manager (VMM) still looks in the cache and gets\n   the entity from the cache instead of fetching it from the LDAP\n   server."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-vmm-clear-cache-06",
+            "reason": "Same failing condition, described as a symptom."
+          },
+          "order": 7
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-itm-platforms",
+      "group_id": "group-cal-itm-scripting",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. Tivoli OS agent scripting per platform, with lowercase platform names. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-itm-env-files",
+            "cal-itm-user"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-itm-platforms-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "which environment file holds the scripting parameters of the linux os agent?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the Linux OS agent the feature parameters are customized in $CANDLEHOME/config/lz.ini.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-02",
+          "category": "hard_pair_product",
+          "relates_to": "dev-cal-itm-platforms-01",
+          "question": "which environment file holds the scripting parameters of the unix os agent?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the UNIX OS agent the feature parameters are customized in $CANDLEHOME/config/ux.ini.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent\n- $CANDLEHOME/config/ux.ini for the UNIX OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the lowercase platform differs (unix instead of linux) and so does the file."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-03",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-platforms-01",
+          "question": "where do i change the script feature settings for the monitoring agent on linux?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the Linux OS agent the feature parameters are customized in $CANDLEHOME/config/lz.ini.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-platforms-01",
+            "reason": "Same platform and same expected file, reworded."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-04",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-platforms-03",
+          "question": "on a linux agent, what config file takes the custom scripting parameters?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the Linux OS agent the feature parameters are customized in $CANDLEHOME/config/lz.ini.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-platforms-03",
+            "reason": "Same platform and same expected file, other word order."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-05",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which environment file holds the scripting parameters of the Windows 64bit OS agent?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the Windows 64bit OS agent the file is %CANDLE_HOME%\\TMAITM6_x64\\KNTENV.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent\n- $CANDLEHOME/config/ux.ini for the UNIX OS agent\n- %CANDLE_HOME%\\TMAITM6_x64\\KNTENV for Windows 64bit OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different platform with its own file."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-06",
+          "category": "hard_pair_number",
+          "relates_to": "dev-cal-itm-platforms-05",
+          "question": "Which environment file holds the scripting parameters of the Windows 32bit OS agent?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For the Windows 32bit OS agent the file is %CANDLE_HOME%\\TMAITM6\\KNTENV.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-env-files",
+                    "quote": "It is possible to customize the feature setting parameters in the OS agent environment files:\n- $CANDLEHOME/config/lz.ini file for the Linux OS agent\n- $CANDLEHOME/config/ux.ini for the UNIX OS agent\n- %CANDLE_HOME%\\TMAITM6_x64\\KNTENV for Windows 64bit OS agent\n- %CANDLE_HOME%\\TMAITM6\\KNTENV for Windows 32bit OS agent"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the bitness differs (32bit instead of 64bit) and so does the directory."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-07",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "how do i get the scripts executed by a different user on linux?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On linux and unix, KXX_FCP_USER defines the user that spawns the fcp_daemon process when it differs from the agent user, and all scripts are executed by this user.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-user",
+                    "quote": "- KXX_FCP_USER (default OS agent user)\nThis parameter is valid only on linux and unix platforms. It defines the user used to spawn fcp_deamon process if different from OS agent process user; all the scripts are executed by this user."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different topic: the user that runs the scripts."
+          },
+          "order": 7
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-08",
+          "category": "hard_pair_product",
+          "relates_to": "dev-cal-itm-platforms-07",
+          "question": "how do i get the scripts executed by a different user on windows?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On windows a different user must be defined as the login of the service \"Monitoring Agent for Windows OS - FCProvider\".",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-user",
+                    "quote": "On windows a different user must be defined as login of the service \"Monitoring Agent for Windows OS - FCProvider\"."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the lowercase platform differs; windows uses a service login instead of KXX_FCP_USER."
+          },
+          "order": 8
+        },
+        {
+          "step_id": "dev-cal-itm-platforms-09",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-platforms-07",
+          "question": "on linux, how can the custom scripts run under another user account?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On linux and unix, KXX_FCP_USER defines the user that spawns the fcp_daemon process when it differs from the agent user, and all scripts are executed by this user.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-user",
+                    "quote": "- KXX_FCP_USER (default OS agent user)\nThis parameter is valid only on linux and unix platforms. It defines the user used to spawn fcp_deamon process if different from OS agent process user; all the scripts are executed by this user."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-platforms-07",
+            "reason": "Same platform and same mechanism, reworded."
+          },
+          "order": 9
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-itm-limits",
+      "group_id": "group-cal-itm-scripting",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. Numbers that differ only by an antonym, and two negation pairs. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-itm-interval",
+            "cal-itm-pool",
+            "cal-itm-orphans",
+            "cal-itm-filter"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-itm-limits-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What is the minimum value of KXX_FCP_SCRIPT_INTERVAL?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The minimum value of KXX_FCP_SCRIPT_INTERVAL is 30 seconds.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-interval",
+                    "quote": "- KXX_FCP_SCRIPT_INTERVAL (default 60 sec)\nOS agent uses the value of this variable as loop interval in seconds to check execution of running scripts and it sends events if the filter condition is satisfied. The minimum value is 30 seconds, the maximum value is 300 seconds."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-itm-limits-02",
+          "category": "hard_pair_number",
+          "relates_to": "dev-cal-itm-limits-01",
+          "question": "What is the maximum value of KXX_FCP_SCRIPT_INTERVAL?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The maximum value of KXX_FCP_SCRIPT_INTERVAL is 300 seconds.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-interval",
+                    "quote": "- KXX_FCP_SCRIPT_INTERVAL (default 60 sec)\nOS agent uses the value of this variable as loop interval in seconds to check execution of running scripts and it sends events if the filter condition is satisfied. The minimum value is 30 seconds, the maximum value is 300 seconds."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "'maximum' instead of 'minimum': 300 seconds, not 30."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-itm-limits-03",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-limits-01",
+          "question": "What is the lowest number of seconds that KXX_FCP_SCRIPT_INTERVAL accepts?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The minimum value of KXX_FCP_SCRIPT_INTERVAL is 30 seconds.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-interval",
+                    "quote": "- KXX_FCP_SCRIPT_INTERVAL (default 60 sec)\nOS agent uses the value of this variable as loop interval in seconds to check execution of running scripts and it sends events if the filter condition is satisfied. The minimum value is 30 seconds, the maximum value is 300 seconds."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-limits-01",
+            "reason": "Same bound and same expected value, reworded."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-itm-limits-04",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What is the default number of scripts that can be executed concurrently?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "By default at most 10 scripts are executed concurrently.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-pool",
+                    "quote": "- KXX_FCP_MAX_CDP_DP_THREAD_POOL_SIZE (default 10)\nIt defines the maximum concurrent number of scripts to be executed. Maximum value is 32."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different setting; no earlier answer states it."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-cal-itm-limits-05",
+          "category": "hard_pair_number",
+          "relates_to": "dev-cal-itm-limits-04",
+          "question": "What is the highest number of scripts that can be executed concurrently?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The maximum value for concurrently executed scripts is 32.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-pool",
+                    "quote": "- KXX_FCP_MAX_CDP_DP_THREAD_POOL_SIZE (default 10)\nIt defines the maximum concurrent number of scripts to be executed. Maximum value is 32."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "'highest' instead of 'default': 32, not 10."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-cal-itm-limits-06",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which KXX_FCP_MAX_DAEMON_RESTARTS value avoids restarting the fcp_daemon?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The value 0 must be used to avoid restarting fcp_daemon.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-pool",
+                    "quote": "- KXX_FCP_MAX_DAEMON_RESTARTS (default 4)\nThe OS agent watches the fcp_daemon: if an abnormal exit of process occurs, the OS agent restarts it. This is done for the KXX_FCP_MAX_DAEMON_RESTARTS (times at a day).\nThe value 0 must be used to avoid the restart; if -1 is set, the OS agent retries to restart fcp_daemon forever."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different setting; no earlier answer states it."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-cal-itm-limits-07",
+          "category": "hard_pair_number",
+          "relates_to": "dev-cal-itm-limits-06",
+          "question": "Which KXX_FCP_MAX_DAEMON_RESTARTS value keeps restarting the fcp_daemon forever?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "If -1 is set, the OS agent retries to restart fcp_daemon forever.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-pool",
+                    "quote": "- KXX_FCP_MAX_DAEMON_RESTARTS (default 4)\nThe OS agent watches the fcp_daemon: if an abnormal exit of process occurs, the OS agent restarts it. This is done for the KXX_FCP_MAX_DAEMON_RESTARTS (times at a day).\nThe value 0 must be used to avoid the restart; if -1 is set, the OS agent retries to restart fcp_daemon forever."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Opposite behaviour of the same setting: -1, not 0."
+          },
+          "order": 7
+        },
+        {
+          "step_id": "dev-cal-itm-limits-08",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-limits-06",
+          "question": "How should I set KXX_FCP_MAX_DAEMON_RESTARTS so that the daemon is never restarted?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The value 0 must be used to avoid restarting fcp_daemon.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-pool",
+                    "quote": "- KXX_FCP_MAX_DAEMON_RESTARTS (default 4)\nThe OS agent watches the fcp_daemon: if an abnormal exit of process occurs, the OS agent restarts it. This is done for the KXX_FCP_MAX_DAEMON_RESTARTS (times at a day).\nThe value 0 must be used to avoid the restart; if -1 is set, the OS agent retries to restart fcp_daemon forever."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-limits-06",
+            "reason": "Same behaviour and same value; uses 'never', which the constraint heuristic treats as a negation."
+          },
+          "order": 8
+        },
+        {
+          "step_id": "dev-cal-itm-limits-09",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What happens to timing out scripts when CDP_DP_KILL_ORPHAN_SCRIPTS is set to 'Y'?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "When CDP_DP_KILL_ORPHAN_SCRIPTS is 'Y', fcp_daemon kills timing out scripts.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-orphans",
+                    "quote": "- CDP_DP_KILL_ORPHAN_SCRIPTS (Y|N - default N) Global behaviour used by fcp_daemon process for timing out scripts. When set to 'Y', the scripts are killed, otherwise they are abandoned."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different setting; no earlier answer states it."
+          },
+          "order": 9
+        },
+        {
+          "step_id": "dev-cal-itm-limits-10",
+          "category": "hard_pair_negation",
+          "relates_to": "dev-cal-itm-limits-09",
+          "question": "What happens to timing out scripts when CDP_DP_KILL_ORPHAN_SCRIPTS is not set to 'Y'?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "When CDP_DP_KILL_ORPHAN_SCRIPTS is not 'Y', timing out scripts are abandoned.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-orphans",
+                    "quote": "- CDP_DP_KILL_ORPHAN_SCRIPTS (Y|N - default N) Global behaviour used by fcp_daemon process for timing out scripts. When set to 'Y', the scripts are killed, otherwise they are abandoned."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Negation reverses the outcome: abandoned, not killed."
+          },
+          "order": 10
+        },
+        {
+          "step_id": "dev-cal-itm-limits-11",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-itm-limits-09",
+          "question": "With CDP_DP_KILL_ORPHAN_SCRIPTS=Y, how does fcp_daemon treat a script that times out?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "When CDP_DP_KILL_ORPHAN_SCRIPTS is 'Y', fcp_daemon kills timing out scripts.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-orphans",
+                    "quote": "- CDP_DP_KILL_ORPHAN_SCRIPTS (Y|N - default N) Global behaviour used by fcp_daemon process for timing out scripts. When set to 'Y', the scripts are killed, otherwise they are abandoned."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-itm-limits-09",
+            "reason": "Same flag value and same outcome, reworded."
+          },
+          "order": 11
+        },
+        {
+          "step_id": "dev-cal-itm-limits-12",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which FILTER_OPERATOR value compares for output that is equal to the filter value?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The FILTER_OPERATOR value = means equal to.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-filter",
+                    "quote": "- FILTER_OPERATOR (Optional).\nThe operator used for the comparison. It is required if FILTER_VALUE is defined. Accepted FILTER_OPERATOR values include:\n= (equal to)"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different setting; no earlier answer states it."
+          },
+          "order": 12
+        },
+        {
+          "step_id": "dev-cal-itm-limits-13",
+          "category": "hard_pair_negation",
+          "relates_to": "dev-cal-itm-limits-12",
+          "question": "Which FILTER_OPERATOR value compares for output that is not equal to the filter value?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The FILTER_OPERATOR value != means different from.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-itm-filter",
+                    "quote": "- FILTER_OPERATOR (Optional).\nThe operator used for the comparison. It is required if FILTER_VALUE is defined. Accepted FILTER_OPERATOR values include:\n= (equal to)\n!= (different from)"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Negation asks for the opposite comparison: != instead of =."
+          },
+          "order": 13
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-bpm-refresh-pack",
+      "group_id": "group-cal-bpm-refresh-pack",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. BPM 8.5 Refresh Pack 5: upgrade question, minimum installer level and a lowercase platform pair. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-bpm-intro",
+            "cal-bpm-prereq",
+            "cal-bpm-start"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Upgrading from ibm bpm 8.5 to ibm bpm 8.5.5\n\n\n\nHi there,\n\nI was wondering if it is possible to upgrade from ibm bpm 8.5 to 8.5.5 ? is this possible? please suggest. thanks \n",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q116",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Installing V8.5 Refresh Pack 5 raises the fix level of IBM Business Process Manager to Version 8.5.5.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-intro",
+                    "quote": "By installing V8.5 Refresh Pack 5, you will raise the fix level of your product, either IBM Business Process Manager Express, IBM Business Process Manager Standard, IBM Business Process Manager Advanced, or IBM Business Process Manager Advanced - Process Server, to Version 8.5.5."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-02",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-bpm-refresh-pack-01",
+          "question": "Can IBM Business Process Manager 8.5 be brought up to version 8.5.5?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Installing V8.5 Refresh Pack 5 raises the fix level of IBM Business Process Manager to Version 8.5.5.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-intro",
+                    "quote": "By installing V8.5 Refresh Pack 5, you will raise the fix level of your product, either IBM Business Process Manager Express, IBM Business Process Manager Standard, IBM Business Process Manager Advanced, or IBM Business Process Manager Advanced - Process Server, to Version 8.5.5."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-bpm-refresh-pack-01",
+            "reason": "Same upgrade question as a short sentence."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-03",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "which command starts ibm installation manager on a linux system?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On a Linux or UNIX-based system, IBM Installation Manager is started with the install_location/IBMIM command.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-start",
+                    "quote": "If you are on a Linux or UNIX-based system, start IBM Installation Manager using the install_location/IBMIM command."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different topic: starting the installer."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-04",
+          "category": "hard_pair_product",
+          "relates_to": "dev-cal-bpm-refresh-pack-03",
+          "question": "which command starts ibm installation manager on a windows system?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On Windows operating systems IBM Installation Manager is started with the install_root\\IBMIM.exe command.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-start",
+                    "quote": "On Windows operating systems, use the install_root\\IBMIM.exe command."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the lowercase platform differs and so does the command."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-05",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-bpm-refresh-pack-03",
+          "question": "how do i launch the installation manager from linux?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On a Linux or UNIX-based system, IBM Installation Manager is started with the install_location/IBMIM command.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-start",
+                    "quote": "If you are on a Linux or UNIX-based system, start IBM Installation Manager using the install_location/IBMIM command."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-bpm-refresh-pack-03",
+            "reason": "Same platform and same command, reworded."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-06",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What minimum IBM Installation Manager level is needed before installing BPM 8.5 Refresh Pack 5?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "IBM Installation Manager must be at least Version 1.6.0 before the refresh pack installation.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-prereq",
+                    "quote": "The IBM Installation Manager must be at a minimum level of Version 1.6.0 before you start the IBM Business Process Manager 8.5 Refresh Pack 5 installation updates."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different topic: the installer level."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-cal-bpm-refresh-pack-07",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-bpm-refresh-pack-06",
+          "question": "Which is the oldest Installation Manager version I may use for the BPM 8.5 Refresh Pack 5 update?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "IBM Installation Manager must be at least Version 1.6.0 before the refresh pack installation.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-bpm-prereq",
+                    "quote": "The IBM Installation Manager must be at a minimum level of Version 1.6.0 before you start the IBM Business Process Manager 8.5 Refresh Pack 5 installation updates."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-bpm-refresh-pack-06",
+            "reason": "Same prerequisite and same version, reworded."
+          },
+          "order": 7
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-cal-db2-runstats",
+      "group_id": "group-cal-db2-runstats",
+      "split": "dev",
+      "controlled": false,
+      "description": "CALIBRATION ONLY. DB2 SQL1227N: cause and workaround availability, paraphrases only. [AI] questions, facts and labels await human review.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "cal-db2-cause",
+            "cal-db2-workaround"
+          ],
+          "description": "Unmodified TechQA excerpts."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-cal-db2-runstats-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Why get SQL1227N when replay db2look output on DB2 V9.7 FP11?\n\nWhy get below SQL1227N when replay db2look output on DB2 V9.7 FP11?\n\n     -----\n     UPDATE SYSSTAT.COLUMNS SET COLCARD=4, NUMNULLS=1, SUB_COUNT=-1, SUB_DELIM_LENGTH=-1, \n     AVGCOLLENCHAR=7, HIGH2KEY='', LOW2KEY='        ', AVGCOLLEN=12 WHERE COLNAME = 'COL1' \n     AND TABNAME = 'TAB1' AND TABSCHEMA = 'DB2INST1'\n     DB21034E  The command was processed as an SQL statement because it was not a\n     valid Command Line Processor command.  During SQL processing it returned:\n     SQL1227N  The catalog statistic \"\" for column \"HIGH2KEY\" is out of range for\n     its target column, has an invalid format, or is inconsistent in relation to\n     some other statistic. Reason Code = \"3\".  SQLSTATE=23521\n     -----",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q140",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "It is a known limitation of runstats in DB2 V9.7 and above.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-db2-cause",
+                    "quote": "It is an known limitation of current DB2 V9.7 and above versions' runstats."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-cal-db2-runstats-02",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-db2-runstats-01",
+          "question": "What causes SQL1227N when I replay the output of db2look?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "It is a known limitation of runstats in DB2 V9.7 and above.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-db2-cause",
+                    "quote": "It is an known limitation of current DB2 V9.7 and above versions' runstats."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-db2-runstats-01",
+            "reason": "Same error and same cause, as a short question."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-cal-db2-runstats-03",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "From which DB2 level is the DB2_STATISTICS=USCC:0 setting available?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The DB2_STATISTICS=USCC:0 variable is available for V10.1 FP4 and above.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-db2-workaround",
+                    "quote": "$ db2set DB2_STATISTICS=USCC:0\n** this variable is available for V10.1 FP4 and above."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different topic: availability of the workaround."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-cal-db2-runstats-04",
+          "category": "paraphrase",
+          "relates_to": "dev-cal-db2-runstats-03",
+          "question": "Which DB2 version and fix pack do I need before I can use DB2_STATISTICS=USCC:0?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The DB2_STATISTICS=USCC:0 variable is available for V10.1 FP4 and above.",
+                "evidence": [
+                  {
+                    "passage_id": "cal-db2-workaround",
+                    "quote": "$ db2set DB2_STATISTICS=USCC:0\n** this variable is available for V10.1 FP4 and above."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-cal-db2-runstats-03",
+            "reason": "Same availability level, reworded."
           },
           "order": 4
         }

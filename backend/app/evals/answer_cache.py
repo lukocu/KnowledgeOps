@@ -260,6 +260,43 @@ def _answer_signature(answer: AnsweredResult) -> str:
     return digest(answer.model_dump(mode="json", include={"claims", "citations"}))
 
 
+@dataclass(frozen=True)
+class SemanticChoice:
+    """Najlepszy kandydat i powód: `semantic_match` albo powód odrzucenia."""
+
+    reason: Literal[
+        "semantic_match", "below_threshold", "ambiguous_tie", "constraint_mismatch"
+    ]
+    entry: CacheEntry
+    similarity: float
+
+
+def select_semantic_candidate(
+    question: str,
+    vector: Sequence[float],
+    candidates: Sequence[CacheEntry],
+    threshold: float,
+) -> SemanticChoice:
+    """Reguła trafienia przybliżonego, wspólna dla ramienia i kalibracji.
+
+    Wymaga niepustej listy kandydatów z wektorami; błędny wektor daje `ValueError`.
+    Nie sprawdza cytatów: robi to ramię na aktywnych źródłach.
+    """
+    scored = [
+        (cosine_similarity(vector, cast(tuple[float, ...], e.embedding)), e)
+        for e in candidates
+    ]
+    best, entry = max(scored, key=lambda pair: pair[0])
+    tied = [e for score, e in scored if best - score <= _TIE_EPSILON]
+    if best < threshold:
+        return SemanticChoice("below_threshold", entry, best)
+    if len({_answer_signature(e.answer) for e in tied}) > 1:
+        return SemanticChoice("ambiguous_tie", entry, best)
+    if not all(constraints_match(question, e.question) for e in tied):
+        return SemanticChoice("constraint_mismatch", entry, best)
+    return SemanticChoice("semantic_match", entry, best)
+
+
 def is_complete_answer(answer: AnsweredResult) -> bool:
     return bool(answer.claims and answer.citations) and answer.omitted_claims == 0
 
@@ -356,6 +393,8 @@ class ServedRequest(BaseModel):
     embedding_error: str | None
     answer: AnswerResult | None
     retrieval: RetrievalInfo | None
+    # Hashe tekstów, które świeży retrieval podał grafowi; `None` przy trafieniu.
+    retrieved_sha256: dict[str, str] | None
     usage: ServiceUsage
 
 
@@ -413,18 +452,24 @@ class CacheArm:
         settings: Settings,
         embed_fn: EmbedQueryFn | None = None,
         threshold: float | None = None,
+        approximate_hits: bool = True,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
-        if arm == "semantic" and (
-            embed_fn is None or threshold is None or not 0 < threshold <= 1
-        ):
-            raise ValueError("ramię semantic wymaga embeddera i progu z (0, 1]")
+        if arm == "semantic":
+            if not approximate_hits:
+                if threshold is not None:
+                    raise ValueError("wyłączone trafienia przybliżone nie mają progu")
+            elif embed_fn is None or threshold is None or not 0 < threshold <= 1:
+                raise ValueError("ramię semantic wymaga embeddera i progu z (0, 1]")
         self.arm: Arm = arm
         self._graph = graph
         self._view = view
         self._settings = settings
         self._embed_fn = embed_fn
         self._threshold = threshold
+        # Bez trafień przybliżonych ramię semantic nie liczy żadnych embeddingów
+        # własnych: zostaje mu koszt klucza, walidacji i zapisu jak w exact.
+        self._approximate = arm == "semantic" and approximate_hits
         self._clock = clock
         # klucz kontekstu -> dokładny tekst pytania -> wpis
         self._entries: dict[str, dict[str, CacheEntry]] = {}
@@ -448,6 +493,7 @@ class CacheArm:
         status: Status
         error: str | None = None
         retrieval: RetrievalInfo | None = None
+        retrieved_sha256: dict[str, str] | None = None
         if lookup.entry is not None:
             answer = lookup.entry.answer.model_copy(deep=True)
             status = "answered"
@@ -463,6 +509,9 @@ class CacheArm:
             else:
                 status = answer.outcome
             retrieval = fresh.state.get("retrieval")
+            retrieved = fresh.state.get("retrieved")
+            if retrieved is not None:
+                retrieved_sha256 = {c.chunk_id: text_sha256(c.text) for c in retrieved}
             source_request_id = request.request_id
             store_status = await self._store(request, context, fresh, answer, meter)
         latency_ms = (self._clock() - started) * 1000
@@ -485,6 +534,7 @@ class CacheArm:
             embedding_error=meter.embedding_error,
             answer=answer,
             retrieval=retrieval,
+            retrieved_sha256=retrieved_sha256,
             usage=meter.usage(),
         )
 
@@ -535,6 +585,8 @@ class CacheArm:
             return await self._verified(exact, context, "hit_exact", "exact_match")
         if self.arm == "exact":
             return _Lookup("miss", "no_exact_match")
+        if not self._approximate:
+            return _Lookup("miss", "approximate_disabled")
 
         candidates = [e for e in entries.values() if e.embedding is not None]
         if not candidates:
@@ -542,34 +594,23 @@ class CacheArm:
         vector = await self._embed(request.question, meter)
         if vector is None:
             return _Lookup("miss", "embedding_error")
+        assert self._threshold is not None
         try:
-            scored = [
-                (cosine_similarity(vector, cast(tuple[float, ...], e.embedding)), e)
-                for e in candidates
-            ]
+            chosen = select_semantic_candidate(
+                request.question, vector, candidates, self._threshold
+            )
         except ValueError as exc:
             meter.embedding_error = type(exc).__name__
             return _Lookup("miss", "embedding_error")
-        best, entry = max(scored, key=lambda pair: pair[0])
-        tied = [e for score, e in scored if best - score <= _TIE_EPSILON]
-
-        def rejected(reason: str) -> _Lookup:
+        if chosen.reason != "semantic_match":
             return _Lookup(
                 "miss",
-                reason,
-                candidate_request_id=entry.source_request_id,
-                similarity=best,
+                chosen.reason,
+                candidate_request_id=chosen.entry.source_request_id,
+                similarity=chosen.similarity,
             )
-
-        assert self._threshold is not None
-        if best < self._threshold:
-            return rejected("below_threshold")
-        if len({_answer_signature(e.answer) for e in tied}) > 1:
-            return rejected("ambiguous_tie")
-        if not all(constraints_match(request.question, e.question) for e in tied):
-            return rejected("constraint_mismatch")
         return await self._verified(
-            entry, context, "hit_semantic", "semantic_match", best
+            chosen.entry, context, "hit_semantic", "semantic_match", chosen.similarity
         )
 
     async def _run_fresh(self, question: str, meter: _Meter) -> _Fresh:
@@ -643,9 +684,7 @@ class CacheArm:
         except Exception as exc:
             return f"not_stored:store_error:{type(exc).__name__}"
         embedding = (
-            await self._embed(request.question, meter)
-            if self.arm == "semantic"
-            else None
+            await self._embed(request.question, meter) if self._approximate else None
         )
         self._entries.setdefault(context.key, {})[request.question] = CacheEntry(
             question=request.question,
@@ -654,7 +693,7 @@ class CacheArm:
             source_request_id=request.request_id,
             chunk_sha256=hashes,
         )
-        if self.arm == "semantic" and embedding is None:
+        if self._approximate and embedding is None:
             return "stored_exact_only"
         return "stored"
 

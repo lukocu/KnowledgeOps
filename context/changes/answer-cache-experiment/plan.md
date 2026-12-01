@@ -189,27 +189,27 @@ Pilotaż mierzy pełny koszt zapytań i wpływ embeddingu. Sekwencje zachowują 
 
 #### Automated
 
-- [x] 1.1 Walidator zbioru wykrywa przeciek dev/test, brak dowodu i niespójny manifest.
-- [x] 1.2 Testy trybów CLI potwierdzają izolację, fallback, wykluczenie odmów i poprawne zachowanie po zmianie źródła i indeksu.
-- [x] 1.3 Smoke ze stubami wykonuje te same żądania we wszystkich trzech trybach i zapisuje kompletne artefakty.
-- [x] 1.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
+- [x] 1.1 Walidator zbioru wykrywa przeciek dev/test, brak dowodu i niespójny manifest. — 76a7c44
+- [x] 1.2 Testy trybów CLI potwierdzają izolację, fallback, wykluczenie odmów i poprawne zachowanie po zmianie źródła i indeksu. — 76a7c44
+- [x] 1.3 Smoke ze stubami wykonuje te same żądania we wszystkich trzech trybach i zapisuje kompletne artefakty. — 76a7c44
+- [x] 1.4 Ruff, formatowanie, mypy i testy backendu przechodzą. — 76a7c44
 
 #### Manual
 
-- [x] 1.5 Przegląd przypadków ze wskazaniem cytatów potwierdza, że etykiety wynikają ze źródeł i że scenariusz zmiany naprawdę zmienia stan wejścia.
+- [x] 1.5 Przegląd przypadków ze wskazaniem cytatów potwierdza, że etykiety wynikają ze źródeł i że scenariusz zmiany naprawdę zmienia stan wejścia. — 76a7c44
 
 ### Phase 2: Pilotaż dev i zamrożenie protokołu
 
 #### Automated
 
-- [ ] 2.1 Pilotaż dev zapisuje kompletność pomiaru i oszacowanie nakładu pełnego przebiegu.
-- [ ] 2.2 Kalibracja odtwarza wybór progu z artefaktów dev i nie czyta wyników test.
-- [ ] 2.3 Testy protokołu wykrywają zmianę konfiguracji, ograniczają budżet i sprawdzają wznawianie.
-- [ ] 2.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
+- [x] 2.1 Pilotaż dev zapisuje kompletność pomiaru i oszacowanie nakładu pełnego przebiegu.
+- [x] 2.2 Kalibracja odtwarza wybór progu z artefaktów dev i nie czyta wyników test.
+- [x] 2.3 Testy protokołu wykrywają zmianę konfiguracji, ograniczają budżet i sprawdzają wznawianie.
+- [x] 2.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
 
 #### Manual
 
-- [ ] 2.5 Operator ocenia warunki pilotażu i zatwierdza limit użycia dla pełnego przebiegu.
+- [x] 2.5 Operator ocenia warunki pilotażu i zatwierdza limit użycia dla pełnego przebiegu.
 
 ### Phase 3: Pełny test, przegląd dowodów i raport
 

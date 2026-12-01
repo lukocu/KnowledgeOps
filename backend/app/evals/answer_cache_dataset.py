@@ -8,7 +8,7 @@ przebiegu. Ścieżka cache ich nie czyta.
 import hashlib
 import json
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -582,10 +582,12 @@ def verify_against_techqa(
                 )
 
 
-def format_review(dataset: AnswerCacheDataset) -> str:
+def format_review(
+    dataset: AnswerCacheDataset, scenarios: Sequence[Scenario] | None = None
+) -> str:
     """Czytelny zapis przypadków do ręcznego przeglądu etykiet i dowodów."""
     lines = [dataset.label_origin, dataset.source_notice]
-    for scenario in dataset.scenarios:
+    for scenario in dataset.scenarios if scenarios is None else scenarios:
         marker = " [KONTROLOWANY]" if scenario.controlled else ""
         lines += ["", f"=== {scenario.scenario_id} ({scenario.split}){marker}"]
         lines.append(scenario.description)
