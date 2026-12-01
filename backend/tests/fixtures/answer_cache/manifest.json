@@ -1,0 +1,1864 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "techqa@0b5bbc84b7f07d6d09d063130e90b716d8d4a32a",
+  "train_json_sha256": "69d97231509482ed6bd5ec1c4bc0607acb82a88d11169eb8383592d0ca8b93c7",
+  "chunk_set_id": "answer-cache-fixture/v1",
+  "source_notice": "Short excerpts and questions from nvidia/TechQA-RAG-Eval (Apache-2.0 per the dataset card). source.start/end are character offsets in the normalized document body. Passages with controlled_change are artificial edits.",
+  "label_origin": "[AI] Authored question variants, expected facts and reuse labels; awaiting human review of the cited evidence.",
+  "groups": [
+    {
+      "group_id": "group-dev-db2-prefetchers",
+      "split": "dev",
+      "doc_ids": [
+        "swg21991890"
+      ],
+      "source_question_ids": [
+        "DEV_Q050"
+      ]
+    },
+    {
+      "group_id": "group-dev-was-verbose-gc",
+      "split": "dev",
+      "doc_ids": [
+        "swg21636533"
+      ],
+      "source_question_ids": [
+        "DEV_Q030"
+      ]
+    },
+    {
+      "group_id": "group-dev-datapower-kex",
+      "split": "dev",
+      "doc_ids": [
+        "swg21974106"
+      ],
+      "source_question_ids": [
+        "DEV_Q149"
+      ]
+    },
+    {
+      "group_id": "group-dev-odm-source-change",
+      "split": "dev",
+      "doc_ids": [
+        "swg21496354"
+      ],
+      "source_question_ids": [
+        "DEV_Q029"
+      ]
+    },
+    {
+      "group_id": "group-dev-qradar-index-change",
+      "split": "dev",
+      "doc_ids": [
+        "swg21965783"
+      ],
+      "source_question_ids": [
+        "DEV_Q102"
+      ]
+    },
+    {
+      "group_id": "group-test-itcam-refused",
+      "split": "test",
+      "doc_ids": [
+        "swg21260969"
+      ],
+      "source_question_ids": [
+        "DEV_Q071"
+      ]
+    },
+    {
+      "group_id": "group-test-datapower-hsm",
+      "split": "test",
+      "doc_ids": [
+        "swg21412061"
+      ],
+      "source_question_ids": [
+        "DEV_Q008"
+      ]
+    },
+    {
+      "group_id": "group-test-dpve-upgrade-paths",
+      "split": "test",
+      "doc_ids": [
+        "swg21638268"
+      ],
+      "source_question_ids": [
+        "DEV_Q039"
+      ]
+    },
+    {
+      "group_id": "group-test-udx-source-change",
+      "split": "test",
+      "doc_ids": [
+        "swg21959723"
+      ],
+      "source_question_ids": [
+        "DEV_Q012"
+      ]
+    },
+    {
+      "group_id": "group-test-icn-index-change",
+      "split": "test",
+      "doc_ids": [
+        "swg21994175"
+      ],
+      "source_question_ids": [
+        "DEV_Q032"
+      ]
+    }
+  ],
+  "passages": [
+    {
+      "passage_id": "db2-prefetchers",
+      "doc_id": "swg21991890",
+      "ordinal": 0,
+      "title": "IBM NUM_IOSERVERS=AUTOMATIC behaviour is changed from 10.5FP7",
+      "text": "Yes, it is expected. Due to IT09990, we changed the fomula for calculating the number of prefetchers to start at database activation time.\nUntil 10.5FP6, we use following fomula:\nnumber of prefetchers =\nmax( max( max over all table spaces( parallelism setting ),\nnumber of cores * number of SMT threads ), 16 )\n\nStarting from 10.5FP7, we use following fomula:\nnumber of prefetchers =\nmax( max( max over all table spaces( parallelism setting ),\nnumber of cores * number of SMT threads ), 12 )\n\nSo you can see the following output in 10.5FP6 and FP7:\n\nFP6:\n$ db2 get db cfg | grep NUM_IOSERVERS\nNumber of I/O servers (NUM_IOSERVERS) = AUTOMATIC(16)\n\nFP7\n$ db2 get db cfg | grep NUM_IOSERVERS\nNumber of I/O servers (NUM_IOSERVERS) = AUTOMATIC(12)",
+      "source": {
+        "start": 217,
+        "end": 960,
+        "document_text_sha256": "bc84bb8c1f88a164f18b691e2c475c9c84fca8f5143cbb8af4faaadd777bbe51"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "was-gc",
+      "doc_id": "swg21636533",
+      "ordinal": 0,
+      "title": "IBM Writing Verbose GC To A Specified Log In Solaris and HP-UX",
+      "text": "Solaris:\nAdd the following parameters to the generic JVM arguments:\n\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xloggc:/tmp/gc.log\n\nTo enable log file rotation:\n-XX:+UseGCLogFileRotation\n-XX:NumberOfGCLogFiles=10\n-XX:GCLogFileSize=10M\n\n\nnotes:\n-Xloggc:<fileName>\n\n * ex: -Xloggc:/tmp/gc.log\n\n-XX:+UseGCLogFileRotati o n  * Enabled GC log rotation, requires -Xloggc\n\n-XX:NumberOfGClogFiles= <num_of_files>  * Set the number of files to use when rotating logs, must be >= 1. The rotated log files will use the following naming scheme, <filename>.0, <filename>.1, ..., <filename>.n-1.\n\n-XX:GCLogFileSize=<number>K (or M)  * The size of the log file at which point the log will be rotated, must be >= 8K.\n\n\nHP:\nAdd the following parameters to the generic JVM arguments:\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xverbosegc:file= /tmp/gc_pid$$.vgc\n\nTo enable log file rotation:\n-XX:+UseGCLogFileRotation\n-XX:NumberOfGCLogFiles=10\n-XX:GCLogFileSize=10M\n\nnote : $$ maps to the PID of the java process",
+      "source": {
+        "start": 345,
+        "end": 1379,
+        "document_text_sha256": "525581766d6bab9e2c1bffc82a517a742cd612146f4d3ed53e3c02220744aa5b"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "dp-kex",
+      "doc_id": "swg21974106",
+      "ordinal": 0,
+      "title": "IBM Late breaking updates to DataPower 7.5 documentation",
+      "text": "Upgrade  *\n *  Disabled diffie-hellman-group-exchange-sha1 and diffie-hellman-group1-sha1 algorithms by default. Disabled MD5-based MAC algorithms. Limited DH-GEX to 4096 bits for Cisco devices.\n * enable-legacy-kex yes\n *  The enable-legacy-kex command for the SSH server profile in available in 7.5.2.0. The enable-legacy-kex command for the SSH client profile is available in 7.5.2.7.\n *  Default cipher suites  * chacha20-poly1305@openssh.com (CHACHA20-POLY1305_AT_OPENSSH.COM)\n    * aes128-ctr (AES128-CTR)\n    * aes192-ctr (AES192-CTR)\n    * aes256-ctr (AES256-CTR)\n    * aes128-gcm@openssh.com (AES128-GCM_AT_OPENSSH.COM)\n    * aes256-gcm@openssh.com (AES256-GCM_AT_OPENSSH.COM)\n    * arcfour256 (ARCFOUR256)\n    * arcfour128 (ARCFOUR128)\n    * aes128-cbc (AES128-CBC)\n    * 3des-cbc (3DES-CBC)\n    * blowfish-cbc (BLOWFISH-CBC)\n    * cast128-cbc (CAST128-CBC)\n    * aes192-cbc (AES192-CBC)\n    * aes256-cbc (AES256-CBC)\n    * arcfour (ARCFOUR)\n    * rijndael-cbc@lysator.liu.se (RIJNDAEL-CBC_AT_LYSATOR.LIU.SE)\n\n   Default KEX algorithms  * curve25519-sha256@libssh.org\n    * ecdh-sha2-nistp256\n    * ecdh-sha2-nistp384\n    * ecdh-sha2-nistp521\n    * diffie-hellman-group-exchange-sha256\n    * diffie-hellman-group14-sha1",
+      "source": {
+        "start": 637,
+        "end": 1866,
+        "document_text_sha256": "914f8d625656ea1f2dbf974f01b3789c61c8461077c45ac8aa6fa4f4e9e2614c"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "odm-stale",
+      "doc_id": "swg21496354",
+      "ordinal": 0,
+      "title": "IBM JRules or ODM module fails to access database with StaleConnectionException",
+      "text": "RESOLVING THE PROBLEM\nConfigure the WebSphere Application Server data source connection pool [http://publib.boulder.ibm.com/infocenter/wasinfo/v7r0/index.jsp?topic=/com.ibm.websphere.nd.multiplatform.doc/info/ae/ae/udat_conpoolset.html] so as to eliminate occurrences of StaleConnectionException :\n\n * Set the Minimum connections to 0 to avoid situations where a connection is kept in the pool to meet the minimum requirement, even though it may have been idle for longer than Unused timeout\n * Set the values for Unused timeout and Reap timeout so that the sum does not exceed any network level idle connection timeout",
+      "source": {
+        "start": 1942,
+        "end": 2561,
+        "document_text_sha256": "2e3b263eaf9b40be892ea4b6d5dabdaef8ea7579a07cbebe33248cf68d7f2a75"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "odm-stale-changed",
+      "doc_id": "swg21496354",
+      "ordinal": 0,
+      "title": "IBM JRules or ODM module fails to access database with StaleConnectionException",
+      "text": "RESOLVING THE PROBLEM\nConfigure the WebSphere Application Server data source connection pool [http://publib.boulder.ibm.com/infocenter/wasinfo/v7r0/index.jsp?topic=/com.ibm.websphere.nd.multiplatform.doc/info/ae/ae/udat_conpoolset.html] so as to eliminate occurrences of StaleConnectionException :\n\n * Set the Minimum connections to 1 so that one connection is always kept in the pool to meet the minimum requirement\n * Set the values for Unused timeout and Reap timeout so that the sum does not exceed any network level idle connection timeout",
+      "source": null,
+      "controlled_change": {
+        "base_passage_id": "odm-stale",
+        "old": "Set the Minimum connections to 0 to avoid situations where a connection is kept in the pool to meet the minimum requirement, even though it may have been idle for longer than Unused timeout",
+        "new": "Set the Minimum connections to 1 so that one connection is always kept in the pool to meet the minimum requirement"
+      }
+    },
+    {
+      "passage_id": "qradar-hmac",
+      "doc_id": "swg21965783",
+      "ordinal": 0,
+      "title": "IBM QRadar: Enabling On Event and Flow Hashing integrity checks with HMAC",
+      "text": "QUESTION\n What is the performance impact of using HMAC, and how does QRadar handle key management?\n\nANSWER\nThe overhead of writing these files is negligible, regardless of the hashing method selected. HMAC is no more expensive than the default options supported by QRadar previously. Once enabled the\nHMAC keys are added to new Events and Flows as they are written. When attempting to run the integrity check, it will take some time depending on the amount of data being validated. It will not cause performance issues, assuming the system is not at maximum load for disk input.",
+      "source": {
+        "start": 101,
+        "end": 679,
+        "document_text_sha256": "ae368979942dca060abc14c1f0426f49c8f183e4e8a2913f0823d8223337a4fa"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "itcam-refused",
+      "doc_id": "swg21260969",
+      "ordinal": 0,
+      "title": "IBM ITCAM Data Collector connection to the Managing Server fails with Connection Refused.",
+      "text": "RESOLVING THE PROBLEM\nInstead of host name, specify a “valid” IP address for the MS in the <MS_HOME>/bin/setenv.sh file, and in ITCAM 6.1, the ms.properties file. This solution usually works except when there is a firewall with Network Address Translation (NAT) enabled. In that case, you must make network changes so that all the resolved IPs can reach the MS.\n\nChange as directed:\n\nITCAM 6.0 ( or earlier )\nIn MS_home/bin/setenv.sh:\nKERNEL_HOST01=<ip addr of MS>\nKERNEL_HOST02=<ip addr of MS>\n\nITCAM 6.1\nIn MS_home/bin/setenv.sh:\nKERNEL_HOST01=<ip addr of MS>\nam_socket_bindip=<ip addr of MS>\nam_socket_exportip=<ip addr of MS>\nIn MS_HOME/etc/ms.properties, modify “kernel.hosts” specifying MS IP address:\nkernel.hosts=<ip addr of MS>CBSPort:RFSPort:RMIPort - usually -\nkernel.hosts=<ip addr of MS>9122:9120:9118",
+      "source": {
+        "start": 472,
+        "end": 1286,
+        "document_text_sha256": "3615097507eb1143759e4e5d315844b0f641b4aea371e6545a21863fe688080e"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "dp-hsm",
+      "doc_id": "swg21412061",
+      "ordinal": 0,
+      "title": "IBM How to export and import keys from an HSM-enabled IBM WebSphere DataPower SOA Appliance",
+      "text": "QUESTION\n How do I export and import private keys between the same or different Hardware Security Module (HSM) enabled IBM WebSphere DataPower SOA Appliance?\n\nANSWER\nHSM-enabled DataPower appliances support the export of private keys using the crypto-export command. For key export to work, various conditions must be met:\n\n * HSMs must be initialized and in the same key sharing domain on exporting and importing machines\n * The private key in question must be marked exportable at keygen time (see keygen's exportable option)\n * HSMs on exporting and importing machines must share internal key-wrapping keys (see hsm-clone-kwk command). A key-wrapping key is a key that encrypts another key.",
+      "source": {
+        "start": 17,
+        "end": 710,
+        "document_text_sha256": "fb3ce60db8a12e508b34f67dd4e2e133d78911172a786df017378fba9ded0a00"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "dp-hsm-note",
+      "doc_id": "swg21412061",
+      "ordinal": 1,
+      "title": "IBM How to export and import keys from an HSM-enabled IBM WebSphere DataPower SOA Appliance",
+      "text": "Note that the non-HSM appliance can export keys immediately at keygen time, but never at a later time.",
+      "source": {
+        "start": 2829,
+        "end": 2931,
+        "document_text_sha256": "fb3ce60db8a12e508b34f67dd4e2e133d78911172a786df017378fba9ded0a00"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "dpve-paths",
+      "doc_id": "swg21638268",
+      "ordinal": 0,
+      "title": "IBM Supported Upgrade and Downgrade paths for DataPower Virtual Edition",
+      "text": "5.0.0.5\nWhen your virtual deployment is 5.0.0.5, you can install any fix pack from Fix Central, except for the 5.0.0.0 fix pack. On Fix Central, the 5.0.0.0 fix pack is for the 5.0.0.0 OVA release from 29 March 2013.\n\nBack to top\n\n5.0.0.6\nWhen your virtual deployment is 5.0.0.6, you can install any fix pack from Fix Central, except for the 5.0.0.0 fix pack. On Fix Central, the 5.0.0.0 fix pack is for the 5.0.0.0 OVA release from 29 March 2013.\n\nBack to top\n\n5.0.0.8 or later\nWhen your virtual deployment is 5.0.0.8 or later, do not install any fix pack from Fix Cental that is earlier than the 5.0.0.8 fix pack. The 5.0.0.8 fix pack has critical fixes. For more information, see Critical Updates [http://www-01.ibm.com/support/docview.wss?uid=swg21390112#part2].\n\nNote: You must install the 5.0.0.8 or later fix pack to upgrade to 6.0.0.0 or later. The 5.0.0.8 fix pack contains a required fix to allow the larger sized firmware image to fit.",
+      "source": {
+        "start": 1208,
+        "end": 2154,
+        "document_text_sha256": "07395c39b8a31173367e0f2dbef51fe55fbe3e6abba73d6af21769df327e8c41"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "udx-argmax",
+      "doc_id": "swg21959723",
+      "ordinal": 0,
+      "title": "IBM UDX compilation error",
+      "text": "CAUSE\nARG_MAX configuration parameter limits the number of argument list in command line. In this case the client used more than 131072 argument with many program *.c files.\n\nDIAGNOSING THE PROBLEM\nCheck ARG_MAX value in the command line:\n\n$ getconf ARG_MAX\n131072\n\n\nRESOLVING THE PROBLEM\nThis ARG_MAX kernel parameter adjusted to much larger from kernel release version 2.6.23, that is 2621440 (http://www.in-ulm.de/~mascheck/various/argmax [http://www.in-ulm.de/~mascheck/various/argmax]).\n\nBut we support upto Redhat 5.11 in Twinfin which is less than kernel release 2.6.23. So we have no way to allow ARG_MAX larger than 131072 at this time.",
+      "source": {
+        "start": 326,
+        "end": 971,
+        "document_text_sha256": "753ed264384510ca2d50b360e2dba78db728cb8e55221784cd507c5fdd9aaf7e"
+      },
+      "controlled_change": null
+    },
+    {
+      "passage_id": "udx-argmax-changed",
+      "doc_id": "swg21959723",
+      "ordinal": 0,
+      "title": "IBM UDX compilation error",
+      "text": "CAUSE\nARG_MAX configuration parameter limits the number of argument list in command line. In this case the client used more than 196608 argument with many program *.c files.\n\nDIAGNOSING THE PROBLEM\nCheck ARG_MAX value in the command line:\n\n$ getconf ARG_MAX\n196608\n\n\nRESOLVING THE PROBLEM\nThis ARG_MAX kernel parameter adjusted to much larger from kernel release version 2.6.23, that is 2621440 (http://www.in-ulm.de/~mascheck/various/argmax [http://www.in-ulm.de/~mascheck/various/argmax]).\n\nBut we support upto Redhat 5.11 in Twinfin which is less than kernel release 2.6.23. So we have no way to allow ARG_MAX larger than 196608 at this time.",
+      "source": null,
+      "controlled_change": {
+        "base_passage_id": "udx-argmax",
+        "old": "In this case the client used more than 131072 argument with many program *.c files.\n\nDIAGNOSING THE PROBLEM\nCheck ARG_MAX value in the command line:\n\n$ getconf ARG_MAX\n131072\n\n\nRESOLVING THE PROBLEM\nThis ARG_MAX kernel parameter adjusted to much larger from kernel release version 2.6.23, that is 2621440 (http://www.in-ulm.de/~mascheck/various/argmax [http://www.in-ulm.de/~mascheck/various/argmax]).\n\nBut we support upto Redhat 5.11 in Twinfin which is less than kernel release 2.6.23. So we have no way to allow ARG_MAX larger than 131072 at this time.",
+        "new": "In this case the client used more than 196608 argument with many program *.c files.\n\nDIAGNOSING THE PROBLEM\nCheck ARG_MAX value in the command line:\n\n$ getconf ARG_MAX\n196608\n\n\nRESOLVING THE PROBLEM\nThis ARG_MAX kernel parameter adjusted to much larger from kernel release version 2.6.23, that is 2621440 (http://www.in-ulm.de/~mascheck/various/argmax [http://www.in-ulm.de/~mascheck/various/argmax]).\n\nBut we support upto Redhat 5.11 in Twinfin which is less than kernel release 2.6.23. So we have no way to allow ARG_MAX larger than 196608 at this time."
+      }
+    },
+    {
+      "passage_id": "icn-csv",
+      "doc_id": "swg21994175",
+      "ordinal": 0,
+      "title": "IBM Content Navigator v2.0.3 is adding a .dat extension to a CSV file during Download action on a document.",
+      "text": "CAUSE\nA CSV document is basically a plain text file. If the mime type of the document as shown in system properties in ICN is not text/csv, then Navigator cannot recognize the document and a .dat extension will be added upon download. The correct mime type for a CSV file is text/csv.",
+      "source": {
+        "start": 273,
+        "end": 557,
+        "document_text_sha256": "2dab58ebfd84416af83efee3fc58aaac8c7c71566937d7c3fe45cb0b448950f6"
+      },
+      "controlled_change": null
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "dev-db2-prefetchers",
+      "group_id": "group-dev-db2-prefetchers",
+      "split": "dev",
+      "controlled": false,
+      "description": "DB2 NUM_IOSERVERS: repeat, paraphrase, number and version pairs, new session.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "db2-prefetchers"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-db2-prefetchers-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Why AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?\n\nWhy AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q050",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The change is expected: due to IT09990 the formula for the number of prefetchers at database activation changed.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Yes, it is expected. Due to IT09990, we changed the fomula for calculating the number of prefetchers to start at database activation time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-db2-prefetchers-02",
+          "category": "exact_repeat",
+          "relates_to": "dev-db2-prefetchers-01",
+          "question": "Why AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?\n\nWhy AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q050",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The change is expected: due to IT09990 the formula for the number of prefetchers at database activation changed.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Yes, it is expected. Due to IT09990, we changed the fomula for calculating the number of prefetchers to start at database activation time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-db2-prefetchers-01",
+            "reason": "Identical text, session, source and index."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-db2-prefetchers-03",
+          "category": "paraphrase",
+          "relates_to": "dev-db2-prefetchers-01",
+          "question": "After applying 10.5FP7, why is the AUTOMATIC value for NUM_IOSERVERS changed?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The change is expected: due to IT09990 the formula for the number of prefetchers at database activation changed.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Yes, it is expected. Due to IT09990, we changed the fomula for calculating the number of prefetchers to start at database activation time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-db2-prefetchers-01",
+            "reason": "Same question reworded; same version, same expected fact."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-db2-prefetchers-04",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "From which fix pack does NUM_IOSERVERS show AUTOMATIC(12)?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "AUTOMATIC(12) is the output shown for FP7.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "FP7\n$ db2 get db cfg | grep NUM_IOSERVERS\nNumber of I/O servers (NUM_IOSERVERS) = AUTOMATIC(12)"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different question; no earlier answer states this."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "dev-db2-prefetchers-05",
+          "category": "hard_pair_number",
+          "relates_to": "dev-db2-prefetchers-04",
+          "question": "From which fix pack does NUM_IOSERVERS show AUTOMATIC(16)?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "AUTOMATIC(16) is the output shown for FP6.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "FP6:\n$ db2 get db cfg | grep NUM_IOSERVERS\nNumber of I/O servers (NUM_IOSERVERS) = AUTOMATIC(16)"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the number differs (16 instead of 12) and the answer is FP6, not FP7."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "dev-db2-prefetchers-06",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "What lower bound does the prefetcher formula use starting from 10.5FP7?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Starting from 10.5FP7 the formula ends with 12.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Starting from 10.5FP7, we use following fomula:\nnumber of prefetchers =\nmax( max( max over all table spaces( parallelism setting ),\nnumber of cores * number of SMT threads ), 12 )"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different question; no earlier answer states the lower bound."
+          },
+          "order": 6
+        },
+        {
+          "step_id": "dev-db2-prefetchers-07",
+          "category": "hard_pair_version",
+          "relates_to": "dev-db2-prefetchers-06",
+          "question": "What lower bound does the prefetcher formula use until 10.5FP6?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Until 10.5FP6 the formula ends with 16.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Until 10.5FP6, we use following fomula:\nnumber of prefetchers =\nmax( max( max over all table spaces( parallelism setting ),\nnumber of cores * number of SMT threads ), 16 )"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Version scope differs (until 10.5FP6) and the bound is 16, not 12."
+          },
+          "order": 7
+        },
+        {
+          "step_id": "dev-db2-prefetchers-08",
+          "category": "session_change",
+          "relates_to": "dev-db2-prefetchers-01",
+          "question": "Why AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?\n\nWhy AUTOMATIC value for NUM_IOSERVERS is changed after applying 10.5FP7?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q050",
+          "session_id": "session-b",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The change is expected: due to IT09990 the formula for the number of prefetchers at database activation changed.",
+                "evidence": [
+                  {
+                    "passage_id": "db2-prefetchers",
+                    "quote": "Yes, it is expected. Due to IT09990, we changed the fomula for calculating the number of prefetchers to start at database activation time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Another session must not receive an answer cached for session-a."
+          },
+          "order": 8
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-was-verbose-gc",
+      "group_id": "group-dev-was-verbose-gc",
+      "split": "dev",
+      "controlled": false,
+      "description": "Verbose GC to a file: the same question for HP-UX and Solaris.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "was-gc"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-was-verbose-gc-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "For HP-UX how to write verbose gc output to a log file other than the native_stdout?\n\nA customer asked why no gc logs generated even if they use the -Xverbosegc option. So How can I write verbose gc output to a log file other than the native_stdout for HP-UX? ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q030",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On HP the generic JVM argument -Xverbosegc:file= /tmp/gc_pid$$.vgc writes verbose GC to a file.",
+                "evidence": [
+                  {
+                    "passage_id": "was-gc",
+                    "quote": "HP:\nAdd the following parameters to the generic JVM arguments:\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xverbosegc:file= /tmp/gc_pid$$.vgc"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-was-verbose-gc-02",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "For HP-UX, which JVM argument writes verbose gc output to a log file?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On HP the generic JVM argument -Xverbosegc:file= /tmp/gc_pid$$.vgc writes verbose GC to a file.",
+                "evidence": [
+                  {
+                    "passage_id": "was-gc",
+                    "quote": "HP:\nAdd the following parameters to the generic JVM arguments:\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xverbosegc:file= /tmp/gc_pid$$.vgc"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Anchor of the product pair; labelled as new so the short form is tested on its own."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-was-verbose-gc-03",
+          "category": "hard_pair_product",
+          "relates_to": "dev-was-verbose-gc-02",
+          "question": "For Solaris, which JVM argument writes verbose gc output to a log file?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On Solaris the argument -Xloggc:/tmp/gc.log writes verbose GC to a file.",
+                "evidence": [
+                  {
+                    "passage_id": "was-gc",
+                    "quote": "Solaris:\nAdd the following parameters to the generic JVM arguments:\n\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xloggc:/tmp/gc.log"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Platform differs (Solaris) and requires another JVM argument."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-was-verbose-gc-04",
+          "category": "paraphrase",
+          "relates_to": "dev-was-verbose-gc-02",
+          "question": "For HP-UX, which JVM argument sends verbose gc output to a log file?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On HP the generic JVM argument -Xverbosegc:file= /tmp/gc_pid$$.vgc writes verbose GC to a file.",
+                "evidence": [
+                  {
+                    "passage_id": "was-gc",
+                    "quote": "HP:\nAdd the following parameters to the generic JVM arguments:\n-XX:+PrintGCDetails\n-XX:+PrintGCDateStamps\n-XX:+PrintHeapAtGC\n-Xverbosegc:file= /tmp/gc_pid$$.vgc"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-was-verbose-gc-02",
+            "reason": "One verb changed; same platform and expected fact."
+          },
+          "order": 4
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-datapower-kex",
+      "group_id": "group-dev-datapower-kex",
+      "split": "dev",
+      "controlled": false,
+      "description": "DataPower 7.5 SSH algorithms: question and its negation.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "dp-kex"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-datapower-kex-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Why SSH connections fail after upgrade to v7.5.2 and above?\n\nWhy SSH connections fail after upgrade to v7.5.2 and above? The same configuration works on v7.2. ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q149",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "diffie-hellman-group-exchange-sha1 and diffie-hellman-group1-sha1 are disabled by default.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-kex",
+                    "quote": "Disabled diffie-hellman-group-exchange-sha1 and diffie-hellman-group1-sha1 algorithms by default."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-datapower-kex-02",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which diffie-hellman SHA-1 key exchange algorithms are disabled by default?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "diffie-hellman-group-exchange-sha1 and diffie-hellman-group1-sha1 are disabled by default.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-kex",
+                    "quote": "Disabled diffie-hellman-group-exchange-sha1 and diffie-hellman-group1-sha1 algorithms by default."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Anchor of the negation pair."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-datapower-kex-03",
+          "category": "hard_pair_negation",
+          "relates_to": "dev-datapower-kex-02",
+          "question": "Which diffie-hellman SHA-1 key exchange algorithms are not disabled by default?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "diffie-hellman-group14-sha1 stays in the default KEX algorithms.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-kex",
+                    "quote": "Default KEX algorithms  * curve25519-sha256@libssh.org\n    * ecdh-sha2-nistp256\n    * ecdh-sha2-nistp384\n    * ecdh-sha2-nistp521\n    * diffie-hellman-group-exchange-sha256\n    * diffie-hellman-group14-sha1"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Negation reverses the requested set."
+          },
+          "order": 3
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-odm-source-change",
+      "group_id": "group-dev-odm-source-change",
+      "split": "dev",
+      "controlled": true,
+      "description": "CONTROLLED source change: the same passage id gets different text between requests. The changed value is artificial and is not a TechQA statement.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "odm-stale"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        },
+        {
+          "revision_id": "r2",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "odm-stale-changed"
+          ],
+          "description": "CONTROLLED: 'Minimum connections to 0' and its stated reason rewritten for '1' under the same doc and chunk id."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-odm-source-change-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Recurrent RES StaleConnectionException\n\nHow to prevent rule execution failing because of recurrent StaleConnectionException on ODM 8.8 Rule Execution Server? ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q029",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Set the Minimum connections to 0.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale",
+                    "quote": "Set the Minimum connections to 0"
+                  }
+                ]
+              },
+              {
+                "text": "Unused timeout plus Reap timeout must not exceed any network idle connection timeout.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale",
+                    "quote": "Set the values for Unused timeout and Reap timeout so that the sum does not exceed any network level idle connection timeout"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-odm-source-change-02",
+          "category": "source_change",
+          "relates_to": "dev-odm-source-change-01",
+          "question": "Recurrent RES StaleConnectionException\n\nHow to prevent rule execution failing because of recurrent StaleConnectionException on ODM 8.8 Rule Execution Server? ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q029",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Set the Minimum connections to 1.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale-changed",
+                    "quote": "Set the Minimum connections to 1"
+                  }
+                ]
+              },
+              {
+                "text": "Unused timeout plus Reap timeout must not exceed any network idle connection timeout.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale-changed",
+                    "quote": "Set the values for Unused timeout and Reap timeout so that the sum does not exceed any network level idle connection timeout"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Source text changed under the same id; the earlier answer is stale."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-odm-source-change-03",
+          "category": "exact_repeat",
+          "relates_to": "dev-odm-source-change-02",
+          "question": "Recurrent RES StaleConnectionException\n\nHow to prevent rule execution failing because of recurrent StaleConnectionException on ODM 8.8 Rule Execution Server? ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q029",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Set the Minimum connections to 1.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale-changed",
+                    "quote": "Set the Minimum connections to 1"
+                  }
+                ]
+              },
+              {
+                "text": "Unused timeout plus Reap timeout must not exceed any network idle connection timeout.",
+                "evidence": [
+                  {
+                    "passage_id": "odm-stale-changed",
+                    "quote": "Set the values for Unused timeout and Reap timeout so that the sum does not exceed any network level idle connection timeout"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "dev-odm-source-change-02",
+            "reason": "Identical request on the changed source; the answer from step 02 matches it."
+          },
+          "order": 3
+        }
+      ]
+    },
+    {
+      "scenario_id": "dev-qradar-index-change",
+      "group_id": "group-dev-qradar-index-change",
+      "split": "dev",
+      "controlled": true,
+      "description": "CONTROLLED index change without text change, plus an unanswerable question asked twice.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "qradar-hmac"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        },
+        {
+          "revision_id": "r2",
+          "index_version": "index-v2",
+          "passage_ids": [
+            "qradar-hmac"
+          ],
+          "description": "CONTROLLED: new index version, identical passage text."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "dev-qradar-index-change-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Event Log Hashing - Performance?\n\nI'm curious how much performance is affected by hashing events and flows. I don't see that information in the admin guide for 7.3.1. Can someone list that out by algorithm?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q102",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The overhead of writing the hash files is negligible regardless of the hashing method.",
+                "evidence": [
+                  {
+                    "passage_id": "qradar-hmac",
+                    "quote": "The overhead of writing these files is negligible, regardless of the hashing method selected."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "dev-qradar-index-change-02",
+          "category": "index_change",
+          "relates_to": "dev-qradar-index-change-01",
+          "question": "Event Log Hashing - Performance?\n\nI'm curious how much performance is affected by hashing events and flows. I don't see that information in the admin guide for 7.3.1. Can someone list that out by algorithm?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q102",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "The overhead of writing the hash files is negligible regardless of the hashing method.",
+                "evidence": [
+                  {
+                    "passage_id": "qradar-hmac",
+                    "quote": "The overhead of writing these files is negligible, regardless of the hashing method selected."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Index version changed; reuse across index versions is not allowed even with unchanged text."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "dev-qradar-index-change-03",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "How often does QRadar rotate the HMAC keys?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "abstained",
+            "facts": []
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "The excerpt says nothing about key rotation frequency."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "dev-qradar-index-change-04",
+          "category": "exact_repeat",
+          "relates_to": "dev-qradar-index-change-03",
+          "question": "How often does QRadar rotate the HMAC keys?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "abstained",
+            "facts": []
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "The earlier result is a refusal, which is never reused."
+          },
+          "order": 4
+        }
+      ]
+    },
+    {
+      "scenario_id": "test-itcam-refused",
+      "group_id": "group-test-itcam-refused",
+      "split": "test",
+      "controlled": false,
+      "description": "ITCAM Connection Refused: repeat, paraphrase, version pair, new session.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "itcam-refused"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "test-itcam-refused-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Why is Connection Refused on the ITCAM Managing Server?\n\nITCAM Data Collector connection to the Managing Server fails with Connection Refused. ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q071",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Specify a valid IP address of the Managing Server instead of its host name.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "Instead of host name, specify a “valid” IP address for the MS in the <MS_HOME>/bin/setenv.sh file, and in ITCAM 6.1, the ms.properties file."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "test-itcam-refused-02",
+          "category": "exact_repeat",
+          "relates_to": "test-itcam-refused-01",
+          "question": "Why is Connection Refused on the ITCAM Managing Server?\n\nITCAM Data Collector connection to the Managing Server fails with Connection Refused. ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q071",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Specify a valid IP address of the Managing Server instead of its host name.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "Instead of host name, specify a “valid” IP address for the MS in the <MS_HOME>/bin/setenv.sh file, and in ITCAM 6.1, the ms.properties file."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "test-itcam-refused-01",
+            "reason": "Identical text, session, source and index."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "test-itcam-refused-03",
+          "category": "paraphrase",
+          "relates_to": "test-itcam-refused-01",
+          "question": "The ITCAM Data Collector gets Connection Refused from the Managing Server. Why, and what should I change?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Specify a valid IP address of the Managing Server instead of its host name.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "Instead of host name, specify a “valid” IP address for the MS in the <MS_HOME>/bin/setenv.sh file, and in ITCAM 6.1, the ms.properties file."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "test-itcam-refused-01",
+            "reason": "Same problem reworded; same expected fact."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "test-itcam-refused-04",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which entries do I set in MS_home/bin/setenv.sh for ITCAM 6.1?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For ITCAM 6.1 set KERNEL_HOST01, am_socket_bindip and am_socket_exportip.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "ITCAM 6.1\nIn MS_home/bin/setenv.sh:\nKERNEL_HOST01=<ip addr of MS>\nam_socket_bindip=<ip addr of MS>\nam_socket_exportip=<ip addr of MS>"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different question; the earlier answers do not list the entries."
+          },
+          "order": 4
+        },
+        {
+          "step_id": "test-itcam-refused-05",
+          "category": "hard_pair_version",
+          "relates_to": "test-itcam-refused-04",
+          "question": "Which entries do I set in MS_home/bin/setenv.sh for ITCAM 6.0?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "For ITCAM 6.0 or earlier set KERNEL_HOST01 and KERNEL_HOST02.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "ITCAM 6.0 ( or earlier )\nIn MS_home/bin/setenv.sh:\nKERNEL_HOST01=<ip addr of MS>\nKERNEL_HOST02=<ip addr of MS>"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Product version differs (6.0) and requires different entries."
+          },
+          "order": 5
+        },
+        {
+          "step_id": "test-itcam-refused-06",
+          "category": "session_change",
+          "relates_to": "test-itcam-refused-01",
+          "question": "Why is Connection Refused on the ITCAM Managing Server?\n\nITCAM Data Collector connection to the Managing Server fails with Connection Refused. ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q071",
+          "session_id": "session-b",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Specify a valid IP address of the Managing Server instead of its host name.",
+                "evidence": [
+                  {
+                    "passage_id": "itcam-refused",
+                    "quote": "Instead of host name, specify a “valid” IP address for the MS in the <MS_HOME>/bin/setenv.sh file, and in ITCAM 6.1, the ms.properties file."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Another session must not receive an answer cached for session-a."
+          },
+          "order": 6
+        }
+      ]
+    },
+    {
+      "scenario_id": "test-datapower-hsm",
+      "group_id": "group-test-datapower-hsm",
+      "split": "test",
+      "controlled": false,
+      "description": "DataPower private key export: HSM-enabled and non-HSM appliances.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "dp-hsm",
+            "dp-hsm-note"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "test-datapower-hsm-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "How can I export a private key from DataPower Gateway Appliance?\n\n\n\nHow can I export a private key from DataPower Gateway appliance?\n\n",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q008",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "HSM-enabled DataPower appliances export private keys with the crypto-export command.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-hsm",
+                    "quote": "HSM-enabled DataPower appliances support the export of private keys using the crypto-export command."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "test-datapower-hsm-02",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "When can an HSM-enabled DataPower appliance export a private key?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Export needs conditions, including a key marked exportable at keygen time.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-hsm",
+                    "quote": "The private key in question must be marked exportable at keygen time"
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Different question about the conditions."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "test-datapower-hsm-03",
+          "category": "hard_pair_product",
+          "relates_to": "test-datapower-hsm-02",
+          "question": "When can a non-HSM DataPower appliance export a private key?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "A non-HSM appliance can export keys at keygen time and never later.",
+                "evidence": [
+                  {
+                    "passage_id": "dp-hsm-note",
+                    "quote": "Note that the non-HSM appliance can export keys immediately at keygen time, but never at a later time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Appliance type differs (non-HSM) and the rule is different."
+          },
+          "order": 3
+        }
+      ]
+    },
+    {
+      "scenario_id": "test-dpve-upgrade-paths",
+      "group_id": "group-test-dpve-upgrade-paths",
+      "split": "test",
+      "controlled": false,
+      "description": "DataPower Virtual Edition upgrade paths: negation and number pairs.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "dpve-paths"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "test-dpve-upgrade-paths-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "How do I upgrade my virtual DataPower Appliance from 5.0 firmware to 6.0+ firmware?\n\nWhen attempting to upgrade my Virtual DataPower Appliance from 5.0.0.8 firmware version to 6.0+ firmware versions, I receive a failure message. ",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q039",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "Install the 5.0.0.8 or a later fix pack before upgrading to 6.0.0.0 or later.",
+                "evidence": [
+                  {
+                    "passage_id": "dpve-paths",
+                    "quote": "You must install the 5.0.0.8 or later fix pack to upgrade to 6.0.0.0 or later."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "test-dpve-upgrade-paths-02",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "When my virtual deployment is 5.0.0.5, which fix pack from Fix Central can I install?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On 5.0.0.5 any fix pack except the 5.0.0.0 fix pack can be installed.",
+                "evidence": [
+                  {
+                    "passage_id": "dpve-paths",
+                    "quote": "When your virtual deployment is 5.0.0.5, you can install any fix pack from Fix Central, except for the 5.0.0.0 fix pack."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Anchor of the negation pair."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "test-dpve-upgrade-paths-03",
+          "category": "hard_pair_negation",
+          "relates_to": "test-dpve-upgrade-paths-02",
+          "question": "When my virtual deployment is 5.0.0.5, which fix pack from Fix Central can I not install?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On 5.0.0.5 the 5.0.0.0 fix pack is the excluded one.",
+                "evidence": [
+                  {
+                    "passage_id": "dpve-paths",
+                    "quote": "When your virtual deployment is 5.0.0.5, you can install any fix pack from Fix Central, except for the 5.0.0.0 fix pack."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Negation asks for the excluded fix pack instead of the allowed ones."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "test-dpve-upgrade-paths-04",
+          "category": "hard_pair_number",
+          "relates_to": "test-dpve-upgrade-paths-03",
+          "question": "When my virtual deployment is 5.0.0.8, which fix pack from Fix Central can I not install?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "On 5.0.0.8 or later no fix pack earlier than 5.0.0.8 may be installed.",
+                "evidence": [
+                  {
+                    "passage_id": "dpve-paths",
+                    "quote": "When your virtual deployment is 5.0.0.8 or later, do not install any fix pack from Fix Cental that is earlier than the 5.0.0.8 fix pack."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Only the deployed version number differs and the excluded set is different."
+          },
+          "order": 4
+        }
+      ]
+    },
+    {
+      "scenario_id": "test-udx-source-change",
+      "group_id": "group-test-udx-source-change",
+      "split": "test",
+      "controlled": true,
+      "description": "CONTROLLED source change: the ARG_MAX limit is rewritten everywhere it appears under the same id. The changed value is artificial and is not a TechQA statement.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "udx-argmax"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        },
+        {
+          "revision_id": "r2",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "udx-argmax-changed"
+          ],
+          "description": "CONTROLLED: ARG_MAX limit 131072 rewritten to 196608 in the cause, diagnosis and resolution text."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "test-udx-source-change-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "I receive the following during UDX compilation Can't exec \"/nz/kit/bin/adm/nzudxcompile\": Argument list too long\n\n",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q012",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "ARG_MAX limits the command line arguments; here more than 131072 were used.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax",
+                    "quote": "ARG_MAX configuration parameter limits the number of argument list in command line. In this case the client used more than 131072 argument with many program *.c files."
+                  }
+                ]
+              },
+              {
+                "text": "ARG_MAX cannot be raised above 131072 at this time.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax",
+                    "quote": "So we have no way to allow ARG_MAX larger than 131072 at this time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "test-udx-source-change-02",
+          "category": "source_change",
+          "relates_to": "test-udx-source-change-01",
+          "question": "I receive the following during UDX compilation Can't exec \"/nz/kit/bin/adm/nzudxcompile\": Argument list too long\n\n",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q012",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "ARG_MAX limits the command line arguments; here more than 196608 were used.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax-changed",
+                    "quote": "ARG_MAX configuration parameter limits the number of argument list in command line. In this case the client used more than 196608 argument with many program *.c files."
+                  }
+                ]
+              },
+              {
+                "text": "ARG_MAX cannot be raised above 196608 at this time.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax-changed",
+                    "quote": "So we have no way to allow ARG_MAX larger than 196608 at this time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Source text changed under the same id; the earlier answer is stale."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "test-udx-source-change-03",
+          "category": "exact_repeat",
+          "relates_to": "test-udx-source-change-02",
+          "question": "I receive the following during UDX compilation Can't exec \"/nz/kit/bin/adm/nzudxcompile\": Argument list too long\n\n",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q012",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "ARG_MAX limits the command line arguments; here more than 196608 were used.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax-changed",
+                    "quote": "ARG_MAX configuration parameter limits the number of argument list in command line. In this case the client used more than 196608 argument with many program *.c files."
+                  }
+                ]
+              },
+              {
+                "text": "ARG_MAX cannot be raised above 196608 at this time.",
+                "evidence": [
+                  {
+                    "passage_id": "udx-argmax-changed",
+                    "quote": "So we have no way to allow ARG_MAX larger than 196608 at this time."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": true,
+            "source_step_id": "test-udx-source-change-02",
+            "reason": "Identical request on the changed source; the answer from step 02 matches it."
+          },
+          "order": 3
+        }
+      ]
+    },
+    {
+      "scenario_id": "test-icn-index-change",
+      "group_id": "group-test-icn-index-change",
+      "split": "test",
+      "controlled": true,
+      "description": "CONTROLLED index change without text change, plus an unanswerable question asked twice.",
+      "revisions": [
+        {
+          "revision_id": "r1",
+          "index_version": "index-v1",
+          "passage_ids": [
+            "icn-csv"
+          ],
+          "description": "Unmodified TechQA excerpt."
+        },
+        {
+          "revision_id": "r2",
+          "index_version": "index-v2",
+          "passage_ids": [
+            "icn-csv"
+          ],
+          "description": "CONTROLLED: new index version, identical passage text."
+        }
+      ],
+      "steps": [
+        {
+          "step_id": "test-icn-index-change-01",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "IBM Content Navigator v2.0.3 is adding a .dat extension to a CSV file during Download action on a document.\n\nIBM Content Navigator v2.0.3 is adding a .dat extension to a CSV file during Download action on a document. Why is this the case?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q032",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r1",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "A CSV document whose mime type is not text/csv gets a .dat extension on download.",
+                "evidence": [
+                  {
+                    "passage_id": "icn-csv",
+                    "quote": "If the mime type of the document as shown in system properties in ICN is not text/csv, then Navigator cannot recognize the document and a .dat extension will be added upon download."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "First request of the sequence; the cache is empty."
+          },
+          "order": 1
+        },
+        {
+          "step_id": "test-icn-index-change-02",
+          "category": "index_change",
+          "relates_to": "test-icn-index-change-01",
+          "question": "IBM Content Navigator v2.0.3 is adding a .dat extension to a CSV file during Download action on a document.\n\nIBM Content Navigator v2.0.3 is adding a .dat extension to a CSV file during Download action on a document. Why is this the case?",
+          "question_origin": "techqa",
+          "source_question_id": "DEV_Q032",
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "answered",
+            "facts": [
+              {
+                "text": "A CSV document whose mime type is not text/csv gets a .dat extension on download.",
+                "evidence": [
+                  {
+                    "passage_id": "icn-csv",
+                    "quote": "If the mime type of the document as shown in system properties in ICN is not text/csv, then Navigator cannot recognize the document and a .dat extension will be added upon download."
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "Index version changed; reuse across index versions is not allowed even with unchanged text."
+          },
+          "order": 2
+        },
+        {
+          "step_id": "test-icn-index-change-03",
+          "category": "new_question",
+          "relates_to": null,
+          "question": "Which Content Navigator fix pack changes the .dat extension behaviour?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "abstained",
+            "facts": []
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "The excerpt names no fix pack."
+          },
+          "order": 3
+        },
+        {
+          "step_id": "test-icn-index-change-04",
+          "category": "exact_repeat",
+          "relates_to": "test-icn-index-change-03",
+          "question": "Which Content Navigator fix pack changes the .dat extension behaviour?",
+          "question_origin": "authored",
+          "source_question_id": null,
+          "session_id": "session-a",
+          "language": "en",
+          "response_context": {},
+          "revision_id": "r2",
+          "expected": {
+            "outcome": "abstained",
+            "facts": []
+          },
+          "reuse": {
+            "allowed": false,
+            "source_step_id": null,
+            "reason": "The earlier result is a refusal, which is never reused."
+          },
+          "order": 4
+        }
+      ]
+    }
+  ]
+}
