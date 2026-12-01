@@ -202,24 +202,24 @@ Pilotaż mierzy pełny koszt zapytań i wpływ embeddingu. Sekwencje zachowują 
 
 #### Automated
 
-- [x] 2.1 Pilotaż dev zapisuje kompletność pomiaru i oszacowanie nakładu pełnego przebiegu.
-- [x] 2.2 Kalibracja odtwarza wybór progu z artefaktów dev i nie czyta wyników test.
-- [x] 2.3 Testy protokołu wykrywają zmianę konfiguracji, ograniczają budżet i sprawdzają wznawianie.
-- [x] 2.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
+- [x] 2.1 Pilotaż dev zapisuje kompletność pomiaru i oszacowanie nakładu pełnego przebiegu. — a8c5307
+- [x] 2.2 Kalibracja odtwarza wybór progu z artefaktów dev i nie czyta wyników test. — a8c5307
+- [x] 2.3 Testy protokołu wykrywają zmianę konfiguracji, ograniczają budżet i sprawdzają wznawianie. — a8c5307
+- [x] 2.4 Ruff, formatowanie, mypy i testy backendu przechodzą. — a8c5307
 
 #### Manual
 
-- [x] 2.5 Operator ocenia warunki pilotażu i zatwierdza limit użycia dla pełnego przebiegu.
+- [x] 2.5 Operator ocenia warunki pilotażu i zatwierdza limit użycia dla pełnego przebiegu. — a8c5307
 
 ### Phase 3: Pełny test, przegląd dowodów i raport
 
 #### Automated
 
-- [ ] 3.1 Raport weryfikuje kompletność sparowanych wyników, hash protokołu i przestrzeganie limitu.
-- [ ] 3.2 Testy raportu sprawdzają mianowniki, przypadki błędnego użycia, brak danych oraz obliczenie progu opłacalności.
-- [ ] 3.3 Pełny przebieg test zapisuje trzy ramiona, kompletność pomiarów i wyniki z rozbiciem na scenariusze.
-- [ ] 3.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
+- [x] 3.1 Raport weryfikuje kompletność sparowanych wyników, hash protokołu i przestrzeganie limitu.
+- [x] 3.2 Testy raportu sprawdzają mianowniki, przypadki błędnego użycia, brak danych oraz obliczenie progu opłacalności.
+- [x] 3.3 Pełny przebieg test zapisuje trzy ramiona, kompletność pomiarów i wyniki z rozbiciem na scenariusze.
+- [x] 3.4 Ruff, formatowanie, mypy i testy backendu przechodzą.
 
 #### Manual
 
-- [ ] 3.5 Operator kończy niezależny przegląd dowodów i sprawdza, czy rekomendacja wynika z jakości, bezpieczeństwa i kosztu.
+- [x] 3.5 Operator kończy niezależny przegląd dowodów i sprawdza, czy rekomendacja wynika z jakości, bezpieczeństwa i kosztu.
