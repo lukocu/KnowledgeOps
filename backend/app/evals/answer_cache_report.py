@@ -1949,8 +1949,9 @@ def _latency_cost_lines(inputs: RunInputs, evaluation: Evaluation) -> list[str]:
     lines = ["## Czas żądania", ""]
     lines += _table(["Ramię", "Ścieżka", "n", "p50 ms", "p95 ms"], latency)
     lines += [
-        "Percentyle metodą najbliższej rangi. Przy tak małych n p95 to w praktyce"
-        " maksimum. Zegar nie obejmuje sędziego.",
+        "Percentyle metodą najbliższej rangi. Przy tak małych n p95 leży na górnym"
+        " skraju próby: dla n < 20 to maksimum, dla n = 20 druga największa wartość."
+        " Zegar nie obejmuje sędziego.",
         "",
         inputs.artifact.corpus_notice,
         "",
@@ -2312,6 +2313,11 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--evidence-review", type=Path, default=CHANGE_DIR / "evidence-review.md"
     )
+    report.add_argument(
+        "--force",
+        action="store_true",
+        help="nadpisz istniejące raporty; ręczne dopiski przepadną",
+    )
     return parser
 
 
@@ -2364,10 +2370,17 @@ def _run_command(args: argparse.Namespace) -> int:
         args.operator_disputed,
     )
     evaluation = evaluate(inputs, reviews)
-    for path, content in (
-        (args.output, render_report(inputs, evaluation)),
-        (args.evidence_review, render_evidence_review(inputs, evaluation)),
-    ):
+    files = {
+        args.output: render_report(inputs, evaluation),
+        args.evidence_review: render_evidence_review(inputs, evaluation),
+    }
+    existing = [str(path) for path in files if path.exists()]
+    if existing and not args.force:
+        raise ReportError(
+            f"pliki już istnieją: {', '.join(existing)} (--force nadpisze je razem"
+            " z ręcznymi dopiskami)"
+        )
+    for path, content in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8", newline="\n")
         print(path)

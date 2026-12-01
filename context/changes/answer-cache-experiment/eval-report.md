@@ -179,7 +179,7 @@ Trafienia przybliżone były wyłączone przez zamrożony protokół. Zero trafi
 | semantic | fresh | 20 | 1627 | 2117 |
 | semantic | cache | 0 | brak obserwacji | brak obserwacji |
 
-Percentyle metodą najbliższej rangi. Przy tak małych n p95 to w praktyce maksimum. Zegar nie obejmuje sędziego.
+Percentyle metodą najbliższej rangi. Przy tak małych n p95 leży na górnym skraju próby: dla n < 20 to maksimum, dla n = 20 druga największa wartość. Zegar nie obejmuje sędziego.
 
 Izolowana tymczasowa baza zawiera tylko fragmenty bieżącej rewizji scenariusza. Czasy wyszukiwania i liczenia hashy źródeł są niższe niż na pełnym korpusie TechQA, a ranking na tak małym zbiorze nie mówi o jakości retrieval. Zmiana wersji indeksu jest kontrolowana: nowa etykieta w bazie i przebudowa indeksu BM25 bez zmiany tekstu.
 

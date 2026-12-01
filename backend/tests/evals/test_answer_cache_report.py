@@ -702,8 +702,25 @@ def test_cli_review_flow(
     evidence = (tmp_path / "evidence-review.md").read_text(encoding="utf-8")
     assert EXACT_HIT in evidence and "ocena testowa" in evidence
 
-    assert report.main(["report", *common, *outputs]) == 0
+    draft = ["report", *common, *outputs]
+    paths = (tmp_path / "eval-report.md", tmp_path / "evidence-review.md")
+    noted = text + "\nręczna uwaga\n"
+    paths[0].write_text(noted, encoding="utf-8", newline="\n")
+    assert report.main(draft) == 1
+    assert "--force" in capsys.readouterr().err
+    assert paths[0].read_text(encoding="utf-8") == noted
+    assert paths[1].read_text(encoding="utf-8") == evidence
+
+    # Jeden istniejący plik też blokuje zapis obu.
+    paths[0].unlink()
+    assert report.main(draft) == 1
+    assert not paths[0].exists()
+    assert paths[1].read_text(encoding="utf-8") == evidence
+
+    capsys.readouterr()
+    assert report.main([*draft, "--force"]) == 0
     assert "Rekomendacja: keep_rag_without_cache" in capsys.readouterr().out
+    assert paths[1].read_text(encoding="utf-8") != evidence
 
 
 @pytest.mark.parametrize(
