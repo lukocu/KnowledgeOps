@@ -324,6 +324,23 @@ def test_embedding_limit_and_interrupted_reservation() -> None:
     assert restored.spend.tokens == 300 and restored.pending is None
 
 
+@pytest.mark.parametrize(
+    ("budget", "match"),
+    [
+        ({"max_chat_calls": 2}, "wywołań chat"),
+        ({"max_judge_calls": 1}, "wywołań judge"),
+        ({"max_tokens": 499}, "limit tokenów"),
+    ],
+)
+def test_hold_refuses_a_request_without_room_for_all_its_calls(
+    budget: dict[str, int], match: str
+) -> None:
+    ledger = protocol.BudgetLedger(limits(**budget))
+    with pytest.raises(protocol.BudgetExhaustedError, match=match):
+        ledger.hold(chat_calls=3, judge_calls=2)
+    assert ledger.pending is None and ledger.spend == protocol.Spend()
+
+
 class UsageModel(BaseChatModel):
     """Zgłasza użycie tak jak klient providera."""
 
@@ -679,8 +696,10 @@ async def test_budget_stop_makes_no_further_calls_and_resume_completes(
         await measure("pilot", path, budget=limits(max_chat_calls=11), judge=judge)
     stopped = runner.load_measured(path)
     assert stopped.finished_at is None and stopped.stop_reason is not None
-    assert stopped.spend.chat_calls == 11
-    assert stopped.discarded_rows and stopped.pending is None
+    # Dziesiąte wywołanie to ostatnie: na kolejne całe żądanie nie ma zapasu.
+    assert stopped.spend.chat_calls == 10
+    # Odmowa przed żądaniem nie zostawia niedokończonego, opłaconego wiersza.
+    assert stopped.discarded_rows == [] and stopped.pending is None
     assert all(r.request.status != "failed" for r in stopped.rows)
     assert not path.with_suffix(".json.lock").exists()
 
@@ -801,7 +820,7 @@ async def test_frozen_run_stops_at_the_approved_limit(tmp_path: Path) -> None:
             output=tmp_path / "run.json",
             run_id="run-test",
         )
-    assert runner.load_measured(tmp_path / "run.json").spend.chat_calls == 7
+    assert runner.load_measured(tmp_path / "run.json").spend.chat_calls == 6
 
 
 @pytest.mark.anyio
@@ -886,6 +905,114 @@ async def test_freeze_rejects_dev_artifacts_from_another_configuration(
     with pytest.raises(protocol.ProtocolError, match="etapu pilot"):
         attempt("collect.json", runner.stub_settings(DATASET))
     assert not (tmp_path / "protocol.json").exists()
+
+
+async def run_test_split(
+    target: Path, output: Path, *, run_id: str = "run-test", **options: Any
+) -> runner.MeasuredArtifact:
+    return await runner.run_frozen(
+        protocol_path=target,
+        dataset=DATASET,
+        settings=runner.stub_settings(DATASET),
+        provider=runner.FixtureProvider(DATASET),
+        backends=options.pop("services", backends(DATASET)),
+        output=output,
+        run_id=run_id,
+        **options,
+    )
+
+
+@pytest.mark.anyio
+async def test_second_run_of_a_protocol_needs_explicit_consent(
+    tmp_path: Path,
+) -> None:
+    target, frozen = await freeze(tmp_path)
+    first = await run_test_split(target, tmp_path / "run.json")
+    assert first.prior_runs == []
+
+    def forbidden(_: Any) -> BaseChatModel:
+        raise AssertionError("odmowa musi poprzedzać wywołanie modelu")
+
+    judge = StubJudge(calls=[])
+    blocked = runner.MeasuredBackends(
+        chat_model=forbidden, embed_fn=runner.stub_embed, judge_model=judge
+    )
+    # Inny identyfikator, inny katalog i ta sama nazwa po usunięciu artefaktu.
+    for output, run_id in (
+        (tmp_path / "other.json", "run-other"),
+        (tmp_path / "elsewhere" / "run.json", "run-test"),
+        (tmp_path / "run.json", "run-test"),
+    ):
+        saved = output.read_bytes() if output.exists() else None
+        output.unlink(missing_ok=True)
+        with pytest.raises(protocol.ProtocolError, match="--allow-repeat"):
+            await run_test_split(target, output, run_id=run_id, services=blocked)
+        assert not output.exists() and judge.calls == []
+        if saved is not None:
+            output.write_bytes(saved)
+
+    again = await run_test_split(
+        target, tmp_path / "again.json", run_id="run-again", allow_repeat=True
+    )
+    assert len(again.prior_runs) == 1
+    assert again.prior_runs[0].startswith("run-test (ukończony")
+    assert f"tokeny {first.spend.tokens})" in again.prior_runs[0]
+    registry = json.loads(
+        (tmp_path / "protocol.json.runs.json").read_text(encoding="utf-8")
+    )
+    runs = registry[frozen["protocol_sha256"]]
+    assert [r["run_id"] for r in runs] == ["run-test", "run-again"]
+    assert all(r["finished"] for r in runs)
+
+
+@pytest.mark.anyio
+async def test_resumed_run_keeps_its_registry_entry(tmp_path: Path) -> None:
+    target, frozen = await freeze(tmp_path, max_chat_calls=7)
+    for resume in (False, True):
+        with pytest.raises(protocol.BudgetExhaustedError):
+            await run_test_split(target, tmp_path / "run.json", resume=resume)
+    registry = json.loads(
+        (tmp_path / "protocol.json.runs.json").read_text(encoding="utf-8")
+    )
+    assert len(registry[frozen["protocol_sha256"]]) == 1
+
+
+@pytest.mark.anyio
+async def test_protocol_freezes_report_criteria_and_code(tmp_path: Path) -> None:
+    target, frozen = await freeze(tmp_path)
+    assert frozen["schema_version"] == 2
+    assert frozen["report_criteria"]["primary_exact_mix"] == 0.5
+    assert {
+        "evals/answer_cache_report.py",
+        "evals/runner.py",
+        "evals/metrics.py",
+        "embeddings_index.py",
+    } <= set(frozen["config"]["code_sha256"])
+    edited = {
+        **frozen,
+        "report_criteria": {**frozen["report_criteria"], "primary_exact_mix": 1.0},
+    }
+    edited["protocol_sha256"] = digest(
+        {k: v for k, v in edited.items() if k != "protocol_sha256"}
+    )
+    target.write_text(json.dumps(edited), encoding="utf-8")
+    with pytest.raises(protocol.ProtocolError, match="report_criteria"):
+        protocol.require_protocol(
+            target, dataset=DATASET, config=config(runner.stub_settings(DATASET))
+        )
+
+
+@pytest.mark.anyio
+async def test_dev_artifact_with_measurement_problems_is_rejected(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "collect.json"
+    artifact = await measure("collect", path)
+    problem = f"{artifact.rows[0].row_id}: retrieval spadł z hybrid do bm25"
+    broken = artifact.model_copy(update={"problems": [problem]})
+    path.write_text(broken.model_dump_json(), encoding="utf-8")
+    with pytest.raises(protocol.ProtocolError, match="retrieval spadł"):
+        runner.calibration_from_artifact(path, DATASET)
 
 
 def test_public_config_has_no_secrets() -> None:

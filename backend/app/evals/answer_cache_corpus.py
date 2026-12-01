@@ -119,12 +119,17 @@ def isolated_database(base_url: str) -> Iterator[str]:
     try:
         yield make_conninfo(base_url, dbname=name)
     finally:
-        with psycopg.connect(base_url, autocommit=True) as admin:
-            admin.execute(
-                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(
-                    sql.Identifier(name)
+        try:
+            with psycopg.connect(base_url, autocommit=True) as admin:
+                admin.execute(
+                    sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(
+                        sql.Identifier(name)
+                    )
                 )
-            )
+        except psycopg.Error as exc:
+            raise CorpusError(
+                f"nie usunięto tymczasowej bazy {name}; usuń ją ręcznie"
+            ) from exc
 
 
 def migrations_sha256() -> str:
@@ -446,8 +451,8 @@ class DatabaseCorpusProvider:
             with psycopg.connect(url, autocommit=True) as conn:
                 apply_migrations(conn, MIGRATIONS_DIR)
             pool = create_pool(url)
-            await pool.open(wait=True)
             try:
+                await pool.open(wait=True)
                 corpus = DatabaseCorpus(
                     dataset=self._dataset,
                     scenario=scenario,

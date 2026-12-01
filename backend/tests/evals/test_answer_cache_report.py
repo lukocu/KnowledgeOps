@@ -12,9 +12,11 @@ from typing import Any
 
 import pytest
 
+from app.answering.schemas import AnsweredResult
 from app.evals import answer_cache_protocol as protocol
 from app.evals import answer_cache_report as report
 from app.evals import answer_cache_runner as runner
+from app.evals.answer_cache import digest
 from app.evals.metrics import TokenUsage
 from tests.evals.test_answer_cache_protocol import DATASET, backends, limits
 
@@ -537,6 +539,84 @@ def test_pairs_keep_incomplete_observations() -> None:
     assert report.pair_kind(True, None) == "incomplete"
 
 
+def test_pair_reviewed_by_operator_on_one_side_only_is_incomplete(
+    inputs: report.RunInputs,
+) -> None:
+    cases = report.build_cases(changed(inputs))
+    base_id = "run-test/no_cache/test-itcam-refused-01"
+    own_id = "run-test/exact/test-itcam-refused-01"
+    base, own = cases[base_id], cases[own_id]
+    # Różne odpowiedzi na to samo żądanie.
+    served = own.row.request
+    answer = served.answer
+    assert isinstance(answer, AnsweredResult)
+    claim = answer.claims[0].model_copy(update={"text": "inna teza"})
+    other = answer.model_copy(update={"claims": [claim, *answer.claims[1:]]})
+    own.row = own.row.model_copy(
+        update={"request": served.model_copy(update={"answer": other})}
+    )
+
+    def kind(first: Any, second: Any, first_basis: str, second_basis: str) -> str:
+        resolutions = {
+            base_id: report.Resolution(first, first_basis),
+            own_id: report.Resolution(second, second_basis),
+        }
+        goods = {k: r.good for k, r in resolutions.items()}
+        found = report.paired({base_id: base, own_id: own}, goods, "exact", resolutions)
+        return next(name for name, ids in found.items() if ids)
+
+    judged = "etykiety i sędzia"
+    assert kind("incorrect", "correct", "operator", judged) == "incomplete"
+    assert kind("correct", "incorrect", "agent", "operator") == "incomplete"
+    assert kind("incorrect", "correct", "operator", "operator") == "improvement"
+    assert kind("incorrect", "correct", judged, "agent") == "improvement"
+    assert kind("correct", "correct", "operator", judged) == "both_good"
+    own.false_hit_reasons.append("inwariant: stub")
+    assert (
+        kind("correct", "incorrect", "operator", "deterministycznie błędne trafienie")
+        == "regression"
+    )
+
+
+def test_old_protocol_warns_and_changed_report_criteria_are_rejected(
+    frozen: Path, tmp_path: Path
+) -> None:
+    def reload(edit: Callable[[dict[str, Any]], object]) -> report.RunInputs:
+        found = json.loads((frozen / "protocol.json").read_text(encoding="utf-8"))
+        edit(found)
+        found["protocol_sha256"] = digest(
+            {k: v for k, v in found.items() if k != "protocol_sha256"}
+        )
+        raw = json.loads((frozen / "run.json").read_text(encoding="utf-8"))
+        raw["protocol_sha256"] = found["protocol_sha256"]
+        raw["run_sha256"] = digest(
+            {
+                "stage": "run",
+                "config": raw["config"],
+                "plan": raw["plan"],
+                "scenarios_sha256": raw["scenarios_sha256"],
+                "protocol_sha256": found["protocol_sha256"],
+                "threshold": raw["semantic_threshold"],
+                "approximate_hits": raw["approximate_hits"],
+                "grid": None,
+            }
+        )
+        (tmp_path / "protocol.json").write_text(json.dumps(found), encoding="utf-8")
+        (tmp_path / "run.json").write_text(json.dumps(raw), encoding="utf-8")
+        return report.load_inputs(tmp_path / "run.json", tmp_path / "protocol.json")
+
+    old = reload(lambda found: found.pop("report_criteria"))
+    assert any("nie zamraża kryteriów" in w for w in report.verify(old).warnings)
+    text = report.render_report(old, report.evaluate(old))
+    assert "Regułę dodano po przebiegu" in text
+    assert "nie ma w protokole" in text
+    with pytest.raises(report.ReportError, match="kryteria raportu"):
+        reload(lambda found: found["report_criteria"].update(blind_seed="inne"))
+
+    repeated = changed(old, prior_runs=["run-stub (ukończony)"])
+    assert any("run-stub" in w for w in report.verify(repeated).warnings)
+
+
 # --- próg opłacalności --------------------------------------------------------
 
 
@@ -637,7 +717,7 @@ def test_cli_review_flow(
     for hidden in ("run-test/", "no_cache", "hit_exact", "Ramię:", "Sędzia"):
         assert hidden not in blind_text
     key = json.loads((directory / "blind-key.json").read_text(encoding="utf-8"))
-    assert key["seed"] == report.BLIND_SEED and len(key["cases"]) == 12
+    assert key["seed"] == protocol.BLIND_SEED and len(key["cases"]) == 12
     # Ponowne wywołanie nie nadpisuje wypełnianych plików.
     assert report.main(["blind", *common, *review]) == 1
 

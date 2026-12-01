@@ -8,6 +8,7 @@ import hashlib
 import itertools
 import json
 import math
+import os
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -80,6 +81,32 @@ THRESHOLD_GRID: tuple[float, ...] = tuple(round(0.70 + i / 100, 2) for i in rang
 MAX_CHAT_CALLS_PER_REQUEST = 3
 MAX_JUDGE_CALLS_PER_ROW = 2
 
+# --- kryteria raportu (zamrażane od protokołu w wersji 2) ----------------------
+
+BLIND_SEED = "answer-cache-s14-blind-v1"
+BLIND_SAMPLE_SIZE = 12
+# Udział dokładnych powtórzeń wśród powtórzeń; reszta to parafrazy. Założenie.
+PRIMARY_EXACT_MIX = 0.5
+EXACT_MIXES: tuple[float, ...] = (1.0, PRIMARY_EXACT_MIX, 0.0)
+REPEAT_SHARES: tuple[float, ...] = (0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0)
+BOOTSTRAP_SAMPLES = 2000
+BOOTSTRAP_SEED = 14
+INTERVAL_Z = 1.959964
+REPORT_CRITERIA: dict[str, Any] = {
+    "blind_seed": BLIND_SEED,
+    "blind_sample_size": BLIND_SAMPLE_SIZE,
+    "primary_exact_mix": PRIMARY_EXACT_MIX,
+    "exact_mixes": list(EXACT_MIXES),
+    "repeat_shares": list(REPEAT_SHARES),
+    "bootstrap_samples": BOOTSTRAP_SAMPLES,
+    "bootstrap_seed": BOOTSTRAP_SEED,
+    "interval_z": INTERVAL_Z,
+    "benefit_uses": "point_estimate",
+    "negative_miss_overhead": "clipped_to_zero",
+    "break_even_step": 0.01,
+    "pair_with_one_operator_reviewed_side_and_differing_outcomes": "incomplete",
+}
+
 DECISION: dict[str, Any] = {
     "complete_paired_run_required": True,
     "confirmed_false_semantic_hits_allowed": 0,
@@ -130,17 +157,21 @@ _CODE_FILES = (
     "evals/answer_cache_corpus.py",
     "evals/answer_cache_dataset.py",
     "evals/answer_cache_protocol.py",
+    "evals/answer_cache_report.py",
     "evals/answer_cache_runner.py",
     "evals/judge.py",
+    "evals/metrics.py",
+    "evals/runner.py",
     "answering/graph.py",
     "answering/model.py",
     "answering/nodes.py",
     "answering/schemas.py",
     "retrieval.py",
     "embeddings.py",
+    "embeddings_index.py",
     "techqa/search.py",
 )
-_PROTOCOL_VERSION = 1
+_PROTOCOL_VERSION = 2
 
 Stage = Literal["pilot", "collect", "run"]
 
@@ -227,8 +258,10 @@ class BudgetLimits(BaseModel):
     Wiarygodnej górnej granicy tokenów jednego wywołania nie ma (model nie ma
     limitu wyjścia, a klient embeddingów nie zwraca tokenów), więc limity wywołań
     są twarde, a przed każdym wywołaniem modelu musi zostać co najmniej
-    `token_reserve_per_call` tokenów. Pojedyncze wywołanie większe niż rezerwa
-    może przekroczyć limit tokenów o nadwyżkę; jest to raportowane.
+    `token_reserve_per_call` tokenów. Przed żądaniem musi też zostać zapas na
+    wszystkie jego możliwe wywołania, więc przebieg może zatrzymać się przed
+    wyczerpaniem limitu. Pojedyncze wywołanie większe niż rezerwa może
+    przekroczyć limit tokenów o nadwyżkę; jest to raportowane.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -343,6 +376,30 @@ class BudgetLedger:
     def hold(
         self, *, chat_calls: int = 0, judge_calls: int = 0, embedding_calls: int = 0
     ) -> None:
+        # Zapas na całe żądanie: bez opłacania szkicu, którego nie da się
+        # zweryfikować.
+        for kind, wanted, used, allowed in (
+            ("chat", chat_calls, self.spend.chat_calls, self.limits.max_chat_calls),
+            (
+                "judge",
+                judge_calls,
+                self.spend.judge_calls,
+                self.limits.max_judge_calls,
+            ),
+        ):
+            if wanted and used + wanted > allowed:
+                self._refuse(
+                    f"limit wywołań {kind}: {allowed}; zużyto {used}, a żądanie"
+                    f" może potrzebować {wanted}"
+                )
+        reserve = (chat_calls + judge_calls) * self.limits.token_reserve_per_call
+        if reserve and self.spend.tokens + reserve > self.limits.max_tokens:
+            self._refuse(
+                f"limit tokenów {self.limits.max_tokens}: zużyto {self.spend.tokens},"
+                f" a rezerwa na żądanie to {reserve}"
+            )
+        if embedding_calls:
+            self.require_embeddings(embedding_calls)
         self.pending = Hold(
             chat_calls=chat_calls,
             judge_calls=judge_calls,
@@ -352,6 +409,106 @@ class BudgetLedger:
 
     def release(self) -> None:
         self.pending = None
+
+
+class RunRegistry:
+    """Przebiegi jednego protokołu zapisane obok jego pliku.
+
+    Limit z protokołu dotyczy jednego przebiegu. Kolejny przebieg tego samego
+    protokołu wymaga jawnego `allow_repeat`, a wcześniejsze przebiegi i ich
+    zużycie trafiają do artefaktu. Rejestr nie chroni przed skopiowaniem
+    protokołu w inne miejsce ani przed usunięciem pliku rejestru.
+    """
+
+    def __init__(
+        self,
+        protocol_path: Path,
+        protocol_sha256: str,
+        *,
+        run_id: str,
+        output: Path,
+        resume: bool = False,
+        allow_repeat: bool = False,
+    ) -> None:
+        self.path = protocol_path.with_name(protocol_path.name + ".runs.json")
+        self._sha256 = protocol_sha256
+        self._run_id = run_id
+        self._output = str(output.resolve())
+        self._resume = resume
+        self._allow_repeat = allow_repeat
+        self._index: int | None = None
+
+    def _read(self) -> dict[str, list[dict[str, Any]]]:
+        if not self.path.exists():
+            return {}
+        try:
+            found = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ProtocolError(f"nieczytelny rejestr przebiegów: {self.path}") from exc
+        if not isinstance(found, dict):
+            raise ProtocolError(f"nieprawidłowy rejestr przebiegów: {self.path}")
+        return found
+
+    def record(self, spend: Spend, *, finished: bool) -> list[str]:
+        """Zapisuje stan przebiegu i zwraca opisy pozostałych przebiegów.
+
+        Pierwsze wywołanie odmawia niedozwolonego powtórzenia, więc musi
+        nastąpić przed płatnym wywołaniem.
+        """
+        lock = self.path.with_name(self.path.name + ".lock")
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        except FileExistsError as exc:
+            raise ProtocolError(
+                f"rejestr przebiegów jest używany: {lock} (po przerwanym procesie"
+                " usuń ten plik)"
+            ) from exc
+        try:
+            data = self._read()
+            runs = data.setdefault(self._sha256, [])
+            index = self._index
+            if index is None:
+                if self._resume:
+                    index = next(
+                        (
+                            i
+                            for i, run in enumerate(runs)
+                            if (run["run_id"], run["output"])
+                            == (self._run_id, self._output)
+                        ),
+                        None,
+                    )
+                if index is None:
+                    if runs and not self._allow_repeat:
+                        listed = ", ".join(self._describe(run) for run in runs)
+                        raise ProtocolError(
+                            f"protokół ma już przebiegi: {listed}. Powtórzenie"
+                            " wymaga --allow-repeat i zostanie ujawnione w raporcie."
+                        )
+                    runs.append({})
+                    index = len(runs) - 1
+            runs[index] = {
+                "run_id": self._run_id,
+                "output": self._output,
+                "finished": finished,
+                "spend": spend.model_dump(mode="json"),
+                "updated_at": datetime.now(UTC).isoformat(),
+            }
+            _write(self.path, data)
+            self._index = index
+            return [self._describe(r) for i, r in enumerate(runs) if i != index]
+        finally:
+            lock.unlink(missing_ok=True)
+
+    @staticmethod
+    def _describe(run: Mapping[str, Any]) -> str:
+        spend = run["spend"]
+        return (
+            f"{run['run_id']} ({'ukończony' if run['finished'] else 'nieukończony'};"
+            f" wywołania modelu {spend['chat_calls']}, sędziego"
+            f" {spend['judge_calls']}, embeddingów {spend['embedding_calls']},"
+            f" tokeny {spend['tokens']})"
+        )
 
 
 class BudgetedChatModel(BaseChatModel):
@@ -1139,6 +1296,7 @@ def _frozen_inputs(
         "decision": DECISION,
         "threshold_grid": list(THRESHOLD_GRID),
         "classification_rule": CLASSIFICATION_RULE,
+        "report_criteria": json.loads(json.dumps(REPORT_CRITERIA)),
         "concurrency": 1,
     }
 

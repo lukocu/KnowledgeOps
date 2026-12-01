@@ -7,11 +7,14 @@ from typing import Any, cast
 
 import pytest
 from langchain_core.language_models import LanguageModelInput
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, LLMResult
 from langchain_core.runnables import Runnable, RunnableLambda
 
 from app.answering.graph import build_answer_graph
 from app.answering.schemas import ConflictCheckOutput, DraftClaim, DraftOutput
 from app.db import AsyncPool
+from app.evals import answer_cache_protocol as protocol
 from app.evals import answer_cache_runner as runner
 from app.evals.answer_cache import (
     ARMS,
@@ -21,8 +24,10 @@ from app.evals.answer_cache import (
     CacheRequest,
     CorpusState,
     SourceVersion,
+    _PerCallUsage,
     build_context_version,
     constraints_match,
+    text_sha256,
 )
 from app.evals.answer_cache_dataset import (
     AnswerCacheDataset,
@@ -32,6 +37,7 @@ from app.evals.answer_cache_dataset import (
 )
 from app.retrieval import EmbedQueryFn
 from app.settings import Settings
+from tests.evals.test_answer_cache_protocol import backends, limits
 
 DATASET = load_dataset()
 SOURCE_CHANGE = "dev-odm-source-change"
@@ -381,6 +387,86 @@ async def test_retrieval_fallback_is_not_stored() -> None:
     assert served.store_status == "not_stored:retrieval_fallback"
     assert served.usage.retrieval_embedding_calls == 1
     assert served.usage.metadata_complete is False
+
+
+@pytest.mark.anyio
+async def test_context_version_stores_only_a_hash_of_the_api_address() -> None:
+    address = "https://user:secret@example.test/v1?key=secret"
+    settings = runner.stub_settings(DATASET).model_copy(
+        update={"openai_base_url": address}
+    )
+    cache, _, _ = make_arm("exact", settings=settings)
+    served = await cache.serve(request())
+    assert served.context_version is not None
+    assert served.context_version.model["chat_base_url_sha256"] == text_sha256(address)
+    assert "secret" not in served.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("usages", "complete"),
+    [([True, True], True), ([True, False], False)],
+)
+def test_partial_token_metadata_is_not_reported_as_complete(
+    usages: list[bool], complete: bool
+) -> None:
+    handler = _PerCallUsage()
+    for reported in usages:
+        message = AIMessage(
+            content="ok",
+            usage_metadata=(
+                {"input_tokens": 7, "output_tokens": 3, "total_tokens": 10}
+                if reported
+                else None
+            ),
+            response_metadata={"model_name": "stub"},
+        )
+        handler.on_llm_end(LLMResult(generations=[[ChatGeneration(message=message)]]))
+    assert handler.incomplete is not complete
+
+
+def test_failed_model_call_makes_token_metadata_incomplete() -> None:
+    handler = _PerCallUsage()
+    handler.on_llm_error(RuntimeError("awaria"))
+    assert handler.incomplete
+
+
+@pytest.mark.anyio
+async def test_repeated_failures_stop_the_run_without_finishing_it(
+    tmp_path: Path,
+) -> None:
+    settings = runner.stub_settings(DATASET)
+
+    def failing(corpus: Any) -> Model:
+        return Model(corpus=corpus, facts={}, mode="fail")
+
+    path = tmp_path / "pilot.json"
+    options: dict[str, Any] = {
+        "stage": "pilot",
+        "dataset": DATASET,
+        "settings": settings,
+        "config": protocol.effective_config(settings, {"corpus": "fixture"}),
+        "provider": runner.FixtureProvider(DATASET),
+        "limits": limits(),
+        "output": path,
+        "run_id": "pilot-test",
+        "threshold": protocol.PILOT_PROVISIONAL_THRESHOLD,
+        "approximate_hits": True,
+    }
+    working = backends(DATASET)
+    broken = runner.MeasuredBackends(
+        chat_model=failing,
+        embed_fn=working.embed_fn,
+        judge_model=working.judge_model,
+    )
+    with pytest.raises(protocol.ProtocolError, match="z rzędu: 3"):
+        await runner.run_measured(backends=broken, **options)
+    stopped = runner.load_measured(path)
+    assert stopped.finished_at is None and stopped.rows == []
+    assert len(stopped.discarded_rows) == 3 and stopped.pending is None
+
+    resumed = await runner.run_measured(backends=working, resume=True, **options)
+    assert resumed.finished_at is not None and resumed.problems == []
+    assert all(r.request.status != "failed" for r in resumed.rows)
 
 
 @pytest.mark.anyio

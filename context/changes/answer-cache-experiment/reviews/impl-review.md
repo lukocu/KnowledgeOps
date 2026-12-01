@@ -30,6 +30,12 @@
 
 Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 passed, 1 skipped, 3 deselected; `verify` dla `test-1` bez problemów. Po celowym wyłączeniu blokady nadpisywania `test_cli_review_flow` nie przeszedł.
 
+Po poprawkach F1, F2 i F5-F10: ruff, formatowanie i mypy bez błędów; `pytest` 1042 passed, 1 skipped, 3 deselected; `validate` i `smoke` bez problemów. Celowe wyłączenie na kopii kodu każdego z zabezpieczeń F1, F2, F5, F6, F7, F8 (zapas i pomiar) oraz F9 wywracało co najmniej jeden test. Poprawek F10 i obsługi bazy z F9 tym sposobem nie sprawdzano.
+
+Poprawki zmieniają pliki objęte hashem, więc zaczynają protokół w wersji 2. `run` i `--resume` odrzucają stary protokół; kolejny pomiar wymaga nowego pilotażu, zbierania i zamrożenia. Kod zgodny z hashami `test-1` jest w commicie `77775ed`. `verify` dla `test-1` na nowym kodzie: 0 problemów, 2 uwagi (kryteria raportu niezamrożone, różnica kodu).
+
+Pomiar heurystyki ograniczeń (offline, `collect-1`, bez wywołań usług): z filtrem i bez niego żaden próg nie spełnia warunku. Przy 0.70 jest z filtrem 8 bezpiecznych i 7 błędnych trafień, bez filtra 15 bezpiecznych, 10 błędnych i 8 niejasnych. Przy 0.88 z filtrem jest 5 bezpiecznych i 6 błędnych, bez filtra 5 bezpiecznych, 13 błędnych i 0 niejasnych. Filtr traci część bezpiecznych parafraz i usuwa część błędnych trafień; to nie on wyłączył ramię semantic.
+
 ## Uwagi o zakresie przeglądu
 
 - Pliki objęte hashem zamrożonego protokołu: `answer_cache.py`, `answer_cache_corpus.py`, `answer_cache_dataset.py`, `answer_cache_protocol.py`, `answer_cache_runner.py` oraz współdzielone `judge.py`, `answering/*`, `retrieval.py`, `embeddings.py`, `techqa/search.py`. Po ich zmianie `run` i `--resume` odrzucą protokół, a raport tylko ostrzeże o różnicy kodu. `answer_cache_report.py` i testy nie są objęte.
@@ -50,7 +56,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
   - Tradeoff: Wymaga nowego zamrożenia.
   - Confidence: HIGH — wynika wprost z kodu.
   - Blind spot: Nie sprawdzono zużycia u dostawcy.
-- **Decision**: PENDING
+- **Decision**: FIXED — rejestr `<protokół>.runs.json` według `protocol_sha256`; kolejny przebieg wymaga `--allow-repeat`, a wcześniejsze przebiegi i ich zużycie trafiają do artefaktu i uwag `verify`. Obejście daje pełny limit; rejestru nie chroni nic przed usunięciem pliku lub skopiowaniem protokołu
 
 ### F2 — Pary mogą być oceniane różną miarą
 
@@ -64,7 +70,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
   - Tradeoff: Zmiana reguły po poznaniu wyniku. Dla `test-1` trzeba ją opisać jako wprowadzoną po teście; nowe oceny nie byłyby ślepe.
   - Confidence: HIGH — przypadek wystąpił w przebiegu.
   - Blind spot: Nie policzono, jak zmieniłyby się tabele.
-- **Decision**: PENDING
+- **Decision**: FIXED — para po rozstrzygnięciu jest niepełna, gdy różne odpowiedzi mają różne wyniki, a operator ocenił tylko jedną stronę. Reguła powstała po `test-1`. Zapisanego raportu nie wygenerowano ponownie. Próba do osobnego pliku: exact improvement 2→1, incomplete 0→1 (`test-datapower-hsm-02`); semantic regression 1→0, incomplete 0→1 (`test-itcam-refused-01`). Tabele na ramię (w tym 85% i 75% poprawnych) i rekomendacja bez zmian
 
 ### F3 — `report` nadpisuje raporty i ręczne uwagi
 
@@ -98,7 +104,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
   - Tradeoff: Obecny wynik nie zyskuje dowodu zamrożenia.
   - Confidence: HIGH — stałych nie ma w protokole.
   - Blind spot: Brak.
-- **Decision**: PENDING
+- **Decision**: FIXED — kryteria raportu są w module protokołu i trafiają do protokołu w wersji 2; hash `answer_cache_report.py` jest w `code_sha256`. Raport odrzuca inne kryteria niż zamrożone, a dla starszego protokołu ostrzega. Dla `test-1` zastrzeżenie pozostaje
 
 ### F6 — Kalibracja przyjmuje przebieg z fallbackiem retrieval
 
@@ -112,7 +118,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
   - Tradeoff: Wymaga nowego zamrożenia.
   - Confidence: HIGH — brak kontroli widać w kodzie.
   - Blind spot: Brak testu odtwarzającego zmianę progu.
-- **Decision**: PENDING
+- **Decision**: FIXED — kalibracja i zamrożenie odrzucają artefakt dev z niepustym `problems` (fallback retrieval, zła rewizja)
 
 ### F7 — Adres API zapisywany w artefaktach bez oczyszczenia
 
@@ -122,7 +128,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
 - **Location**: backend/app/evals/answer_cache.py:165
 - **Detail**: `chat_base_url` trafia surowy do wersji kontekstu w wierszach artefaktu. Adres z danymi logowania lub kluczem w parametrach zostałby zapisany. `effective_config` usuwa je przez `_public_url`, ta ścieżka nie. W `pilot-1`, `collect-1` i `test-1` adres nie ma danych logowania ani parametrów.
 - **Fix**: W następnej wersji zapisywać hash adresu. Plik jest objęty protokołem.
-- **Decision**: PENDING
+- **Decision**: FIXED — wersja kontekstu zapisuje `chat_base_url_sha256` zamiast adresu
 
 ### F8 — Niedokładności kontroli budżetu i pomiaru
 
@@ -132,7 +138,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
 - **Location**: answer_cache_runner.py:903-911; answer_cache.py:429-433; answer_cache_report.py:1068-1088
 - **Detail**: Zapas budżetu przed żądaniem sprawdzany jest tylko dla embeddingów, więc szkic może zostać opłacony, a weryfikacja odrzucona (limity wywołań nadal działają). Częściowe metadane tokenów liczą się jako pełne (w `test-1` brak wywołań bez pomiaru). Embeddingi nie mają ceny, więc próg kosztowy obejmuje tylko model odpowiedzi; raport to ujawnia.
 - **Fix**: W następnej wersji sprawdzać zapas w `hold()`, mierzyć każde wywołanie i opisać próg jako „tylko model”.
-- **Decision**: PENDING
+- **Decision**: FIXED — `hold()` wymaga zapasu na całe żądanie (przebieg zatrzymuje się przed żądaniem); tokeny są zgłaszane tylko, gdy każde wywołanie je podało; raport nazywa próg kosztu progiem tylko modelu odpowiedzi
 
 ### F9 — Obsługa awarii
 
@@ -142,7 +148,7 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
 - **Location**: answer_cache_runner.py:1065-1127; answer_cache_corpus.py:117-127, 448-450
 - **Detail**: Po awarii dostawcy przebieg trwa dalej i zostaje oznaczony jako ukończony, więc nie da się go wznowić. Twarde zabicie procesu lub błąd DROP może zostawić bazę `kops_s14_cache_*`. `pool.open` jest poza `try/finally`. Agent nie znalazł ścieżki, która usuwa lub zapisuje do bazy z `DATABASE_URL`.
 - **Fix**: W następnej wersji przerywać bez finalizacji po powtarzających się błędach, przenieść `open` do `try` i podawać nazwę bazy, gdy DROP zawiedzie.
-- **Decision**: PENDING
+- **Decision**: FIXED — po 3 nieudanych żądaniach z rzędu przebieg zatrzymuje się bez finalizacji, a ich sekwencje przechodzą do porzuconych i można je wznowić; `pool.open` jest w `try`; nieudany DROP podaje nazwę bazy. Twarde zabicie procesu nadal może zostawić bazę
 
 ### F10 — Drobne luki protokołu i metody
 
@@ -152,4 +158,4 @@ Po poprawkach F3 i F4: ruff, formatowanie i mypy bez błędów; `pytest` 1028 pa
 - **Location**: answer_cache_protocol.py:128-142, 495-497; answer_cache_runner.py:1315-1365; answer_cache.py:216-235
 - **Detail**: Hash kodu pomija `evals/runner.py`, `evals/metrics.py` i `embeddings_index.py`. Podgląd przed pilotażem nie pokazuje limitu podanego przez operatora. Heurystyka ograniczeń traktuje zwykłe słowa wielką literą jak nazwy i odrzuca 7 z 16 dozwolonych parafraz kalibracyjnych (kalibracji bez filtra nie odtworzono). Kolejność ramion jest zrównoważona tylko częściowo (5 z 6 permutacji).
 - **Fix**: Uwzględnić przy następnej wersji protokołu; przed ponowną kalibracją zmierzyć wpływ heurystyki.
-- **Decision**: PENDING
+- **Decision**: FIXED częściowo — hash obejmuje `evals/runner.py`, `evals/metrics.py` i `embeddings_index.py`; podgląd pokazuje limity operatora. Heurystyka bez zmian: zmierzono offline na `collect-1` (niżej). Kolejność ramion bez zmian: przy 5 scenariuszach i 3 ramionach pozycji nie da się zrównoważyć, a inna kolejność zerwałaby weryfikację `test-1`

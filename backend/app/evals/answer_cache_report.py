@@ -2,11 +2,12 @@
 
 `python -m app.evals.answer_cache_report` czyta ukończony przebieg testowy
 i zamrożony protokół. Nie wywołuje modeli, sędziego, embeddingów ani bazy i nie
-zmienia przebiegu. Moduł nie należy do `code_sha256` protokołu: nie wpływa na
-odpowiedzi ani pomiar.
+zmienia przebiegu.
 
-Protokół nie zawiera ziarna ślepej próbki, jej rozmiaru, mieszanki klas
-powtórzeń ani parametrów przedziałów. Są to stałe tego modułu.
+Kryteria raportu (ziarno i rozmiar ślepej próbki, mieszanka klas powtórzeń,
+parametry przedziałów) definiuje moduł protokołu. Od wersji 2 protokół zamraża je
+razem z hashem tego pliku; wcześniejsze protokoły ich nie obejmują, o czym
+ostrzega weryfikacja.
 """
 
 import argparse
@@ -33,6 +34,15 @@ from app.evals.answer_cache_dataset import (
     load_dataset,
 )
 from app.evals.answer_cache_protocol import (
+    BLIND_SAMPLE_SIZE,
+    BLIND_SEED,
+    BOOTSTRAP_SAMPLES,
+    BOOTSTRAP_SEED,
+    EXACT_MIXES,
+    INTERVAL_Z,
+    PRIMARY_EXACT_MIX,
+    REPEAT_SHARES,
+    REPORT_CRITERIA,
     BudgetLimits,
     MeasurementRow,
     Pricing,
@@ -54,17 +64,8 @@ from app.evals.answer_cache_runner import (
 from app.evals.dataset import DatasetError
 from app.evals.metrics import TokenUsage, check_citation_invariants
 
-# --- stałe raportu (spoza protokołu) ------------------------------------------
+# --- stałe raportu ------------------------------------------------------------
 
-BLIND_SEED = "answer-cache-s14-blind-v1"
-BLIND_SAMPLE_SIZE = 12
-# Udział dokładnych powtórzeń wśród powtórzeń; reszta to parafrazy. Założenie.
-PRIMARY_EXACT_MIX = 0.5
-EXACT_MIXES: tuple[float, ...] = (1.0, PRIMARY_EXACT_MIX, 0.0)
-REPEAT_SHARES: tuple[float, ...] = (0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0)
-BOOTSTRAP_SAMPLES = 2000
-BOOTSTRAP_SEED = 14
-_Z95 = 1.959964
 BASELINE: Arm = "no_cache"
 CACHE_ARMS: tuple[Arm, ...] = tuple(a for a in ARMS if a != BASELINE)
 CHANGE_DIR = (
@@ -111,6 +112,11 @@ def _integrity_problems(
     if protocol.get("protocol_sha256") != digest(body):
         return ["treść protokołu nie zgadza się z jego hashem"]
     problems: list[str] = []
+    frozen_criteria = protocol.get("report_criteria")
+    if frozen_criteria is not None and frozen_criteria != json.loads(
+        json.dumps(REPORT_CRITERIA)
+    ):
+        problems.append("kryteria raportu różnią się od zamrożonych w protokole")
     if artifact.mode != "run":
         problems.append(f"artefakt etapu {artifact.mode}, a nie przebieg testowy")
     if artifact.protocol_sha256 != protocol["protocol_sha256"]:
@@ -290,6 +296,15 @@ def verify(inputs: RunInputs) -> Verification:
         completeness.append("przebieg ma nierozliczoną rezerwę żądania w toku")
     general, _ = measurement_problems(inputs)
     warnings = []
+    if "report_criteria" not in inputs.protocol:
+        warnings.append(
+            "protokół nie zamraża kryteriów raportu ani kodu raportu; można je było"
+            " zmienić po wynikach"
+        )
+    if artifact.prior_runs:
+        warnings.append(
+            "inne przebiegi tego protokołu: " + "; ".join(artifact.prior_runs)
+        )
     current = code_sha256()
     drift = sorted(
         name
@@ -1030,11 +1045,10 @@ def wilson(successes: int, total: int) -> tuple[float, float] | None:
     if total == 0:
         return None
     share = successes / total
-    scale = 1 + _Z95**2 / total
-    centre = (share + _Z95**2 / (2 * total)) / scale
-    half = (
-        _Z95 * math.sqrt(share * (1 - share) / total + _Z95**2 / (4 * total**2)) / scale
-    )
+    scale = 1 + INTERVAL_Z**2 / total
+    centre = (share + INTERVAL_Z**2 / (2 * total)) / scale
+    variance = share * (1 - share) / total + INTERVAL_Z**2 / (4 * total**2)
+    half = INTERVAL_Z * math.sqrt(variance) / scale
     return max(0.0, centre - half), min(1.0, centre + half)
 
 
@@ -1212,9 +1226,31 @@ def pair_kind(baseline: bool | None, variant: bool | None) -> PairKind:
     return "improvement" if variant else "regression"
 
 
+def uneven_pair(
+    base: Case, variant: Case, resolutions: Mapping[str, Resolution]
+) -> bool:
+    """Różne odpowiedzi rozstrzygnięte różnie, z operatorem tylko po jednej stronie.
+
+    Błąd deterministyczny nie zależy od miary oceniającego, więc nie czyni pary
+    nierówną.
+    """
+    first, second = (resolutions[c.row.row_id] for c in (base, variant))
+    return (
+        first.good != second.good
+        and (first.basis == "operator") != (second.basis == "operator")
+        and not base.false_hit_reasons
+        and not variant.false_hit_reasons
+        and _answer_signature(base.row) != _answer_signature(variant.row)
+    )
+
+
 def paired(
-    cases: Mapping[str, Case], goods: Mapping[str, bool | None], arm: Arm
+    cases: Mapping[str, Case],
+    goods: Mapping[str, bool | None],
+    arm: Arm,
+    resolutions: Mapping[str, Resolution] | None = None,
 ) -> dict[str, list[str]]:
+    """Z `resolutions` para oceniona nierówną miarą jest niepełna."""
     base = {
         c.row.request.request_id: k for k, c in cases.items() if c.row.arm == BASELINE
     }
@@ -1234,6 +1270,12 @@ def paired(
         request_id = case.row.request.request_id
         other = base.get(request_id)
         kind = pair_kind(None if other is None else goods[other], goods[row_id])
+        if (
+            resolutions is not None
+            and other is not None
+            and uneven_pair(cases[other], case, resolutions)
+        ):
+            kind = "incomplete"
         found[kind].append(request_id)
     return found
 
@@ -1848,7 +1890,12 @@ def _metric_lines(inputs: RunInputs, evaluation: Evaluation) -> list[str]:
         ),
     ):
         for arm in CACHE_ARMS:
-            found = paired(evaluation.cases, goods, arm)
+            found = paired(
+                evaluation.cases,
+                goods,
+                arm,
+                None if label.startswith("automatycznie") else evaluation.resolutions,
+            )
             lines.append(
                 f"- {arm}, {label}: "
                 + ", ".join(f"{kind}={len(ids)}" for kind, ids in found.items())
@@ -1866,6 +1913,15 @@ def _metric_lines(inputs: RunInputs, evaluation: Evaluation) -> list[str]:
     )
     return [
         *lines,
+        "",
+        "Po przeglądzie para jest niepełna, gdy różne odpowiedzi mają różne"
+        " rozstrzygnięcia, a operator ocenił tylko jedną stronę. Tabele liczone"
+        " na ramię tej reguły nie stosują."
+        + (
+            ""
+            if "report_criteria" in inputs.protocol
+            else " Regułę dodano po przebiegu tego protokołu."
+        ),
         "",
         "Żądania, w których sędzia różnie ocenił identyczną odpowiedź:"
         f" {', '.join(noisy) or 'brak'}. Różnice par przy świeżym RAG obejmują też"
@@ -2055,8 +2111,14 @@ def _model_lines(inputs: RunInputs, evaluation: Evaluation) -> list[str]:
         " żądaniu; ujemną traktujemy jako 0, więc próg 1% może wynikać z szumu, a"
         " nie z braku narzutu. Próg to najmniejszy r (krok 1%) z E(r) poniżej bazy.",
         f"Mieszanka to założenie. Główna: {PRIMARY_EXACT_MIX:.0%} dokładnych"
-        " powtórzeń. Tej mieszanki i przedziałów nie ma w protokole; to stałe"
-        " narzędzia raportu.",
+        " powtórzeń. "
+        + (
+            "Mieszanka i przedziały są zamrożone w protokole."
+            if "report_criteria" in inputs.protocol
+            else "Tej mieszanki i przedziałów nie ma w protokole; to stałe narzędzia"
+            " raportu."
+        ),
+        "Próg kosztu obejmuje tylko model odpowiedzi: embeddingi nie mają ceny.",
         "Wariant pesymistyczny łączy dolny przedział Wilsona trafień, górny"
         " przedział bootstrap narzutu i najgorsze zaobserwowane trafienie; "
         "optymistyczny odwrotnie. To analiza wrażliwości, nie przedział ufności"
@@ -2098,7 +2160,7 @@ def _model_lines(inputs: RunInputs, evaluation: Evaluation) -> list[str]:
         lines.append("")
         for label, metric, fmt in (
             ("czas ms", model.time, _ms),
-            ("koszt modelu odpowiedzi", model.cost, _money),
+            ("koszt (tylko model odpowiedzi)", model.cost, _money),
         ):
             if metric is None:
                 lines += [f"{label}: {NO_DATA}. {model.cost_note or ''}".strip(), ""]

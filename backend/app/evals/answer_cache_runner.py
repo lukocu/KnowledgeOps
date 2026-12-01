@@ -11,6 +11,7 @@ bierze limity z zamrożonego protokołu.
 import argparse
 import asyncio
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -103,6 +104,7 @@ from app.evals.answer_cache_protocol import (
     Pricing,
     ProtocolError,
     RetrievalState,
+    RunRegistry,
     Spend,
     Stage,
     arm_order,
@@ -135,6 +137,8 @@ from app.settings import Settings, get_settings
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[3] / "data/evals/answer-cache"
 # Próg tylko dla stubowego embeddera; właściwy próg wybiera kalibracja na dev.
 SMOKE_STUB_THRESHOLD = 0.6
+# Tyle nieudanych żądań z rzędu uznajemy za awarię, a nie za obserwacje.
+MAX_CONSECUTIVE_FAILURES = 3
 SMOKE_NOTICE = (
     "Przebieg na stubach (model, embedder, retrieval z fixture). Sprawdza działanie"
     " narzędzia; czasy, trafienia i odpowiedzi nie są wynikami ewaluacji."
@@ -771,6 +775,8 @@ class MeasuredArtifact(BaseModel):
     spend: Spend
     # Rezerwa żądania w toku; po przerwaniu procesu obciąży budżet.
     pending: Hold | None = None
+    # Inne przebiegi tego samego protokołu według rejestru.
+    prior_runs: list[str] = []
     recovered_holds: list[Hold]
     corpus_embedding_calls: int = 0
     corpus_embedding_input_chars: int = 0
@@ -831,7 +837,12 @@ async def judge_answer(
             answer.claims,
             callbacks=[handler],
         )
-    tokens = extract_token_usage(handler)
+    # Częściowa suma wyglądałaby jak pełna.
+    tokens = (
+        extract_token_usage(handler)
+        if ledger.spend.unmetered_calls == unmetered
+        else None
+    )
     return JudgeRecord(
         citations=citations,
         reference=reference,
@@ -930,7 +941,11 @@ async def _measure_sequence(
                 raise BudgetExhaustedError(ledger.refused)
             save()
             if collecting:
-                ledger.hold(embedding_calls=1)
+                try:
+                    ledger.hold(embedding_calls=1)
+                except BudgetExhaustedError:
+                    artifact.discarded_rows.append(row)
+                    raise
                 save()
                 try:
                     async with asyncio.timeout(settings.embedding_timeout_s):
@@ -949,7 +964,11 @@ async def _measure_sequence(
                 ledger.release()
                 row = row.model_copy(update={"question_embedding": list(vector)})
             elif isinstance(row.request.answer, AnsweredResult):
-                ledger.hold(judge_calls=MAX_JUDGE_CALLS_PER_ROW)
+                try:
+                    ledger.hold(judge_calls=MAX_JUDGE_CALLS_PER_ROW)
+                except BudgetExhaustedError:
+                    artifact.discarded_rows.append(row)
+                    raise
                 save()
                 record = await judge_answer(judge, step, row.request, corpus, ledger)
                 row = row.model_copy(update={"judge": record})
@@ -959,6 +978,30 @@ async def _measure_sequence(
                     raise BudgetExhaustedError(ledger.refused)
             artifact.rows.append(row)
             save()
+            _stop_on_outage(artifact, save)
+
+
+def _stop_on_outage(artifact: MeasuredArtifact, save: Callable[[], None]) -> None:
+    """Przerywa bez finalizacji, więc po usunięciu awarii przebieg można wznowić.
+
+    Sekwencje z serii błędów przechodzą do porzuconych i zostaną powtórzone;
+    ich wiersze i koszt zostają w artefakcie.
+    """
+    failed = list(
+        itertools.takewhile(
+            lambda r: r.request.status == "failed", reversed(artifact.rows)
+        )
+    )
+    if len(failed) < MAX_CONSECUTIVE_FAILURES:
+        return
+    units = {(r.arm, r.scenario_id) for r in failed}
+    dropped = [r for r in artifact.rows if (r.arm, r.scenario_id) in units]
+    artifact.discarded_rows.extend(dropped)
+    artifact.rows = [r for r in artifact.rows if r not in dropped]
+    errors = ", ".join(sorted({r.request.error or "?" for r in failed}))
+    artifact.stop_reason = f"nieudane żądania z rzędu: {len(failed)} ({errors})"
+    save()
+    raise ProtocolError(f"{artifact.stop_reason}; usuń przyczynę i wznów przebieg")
 
 
 async def run_measured(
@@ -977,6 +1020,7 @@ async def run_measured(
     protocol_sha256: str | None = None,
     resume: bool = False,
     pricing: Pricing | None = None,
+    registry: RunRegistry | None = None,
 ) -> MeasuredArtifact:
     """Plan etapu na izolowanych źródłach z kontrolą budżetu i wznawianiem.
 
@@ -1058,6 +1102,11 @@ async def run_measured(
         def save() -> None:
             artifact.spend = ledger.spend
             artifact.pending = ledger.pending
+            # Przed zapisem artefaktu: odmowa rejestru nie zostawia plików.
+            if registry is not None:
+                artifact.prior_runs = registry.record(
+                    ledger.spend, finished=artifact.finished_at is not None
+                )
             _write(output, artifact.model_dump(mode="json"))
 
         save()
@@ -1151,6 +1200,12 @@ def _complete_dev_artifact(
         r.split != "dev" for r in artifact.rows
     ):
         raise ProtocolError(f"{path}: niekompletny przebieg dev")
+    # Np. fallback retrieval: odpowiedź nie trafia do cache, więc kandydaci
+    # znikają z odtworzenia progów i mogą ukryć błędne trafienia.
+    if artifact.problems:
+        raise ProtocolError(
+            f"{path}: przebieg dev ma problemy pomiaru: " + "; ".join(artifact.problems)
+        )
     return artifact
 
 
@@ -1247,6 +1302,7 @@ async def run_frozen(
     output: Path,
     run_id: str,
     resume: bool = False,
+    allow_repeat: bool = False,
 ) -> MeasuredArtifact:
     """Test wyłącznie po weryfikacji protokołu, z jego progiem i limitami."""
     config = effective_config(settings, await provider.environment())
@@ -1266,6 +1322,14 @@ async def run_frozen(
         approximate_hits=semantic["approximate_hits"],
         protocol_sha256=protocol["protocol_sha256"],
         resume=resume,
+        registry=RunRegistry(
+            protocol_path,
+            protocol["protocol_sha256"],
+            run_id=run_id,
+            output=output,
+            resume=resume,
+            allow_repeat=allow_repeat,
+        ),
     )
 
 
@@ -1457,6 +1521,11 @@ def build_parser() -> argparse.ArgumentParser:
     frozen = add("run", "PŁATNY przebieg testowy z zamrożonym protokołem")
     frozen.add_argument("--protocol", type=Path, required=True)
     add_run_arguments(frozen)
+    frozen.add_argument(
+        "--allow-repeat",
+        action="store_true",
+        help="kolejny przebieg tego samego protokołu, z pełnym limitem i ujawnieniem",
+    )
     return parser
 
 
@@ -1541,6 +1610,15 @@ def _paid_command(args: argparse.Namespace, dataset: AnswerCacheDataset) -> int:
         raise ProtocolError(f"brak zamrożonego protokołu: {args.protocol}")
     print(format_plan(dataset, stage, _preview_settings(dataset)))
     if stage != "run":
+        print(
+            "Limity podane przez operatora: "
+            + ", ".join(
+                f"{name}="
+                + ("brak" if (value := getattr(args, name)) is None else str(value))
+                for name, _ in _LIMIT_ARGUMENTS
+            )
+        )
+    if stage != "run":
         problems = (
             pilot_split_problems(dataset)
             if stage == "pilot"
@@ -1568,6 +1646,7 @@ def _paid_command(args: argparse.Namespace, dataset: AnswerCacheDataset) -> int:
                 output=output,
                 run_id=run_id,
                 resume=args.resume,
+                allow_repeat=args.allow_repeat,
             )
         config = effective_config(settings, await provider.environment())
         return await run_measured(

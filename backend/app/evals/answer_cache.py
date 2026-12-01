@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, cast, get_args
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import LLMResult
 from pydantic import BaseModel, ConfigDict
 
 from app.answering.graph import AnswerGraph, initial_state
@@ -162,7 +164,12 @@ def build_context_version(
         model={
             "chat_model": settings.chat_model,
             "chat_reasoning_effort": settings.chat_reasoning_effort,
-            "chat_base_url": settings.openai_base_url,
+            # Tylko hash: adres może zawierać dane logowania albo klucz.
+            "chat_base_url_sha256": (
+                text_sha256(settings.openai_base_url)
+                if settings.openai_base_url
+                else None
+            ),
         },
         prompt_versions=prompt_versions(),
     )
@@ -440,6 +447,28 @@ class _Fresh:
     error: str | None
 
 
+class _PerCallUsage(UsageMetadataCallbackHandler):
+    """Pamięta, czy którekolwiek wywołanie modelu nie zgłosiło tokenów."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.incomplete = False
+
+    def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
+        generation = next(iter(next(iter(response.generations), [])), None)
+        message = getattr(generation, "message", None)
+        if not (
+            isinstance(message, AIMessage)
+            and message.usage_metadata
+            and message.response_metadata.get("model_name")
+        ):
+            self.incomplete = True
+        super().on_llm_end(response, **kwargs)
+
+    def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:
+        self.incomplete = True
+
+
 class CacheArm:
     """Jedno ramię eksperymentu z własnym, początkowo pustym cache."""
 
@@ -614,7 +643,7 @@ class CacheArm:
         )
 
     async def _run_fresh(self, question: str, meter: _Meter) -> _Fresh:
-        usage_handler = UsageMetadataCallbackHandler()
+        usage_handler = _PerCallUsage()
         final: AnswerState = {}
         error: str | None = None
         try:
@@ -639,7 +668,10 @@ class CacheArm:
                         meter.retrieval_embedding_calls += 1
         except Exception as exc:
             error = type(exc).__name__
-        meter.chat_tokens = extract_token_usage(usage_handler)
+        # Częściowa suma wyglądałaby jak pełna, więc liczy się tylko komplet.
+        meter.chat_tokens = (
+            None if usage_handler.incomplete else extract_token_usage(usage_handler)
+        )
         return _Fresh(final, error)
 
     async def _store(
